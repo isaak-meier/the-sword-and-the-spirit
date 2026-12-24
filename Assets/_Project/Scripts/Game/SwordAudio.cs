@@ -7,18 +7,20 @@ namespace SwordAndSpirit.Game
     [RequireComponent(typeof(AudioSource))]
     public class SwordAudio : MonoBehaviour
     {
-        const int Rate = 44100, Kinds = 9, Variations = 3;
+        const int Rate = 44100, Kinds = 16, Variations = 3;
         const int Swing = 0, HeavySwing = 1, Hit = 2, BigHit = 3, Parry = 4, Block = 5, Dash = 6, Step = 7, Hurt = 8;
+        const int Charge = 9, Launch = 10, Slam = 11, Cast = 12, Blast = 13, Rise = 14, Summon = 15;
 
         [SerializeField] AudioClip swing;
 
-        AudioSource voice;
+        AudioSource voice, hum;
         AudioClip[,] sounds;
 
         public void Build()
         {
             voice = GetComponent<AudioSource>();
             voice.spatialBlend = 0f; voice.playOnAwake = false;
+            if (hum == null) { hum = gameObject.AddComponent<AudioSource>(); hum.spatialBlend = 0f; hum.playOnAwake = false; }
             sounds = new AudioClip[Kinds, Variations];
             for (int kind = 0; kind < Kinds; kind++) { for (int v = 0; v < Variations; v++) { sounds[kind, v] = Generate(kind, v); } }
             if (swing != null) { UseRecordedSwing(); }
@@ -79,6 +81,17 @@ namespace SwordAndSpirit.Game
             if ((events & Sim.EV_DASH) != 0) { Play(Dash); }
             if ((events & (Sim.EV_JUMP | Sim.EV_LAND)) != 0) { Play(Step); }
             else if ((events & Sim.EV_STEP) != 0) { Play(Step, sim.step_volume); }
+            if ((events & Sim.EV_LAUNCH) != 0) { Play(Launch, 0.9f); }
+            if ((events & Sim.EV_SLAM) != 0) { Play(Slam, 0.5f + 0.5f * sim.slam); }
+            if ((events & Sim.EV_CAST) != 0) { Play(Cast, 0.6f); }
+            if ((events & Sim.EV_BLAST) != 0) { Play(Blast, 0.75f); }
+            if ((events & Sim.EV_RISE) != 0) { Play(Rise, 0.8f); }
+            if ((events & Sim.EV_SPIRIT) != 0) { Play(Summon, 0.6f); }
+            if ((events & Sim.EV_BONK) != 0) { Play(Step, 0.7f); }
+            if ((events & Sim.EV_PAGE) != 0) { Play(Swing, 0.25f); }
+            if ((events & Sim.EV_SWAP) != 0) { Play(Dash, 0.5f); }
+            if (sim.charging && !hum.isPlaying && sim.charge < 0.9f) { hum.clip = sounds[Charge, 0]; hum.volume = 0.5f; hum.Play(); }
+            if (!sim.charging && hum.isPlaying) { hum.Stop(); }
             if ((events & (Sim.EV_HURT | Sim.EV_BREAK)) != 0) { Play(Hurt); }
         }
 

@@ -25,6 +25,24 @@ namespace SwordAndSpirit.Editor
             EditorApplication.delayCall += () => { if (!File.Exists(ScenePath)) { Build(); } };
         }
 
+        // New models added to the ArtSet class find their files by name: "spellBook" loads SpellBook.partmesh.
+        [InitializeOnLoadMethod]
+        static void FillNewModels() { if (!Application.isBatchMode) { EditorApplication.delayCall += FillModels; } }
+
+        static void FillModels()
+        {
+            var art = AssetDatabase.LoadAssetAtPath<ArtSet>(Settings + "DaylightArt.asset"); if (art == null) { return; }
+            var data = new SerializedObject(art); bool changed = false;
+            foreach (System.Reflection.FieldInfo field in typeof(ArtSet).GetFields())
+            {
+                if (field.FieldType != typeof(Mesh)) { continue; }
+                SerializedProperty slot = data.FindProperty(field.Name); if (slot.objectReferenceValue != null) { continue; }
+                slot.objectReferenceValue = Model(char.ToUpperInvariant(field.Name[0]) + field.Name.Substring(1)); changed = true;
+            }
+            if (!changed) { return; }
+            data.ApplyModifiedPropertiesWithoutUndo(); AssetDatabase.SaveAssets();
+        }
+
         [MenuItem("The Sword and The Spirit/Rebuild Daylight Scene")]
         static void Rebuild()
         {

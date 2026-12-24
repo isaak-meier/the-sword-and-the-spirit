@@ -15,7 +15,7 @@ namespace SwordAndSpirit.Game
         public string FeelNote => feel.Note;
 
         FeelTuning feel;
-        FighterView fighter; ArenaView arena; SlashTrail slash; HitEffects effects;
+        FighterView fighter; ArenaView arena; SlashTrail slash; HitEffects effects; MageView mage; SpellView spells;
 
         void Awake()
         {
@@ -37,6 +37,8 @@ namespace SwordAndSpirit.Game
             fighter = Add<FighterView>("Fighter"); fighter.Build(art);
             slash = Add<SlashTrail>("Slash trail"); slash.Build(art);
             effects = Add<HitEffects>("Effects"); effects.Build(art);
+            spells = Add<SpellView>("Spells"); spells.Build(art);
+            mage = Add<MageView>("Mage"); mage.Build(art);
             sound.Build();
             PlayerControls.CaptureMouse(true);
         }
@@ -50,7 +52,7 @@ namespace SwordAndSpirit.Game
 
         void Update()
         {
-            if (Sim == null || effects == null) { Restart(); } // scripts were recompiled while playing
+            if (Sim == null || mage == null) { Restart(); } // scripts were recompiled while playing
             float dt = Time.unscaledDeltaTime;
             feel.Tick(dt);
             Sim.Frame(PlayerControls.Read(Sim, dt), dt);
@@ -60,12 +62,14 @@ namespace SwordAndSpirit.Game
             effects.React(Sim, events);
 
             Transform eye = view.transform;
-            eye.SetPositionAndRotation(new Vector3(Sim.eyeX, Sim.eyeY, Sim.eyeZ), Quaternion.Euler(Sim.camPitch, Sim.camYaw, Sim.eyeRoll));
+            eye.SetPositionAndRotation(new Vector3(Sim.eyeX, Sim.eyeY, Sim.eyeZ), Quaternion.Euler(Sim.lookPitch, Sim.lookYaw, Sim.eyeRoll));
             view.fieldOfView = Sim.fov;
             fighter.Draw(Sim, dt);
             arena.Draw(Sim, eye.position);
             slash.Draw(Sim, eye.position, dt);
             effects.Draw(Sim, eye, dt);
+            spells.Draw(Sim, eye);
+            mage.Draw(Sim, eye, dt);
         }
     }
 }

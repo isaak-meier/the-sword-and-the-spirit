@@ -3,23 +3,26 @@
     pip install numpy scikit-image fast-simplification opencv-python-headless
     python3 generate.py            (needs gcc or clang with OpenMP; tested on Linux)
 """
-import os, subprocess
+import os, subprocess, sys
 from skimage.measure import marching_cubes
 import fast_simplification as fs
 here=os.path.dirname(os.path.abspath(__file__)); build=os.path.join(here,'build'); os.makedirs(build,exist_ok=True)
-subprocess.check_call([os.environ.get('CC','gcc'),'-O3','-ffast-math','-fopenmp','-w','-shared','-fPIC','-DSUNAZ=-2.0f','-DSUNEL=.68f',os.path.join(here,'parts.c'),'-o',os.path.join(build,'parts.so'),'-lm'])
+subprocess.check_call([os.environ.get('CC','gcc'),'-O3','-ffast-math','-fopenmp','-w','-shared','-fPIC','-DSUNAZ=-2.0f','-DSUNEL=.68f',os.path.join(here,'mage.c'),'-o',os.path.join(build,'parts.so'),'-lm'])
 import numpy as np,ctypes,struct,cv2,math
 out=os.path.join(here,'..','..','Assets','_Project','Art','')
 Lb=ctypes.CDLL(os.path.join(build,'parts.so'));Lb.init();F=lambda a:a.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
 # part number: name, smallest corner, largest corner, detail in metres, triangle limit
 PARTS={0:('Torso',(-.36,-.24,-.24),(.36,.24,.66),.0075,0),1:('Head',(-.17,-.33,-.05),(.17,.17,.42),.0045,0),2:('UpperArm',(-.1,-.1,-.1),(.1,.1,.4),.006,0),3:('Forearm',(-.09,-.09,-.07),(.09,.09,.40),.005,0),4:('Thigh',(-.15,-.15,-.14),(.15,.15,.56),.0085,0),5:('Shin',(-.13,-.13,-.12),(.13,.13,.53),.007,0),6:('Boot',(-.09,-.07,-.05),(.09,.13,.30),.006,0),7:('Sword',(-.05,-.10,-.36),(.05,.14,1.26),.004,0),8:('Sandbag',(-.42,-.42,-.05),(.42,.42,1.52),.014,0),
 10:('PillarTallA',(-1.1,-.1,-1.1),(1.1,7.6,1.1),.045,9000),11:('PillarTallB',(-1.1,-.1,-1.1),(1.1,7.6,1.1),.045,9000),12:('PillarBrokenA',(-1.1,-.1,-1.1),(1.1,4.2,1.1),.04,6000),13:('PillarBrokenB',(-1.1,-.1,-1.1),(1.1,5.4,1.1),.04,6500),14:('WallTall',(-1.8,-.3,-.7),(1.8,2.3,.7),.04,3500),15:('WallLow',(-1.8,-.3,-.7),(1.8,1.8,.7),.04,3000),16:('Rubble',(-.45,-.4,-.4),(.45,.4,.4),.03,500)}
+MAGE={0:('MageFinger',(-.014,-.014,-.014),(.014,.014,.048),.0011,900),1:('MageFingertip',(-.014,-.014,-.014),(.014,.014,.036),.0010,900),2:('MagePalm',(-.055,-.04,-.062),(.055,.04,.110),.0021,5000),3:('MageSleeve',(-.14,-.20,-.42),(.14,.14,.03),.0032,16000),4:('SpellBook',(-.205,-.055,-.165),(.205,.055,.165),.0021,60000),5:('Spirit',(-.24,-.02,-.33),(.24,.56,.24),.0085,7000),6:('Mage',(-.55,-.12,-.55),(.55,1.80,.75),.0085,42000)}
 P={}
-for k,(n,a,b,s,most) in PARTS.items():
-    a=np.array(a,'f4');b=np.array(b,'f4');d=np.ceil((b-a)/s).astype(int)+1;g=np.empty(d,'f4');Lb.grid(k,F(a),ctypes.c_float(s),*map(int,d),F(g))
+JOBS=[(k,v,Lb.grid,Lb.attr) for k,v in PARTS.items()]+[(k,v,Lb.mgrid,Lb.mattr) for k,v in MAGE.items()]
+if len(sys.argv)>1: JOBS=[j for j in JOBS if j[1][0] in sys.argv[1:]] # name models to make only those
+for k,(n,a,b,s,most),grid,attr in JOBS:
+    a=np.array(a,'f4');b=np.array(b,'f4');d=np.ceil((b-a)/s).astype(int)+1;g=np.empty(d,'f4');grid(k,F(a),ctypes.c_float(s),*map(int,d),F(g))
     v,f,_,_=marching_cubes(g,0,spacing=(s,)*3);v=(v+a).astype('f4')
     if most and len(f)>most: v,f=fs.simplify(v,f.astype('i4'),target_count=most)
-    v=np.ascontiguousarray(v,'f4');N=np.empty_like(v);A=np.empty((len(v),6),'f4');Lb.attr(k,len(v),F(v),F(N),F(A))
+    v=np.ascontiguousarray(v,'f4');N=np.empty_like(v);A=np.empty((len(v),6),'f4');attr(k,len(v),F(v),F(N),F(A))
     flip=(np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])*N[f].mean(1)).sum(1)<0;f=f.copy();f[flip]=f[flip][:,::-1];P[n]=(v,N,A,f.astype('u4'))
 C=lambda h:np.array([(h>>16)&255,(h>>8)&255,h&255],'f4')/255
 def save(n,v,N,A,T,uv=None,mask=None):
@@ -33,6 +36,7 @@ for n,(v,N,A,T) in P.items():
     if n=='Head':
         h=np.stack([v[:,0],v[:,2]-.135,v[:,1]],1);uv=h[:,:2]/.26+.5;m=(np.abs(A[:,:3]-skin).max(1)<.01)&(h[:,2]>.02);save(n,v,N,A,T,uv,m)
     else: save(n,v,N,A,T)
+if len(sys.argv)>1: print('done'); sys.exit()
 # banner: hangs down from y=0, faces +z
 L,S={'t':C(0x2CCBC0)*.82,'g':C(0xFFD070),'w':C(0xFFFBF2)},{'t':C(0x1B84A0),'g':C(0xC27B50),'w':C(0xB3B4DC)}
 nx,ny=61,221;V=[];A=[]

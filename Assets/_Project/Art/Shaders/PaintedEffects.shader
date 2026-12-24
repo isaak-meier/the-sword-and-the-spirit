@@ -1,4 +1,4 @@
-// Slash arcs, sparks, flashes and dust. TEXCOORD1.x picks the shape: 0 slash, 1 streak, 2 dust, 3 flash.
+// Slash arcs, sparks, flashes and dust. TEXCOORD1.x picks the shape: 0 slash, 1 streak, 2 dust, 3 flash, 4 magic circle, 5 soft light, 6 shockwave.
 Shader "SwordAndSpirit/Painted Effects"
 {
     Properties
@@ -52,6 +52,25 @@ Shader "SwordAndSpirit/Painted Effects"
                     float a = smoothstep(0.80, 0.70, r + (1.0 - life) * 0.55) * 0.85;
                     float lit = smoothstep(-0.35, 0.25, p.y - p.x * 0.6 + (0.5 - r) * 0.4);
                     return Out(lerp(i.colour.rgb * float3(0.76, 0.66, 0.76), min(i.colour.rgb * 1.12, 1.0), lit), a, 1.0);
+                }
+                if (kind > 3.5)
+                {
+                    float far = length(p);
+                    if (kind < 4.5) // magic circle: rings, two turning squares and tick marks
+                    {
+                        float turn = i.uv.w, c = cos(turn), s = sin(turn); float2 q = float2(c * p.x - s * p.y, s * p.x + c * p.y), h = float2(q.x + q.y, q.x - q.y) * 0.70711, back = float2(c * p.x + s * p.y, c * p.y - s * p.x);
+                        float w = max(fwidth(far), 0.002);
+                        #define LINE(d, thick) (1.0 - smoothstep(thick, thick + w * 1.5, abs(d)))
+                        float mark = max(LINE(far - 0.95, 0.022), LINE(far - 0.80, 0.010)); mark = max(mark, LINE(far - 0.36, 0.012));
+                        mark = max(mark, max(LINE(max(abs(q.x), abs(q.y)) - 0.566, 0.010), LINE(max(abs(h.x), abs(h.y)) - 0.566, 0.010)));
+                        float tick = abs(frac(atan2(back.y, back.x) * 24.0 / 6.28318) - 0.5) * 2.0;
+                        mark = max(mark, step(0.80, far) * step(far, 0.93) * smoothstep(0.72, 0.80, tick) * 0.8);
+                        float fill = (0.10 + 0.16 * far * far) * step(far, 0.95), alpha = (mark + fill) * life * smoothstep(1.0, 0.985, far);
+                        return Out(lerp(i.colour.rgb, 1.0, mark * 0.12), alpha, lerp(1.0, 1.35, mark));
+                    }
+                    if (kind < 5.5) { float soft = saturate(1.0 - far); return Out(lerp(i.colour.rgb, 1.0, soft * soft * 0.7), soft * soft * life, _Brightness); }
+                    float grain = Noise(float3(p * 5.0, i.uv.w)) * 0.5 + 0.5, band = smoothstep(0.62, 0.92, far) * smoothstep(1.0, 0.95, far);
+                    return Out(lerp(i.colour.rgb, 1.0, smoothstep(0.85, 0.95, far) * 0.7), band * grain * life, 1.25);
                 }
                 float angle = atan2(p.y, p.x), star = 0.30 + 0.62 * pow(abs(cos(angle * 2.0 + i.uv.w)), 9.0) + 0.2 * pow(abs(cos(angle * 3.0 + 0.7)), 14.0);
                 float d = length(p) / max(star, 0.05);

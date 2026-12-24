@@ -29,17 +29,44 @@ namespace SwordAndSpirit.Game
             if (text == null) { text = new GUIStyle(GUI.skin.label); }
             text.fontSize = Mathf.RoundToInt(15f * unit);
 
+            if (sim.mageMode) { DrawMage(sim, w, h, unit); return; }
             float bar = 300f * unit, y = h - 40f * unit;
-            Box(w * 0.5f - bar * 0.5f - 3f * unit, y - 3f * unit, bar + 6f * unit, 12f * unit, new Color(0.08f, 0.07f, 0.16f, 0.7f));
-            Box(w * 0.5f - bar * 0.5f, y, bar * Mathf.Clamp01(sim.guard / sim.guard_max), 6f * unit, sim.blocking ? Color.white : Teal);
+            Bar(w, y, bar, unit, sim.guard / sim.guard_max, sim.blocking ? Color.white : Teal);
+            if (sim.charging) { Bar(w, y - 20f * unit, bar, unit, sim.charge, sim.charge >= 1f && Mathf.Repeat(Time.time * 8f, 1f) > 0.5f ? Color.white : Gold); }
             if (sim.combo > 1) { Label(w - 130f * unit, 14f * unit, sim.combo + " hits"); }
             if (sim.dotLive) { DrawAim(sim, w, h); }
             if (duel.FeelNote.Length > 0) { Label(16f * unit, 14f * unit, duel.FeelNote); }
             if (!help) { return; }
+            Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click x3 combo    E overhead    Q thrust    Tab: play the mage",
+                "Right click guard    In guard: hold Space, let go to super jump    T: sandbag swings back " + (sim.bagFights ? "ON" : "OFF"));
+        }
+
+        void Panel(float unit, Sim sim, string first, string second)
+        {
             Box(8f * unit, 32f * unit, 850f * unit, 74f * unit, new Color(0.08f, 0.07f, 0.16f, 0.6f));
             Label(16f * unit, 36f * unit, Mathf.RoundToInt(1f / Mathf.Max(0.001f, smoothDt)) + " fps      H hides this");
-            Label(16f * unit, 58f * unit, "WASD move    Space jump    Shift dash    Left click cut    E overhead    Q thrust    Right click guard");
-            Label(16f * unit, 80f * unit, "Pad: X cut    Y overhead    RB thrust    LB guard    B dash    A jump        T or D-pad up: sandbag swings back " + (sim.bagFights ? "ON" : "OFF"));
+            Label(16f * unit, 58f * unit, first); Label(16f * unit, 80f * unit, second);
+        }
+
+        static void Bar(float w, float y, float wide, float unit, float full, Color c)
+        {
+            Box(w * 0.5f - wide * 0.5f - 3f * unit, y - 3f * unit, wide + 6f * unit, 12f * unit, new Color(0.08f, 0.07f, 0.16f, 0.7f));
+            Box(w * 0.5f - wide * 0.5f, y, wide * Mathf.Clamp01(full), 6f * unit, c);
+        }
+
+        static readonly string[] SpellNames = { "1  Star", "2  Stone", "3  Spirit" };
+
+        void DrawMage(Sim sim, float w, float h, float unit)
+        {
+            Spot(w, h, 0f, 0f, 7f * unit, Color.white);
+            for (int i = 0; i < Sim.SPELLS; i++)
+            {
+                float x = w * 0.5f + (i - 1) * 130f * unit - 58f * unit, y = h - 58f * unit; bool open = sim.spell == i;
+                Box(x, y, 116f * unit, 34f * unit, new Color(0.08f, 0.07f, 0.16f, open ? 0.85f : 0.5f));
+                if (open) { Box(x, y + 31f * unit, 116f * unit * (1f - Mathf.Clamp01(sim.ready[i] / sim.SpellEvery(i))), 3f * unit, Gold); }
+                Label(x + 12f * unit, y + 6f * unit, SpellNames[i]);
+            }
+            if (help) { Panel(unit, sim, "Mouse look    WASD drift    Space up    Shift down    1 2 3 or scroll: pick a spell    Left click cast", "Tab: back to the swordsman    Raise a stone under him and see what happens"); }
         }
 
         // Screen spots run from the middle; 1 = half the screen height.

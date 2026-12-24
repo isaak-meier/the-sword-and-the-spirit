@@ -6,15 +6,15 @@ namespace SwordAndSpirit.Presentation
     /// <summary>Sparks, flashes, dust and drifting motes, all drawn as one mesh.</summary>
     public class HitEffects : MonoBehaviour
     {
-        enum Kind { Streak = 1, Dust = 2, Flash = 3 }
+        enum Kind { Streak = 1, Dust = 2, Flash = 3, Ring = 6 }
         struct Bit { public Vector3 at, speed; public float life, age, size, stretch, drag, fall; public Color colour; public Kind kind; }
 
-        const int Most = 220, Motes = 36;
+        const int Most = 420, Motes = 36;
         readonly Bit[] bits = new Bit[Most];
         readonly Vector3[] vertices = new Vector3[Most * 4], motes = new Vector3[Motes];
         readonly Color[] colours = new Color[Most * 4];
         readonly Vector2[] kinds = new Vector2[Most * 4];
-        Mesh mesh; ArtSet art; int next;
+        Mesh mesh; ArtSet art; int next; float owed;
 
         public void Build(ArtSet set)
         {
@@ -28,7 +28,7 @@ namespace SwordAndSpirit.Presentation
             }
             mesh = new Mesh { name = "Effects" }; mesh.MarkDynamic();
             mesh.vertices = vertices; mesh.colors = colours; mesh.SetUVs(0, uv); mesh.SetUVs(1, kinds); mesh.triangles = triangles;
-            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100f);
+            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 400f);
             Transform view = Convert.Piece("Effects", mesh, art.effects, transform);
             view.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             for (int i = 0; i < Motes; i++) { motes[i] = new Vector3(Random.Range(-9f, 9f), Random.Range(0.1f, 4f), Random.Range(-9f, 9f)); }
@@ -46,12 +46,18 @@ namespace SwordAndSpirit.Presentation
             if ((events & Sim.EV_STEP) != 0) { Puff(feet, new Vector3(-sim.vx, 0f, -sim.vz) * 0.08f, 2, 0.13f); }
             if ((events & Sim.EV_DASH) != 0) { Puff(feet, new Vector3(-sim.dashX, 0.15f, -sim.dashZ) * 2.4f, 9, 0.36f); }
             if ((events & Sim.EV_JUMP) != 0) { Puff(feet, Vector3.zero, 6, 0.28f); }
+            if ((events & Sim.EV_LAUNCH) != 0) { Ring(feet, 5.5f, 0.45f, art.stripe); Puff(feet, Vector3.zero, 26, 0.75f, 3.2f); Burst(feet, Vector3.up, 26, 15f, art.slash, 2.2f); }
+            if ((events & Sim.EV_SLAM) != 0) { float s = sim.slam; Ring(feet, 3f + 6f * s, 0.35f + 0.25f * s, art.stripe); Puff(feet, Vector3.zero, 14 + (int)(26f * s), 0.45f + 0.5f * s, 2.5f + 3f * s); Burst(feet, Vector3.up * 0.8f, 10 + (int)(20f * s), 9f, art.spark, 1f + s); }
+            if ((events & Sim.EV_BLAST) != 0) { Vector3 at = sim.blast.ToUnity(); Ring(at, 4.2f, 0.40f, art.spells[Sim.STAR]); Burst(at + Vector3.up * 0.4f, Vector3.up, 34, 11f, art.spells[Sim.STAR], 2.4f); Puff(at, Vector3.zero, 16, 0.6f, 2.6f); }
+            if ((events & Sim.EV_RISE) != 0) { Vector3 at = sim.rise.ToUnity(); Ring(at, 3f, 0.4f, art.dust); Puff(at, Vector3.up * 2.5f, 24, 0.7f, 2.2f); Burst(at, Vector3.up * 1.5f, 14, 9f, art.dust, 0f); }
+            if ((events & Sim.EV_SPIRIT) != 0) { Vector3 at = sim.bonk.ToUnity(); Burst(at + Vector3.up * 0.3f, Vector3.up, 16, 5f, art.spells[Sim.SPIRIT], 0.9f); }
+            if ((events & Sim.EV_BONK) != 0) { Burst(sim.bonk.ToUnity(), Vector3.up * 0.5f, 9, 5f, art.spells[Sim.SPIRIT], 0.6f); }
             if ((events & Sim.EV_LAND) != 0) { Puff(feet, Vector3.zero, 10, 0.34f); }
         }
 
         void Burst(Vector3 at, Vector3 way, int count, float speed, Color colour, float flash)
         {
-            Add(new Bit { at = at, life = 0.11f, size = flash, colour = colour, kind = Kind.Flash });
+            if (flash > 0f) { Add(new Bit { at = at, life = 0.11f, size = flash, colour = colour, kind = Kind.Flash }); }
             for (int i = 0; i < count; i++)
             {
                 Vector3 v = (way + Random.onUnitSphere * 0.95f).normalized * (speed * Random.Range(0.35f, 1f));
@@ -59,11 +65,30 @@ namespace SwordAndSpirit.Presentation
             }
         }
 
-        void Puff(Vector3 at, Vector3 drift, int count, float size)
+        void Ring(Vector3 at, float reach, float life, Color colour) { Add(new Bit { at = at + Vector3.up * 0.06f, life = life, size = reach, colour = colour, kind = Kind.Ring }); }
+
+        // While a jump charges, light is pulled in toward his feet. While he flies, it streams off behind him.
+        void Flow(Sim sim, float dt)
+        {
+            Vector3 feet = new Vector3(sim.x, sim.y, sim.z); float rate = sim.charging ? 30f + 110f * sim.charge : sim.super && Mathf.Abs(sim.vy) > 7f ? 90f : 0f;
+            owed = rate > 0f ? owed + rate * dt : 0f;
+            while (owed >= 1f)
+            {
+                owed -= 1f;
+                if (sim.charging)
+                {
+                    float a = Random.Range(0f, Mathf.PI * 2f), far = Random.Range(1.3f, 2.4f); Vector3 from = feet + new Vector3(Mathf.Cos(a) * far, Random.Range(0.05f, 1.5f), Mathf.Sin(a) * far);
+                    Add(new Bit { at = from, speed = (feet + Vector3.up * 0.4f - from) * 4.2f, life = 0.22f, size = 0.022f + 0.02f * sim.charge, stretch = 0.045f, colour = art.slash, kind = Kind.Streak });
+                }
+                else { Vector3 side = Random.onUnitSphere * 0.5f; Add(new Bit { at = feet + Vector3.up * Random.Range(0f, 1.6f) + side, speed = new Vector3(0f, -sim.vy * 0.25f, 0f), life = 0.28f, size = 0.022f, stretch = 0.10f, colour = art.stripe, kind = Kind.Streak }); }
+            }
+        }
+
+        void Puff(Vector3 at, Vector3 drift, int count, float size, float spread = 1f)
         {
             for (int i = 0; i < count; i++)
             {
-                Vector2 ring = Random.insideUnitCircle.normalized * Random.Range(0.5f, 1.7f);
+                Vector2 ring = Random.insideUnitCircle.normalized * (Random.Range(0.5f, 1.7f) * spread);
                 Add(new Bit { at = at, speed = drift * Random.Range(0.5f, 1f) + new Vector3(ring.x, Random.Range(0.1f, 0.7f), ring.y), life = Random.Range(0.28f, 0.55f), size = size * Random.Range(0.5f, 1f), drag = 4.5f, fall = -0.4f, colour = art.dust, kind = Kind.Dust });
             }
         }
@@ -74,6 +99,7 @@ namespace SwordAndSpirit.Presentation
         {
             if (sim.freeze > 0f) { dt *= 0.15f; } // everything holds its breath on a hit
             Vector3 right = eye.right, up = eye.up, look = eye.forward;
+            Flow(sim, dt);
             for (int i = 0; i < Most; i++)
             {
                 if (i >= Most - Motes) { DrawMote(i, i - (Most - Motes), right, up, dt); continue; }
@@ -90,6 +116,7 @@ namespace SwordAndSpirit.Presentation
                     w = b.size + b.speed.magnitude * b.stretch * (1f - k); h = b.size * (1f - k * 0.7f);
                 }
                 else if (b.kind == Kind.Dust) { w = h = b.size * (0.55f + 0.75f * Mathf.Sqrt(k)); c.a = 1f - k; }
+                else if (b.kind == Kind.Ring) { a = Vector3.right; u = Vector3.forward; w = h = b.size * (0.15f + 0.85f * Mathf.Sqrt(k)); c.a = (1f - k) * (1f - k); }
                 else { w = h = b.size * (0.7f + 0.5f * k); c.a = 1f - k; }
                 Quad(i, b.at, a * w, u * h, c, b.kind, i * 0.37f);
             }

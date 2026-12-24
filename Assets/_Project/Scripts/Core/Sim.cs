@@ -24,6 +24,8 @@ public struct Controls
     public float lookX; public float lookY;      // camera turn this frame, degrees
     public bool light; public bool heavy; public bool thrust; public bool dash; public bool jump; // pressed this frame
     public bool block; public bool jumpHeld; public bool lightHeld; // held
+    public bool swap; public int spell;          // swap = change character. spell = 1, 2 or 3 to pick one, 0 = no change
+    public bool sink;                            // held: the mage drifts down
     public bool mouseLook;                       // look came from a mouse (the no-dot mode reads flicks from it)
 }
 
@@ -63,6 +65,25 @@ public partial class Sim
     public float dash_cooldown = 0.22f; // seconds before the next dash
     public float dash_exit_speed = 9.0f; // speed you come out with if you hold a direction
     public float input_buffer = 0.15f; // seconds an early press is remembered
+    public float super_charge = 0.9f; // seconds of holding Space, in guard, for a full charge
+    public float super_height = 30.0f; // metres a full charge takes you up. The tall pillars are 7.5
+    public float super_least = 0.25f; // share of that height from the quickest tap
+    public float super_gravity = 22.0f; // pull during the flight. Lower = longer in the air
+    public float super_hang = 0.4f; // pull at the very top, as a share of the above. Lower = floatier
+    public float super_speed = 13.0f; // how fast you can steer through the air
+    public float super_glide = 6.0f; // fastest you fall while holding Space on the way down
+    public float super_slam = 6.0f; // how hard your landing throws the sandbag
+    public float mage_speed = 9.0f; // how fast the mage drifts
+    public float mage_height = 13.0f; // metres above the arena where she starts
+    public float star_damage = 14.0f; // star: also drives how hard the bag flies
+    public float star_radius = 2.6f; // star: metres
+    public float star_every = 0.45f; // star: seconds between casts
+    public float stone_life = 9.0f; // stone: seconds it stands
+    public float stone_launch = 15.0f; // stone: how hard it throws the swordsman if it rises under him
+    public float stone_every = 1.0f; // stone: seconds between casts
+    public float spirit_life = 14.0f; // spirit: seconds it stays
+    public float spirit_damage = 3.0f; // spirit: per headbutt
+    public float spirit_every = 1.2f; // spirit: seconds between casts
     public float step_length = 1.0f; // 1 = natural. Higher = longer, slower strides
     public float strikes = 3.0f; // strikes in the left-click combo, 1 to 3. 0 = plain left and right cuts
     public float strike_window = 0.35f; // seconds after a strike in which the next click continues the combo
@@ -157,6 +178,25 @@ public partial class Sim
         if (name == "dash_cooldown") { dash_cooldown = value; return true; }
         if (name == "dash_exit_speed") { dash_exit_speed = value; return true; }
         if (name == "input_buffer") { input_buffer = value; return true; }
+        if (name == "super_charge") { super_charge = value; return true; }
+        if (name == "super_height") { super_height = value; return true; }
+        if (name == "super_least") { super_least = value; return true; }
+        if (name == "super_gravity") { super_gravity = value; return true; }
+        if (name == "super_hang") { super_hang = value; return true; }
+        if (name == "super_speed") { super_speed = value; return true; }
+        if (name == "super_glide") { super_glide = value; return true; }
+        if (name == "super_slam") { super_slam = value; return true; }
+        if (name == "mage_speed") { mage_speed = value; return true; }
+        if (name == "mage_height") { mage_height = value; return true; }
+        if (name == "star_damage") { star_damage = value; return true; }
+        if (name == "star_radius") { star_radius = value; return true; }
+        if (name == "star_every") { star_every = value; return true; }
+        if (name == "stone_life") { stone_life = value; return true; }
+        if (name == "stone_launch") { stone_launch = value; return true; }
+        if (name == "stone_every") { stone_every = value; return true; }
+        if (name == "spirit_life") { spirit_life = value; return true; }
+        if (name == "spirit_damage") { spirit_damage = value; return true; }
+        if (name == "spirit_every") { spirit_every = value; return true; }
         if (name == "step_length") { step_length = value; return true; }
         if (name == "strikes") { strikes = value; return true; }
         if (name == "strike_window") { strike_window = value; return true; }
@@ -236,6 +276,7 @@ public partial class Sim
     public const int EV_SWING = 1; public const int EV_HEAVY = 2; public const int EV_HIT = 4; public const int EV_BIGHIT = 8;
     public const int EV_PARRY = 16; public const int EV_BLOCK = 32; public const int EV_DASH = 64; public const int EV_JUMP = 128;
     public const int EV_LAND = 256; public const int EV_HURT = 512; public const int EV_BREAK = 1024; public const int EV_STEP = 2048;
+    public const int EV_LAUNCH = 4096; public const int EV_SLAM = 8192; public const int EV_CAST = 16384; public const int EV_BLAST = 32768; public const int EV_RISE = 65536; public const int EV_SPIRIT = 131072; public const int EV_BONK = 262144; public const int EV_SWAP = 524288; public const int EV_PAGE = 1048576;
     public const float TICK = 1.0f / 120.0f;
     public const float BODY_R = 0.4f; public const float BAG_R = 0.38f; public const float ARENA_R = 15.0f;
     public const int PILLARS = 8; public const float PILLAR_R = 0.7f; public const float PILLAR_RING = 11.0f;
@@ -252,6 +293,9 @@ public partial class Sim
     public bool jumping = false; public bool blockWas = false;
     public Pose pose = new Pose(); public Pose poseFrom = new Pose(); public Pose prevPose = new Pose();
     public float prevX = 0.0f; public float prevY = 0.0f; public float prevZ = -5.0f; public float prevYaw = 0.0f;
+
+    // Super jump: hold guard, hold jump to charge, let go to launch
+    public float charge = 0.0f; public bool charging = false; public bool super = false; public float slam = 0.0f; public float slamT = 9.0f; bool jumpWas = false; float tilt = 0.0f;
 
     // Sandbag
     public float bagX = 0.0f; public float bagZ = 0.0f; public float bagVX = 0.0f; public float bagVZ = 0.0f;
@@ -304,6 +348,8 @@ public partial class Sim
     public void Frame(Controls c, float dt)
     {
         if (dt > 0.1f) { dt = 0.1f; }
+        if (c.swap) { SwapTo(!mageMode); }
+        mageHeld = MageInput(c, dt); if (mageMode) { c = new Controls(); } // whoever you are not playing stands still
         bool draw = cut_angle > 1.5f && DotWanted(c);
         if (!draw) { drawing = false; }
         if (draw && c.light) { drawing = true; drawX = dotX; drawY = dotY; }
@@ -336,13 +382,14 @@ public partial class Sim
         bank = bank + dt;
         while (bank >= TICK)
         {
-            Step(held);
+            Step(held); StepMage(mageHeld, TICK); mageHeld.light = false; mageHeld.spell = 0;
             held.light = false; held.heavy = false; held.thrust = false; held.dash = false; held.jump = false;
             bank = bank - TICK;
         }
         alpha = bank / TICK;
         Camera(dt);
         Aim();
+        MageCamera(dt);
         BuildFigure(dt);
     }
 
@@ -387,7 +434,7 @@ public partial class Sim
         t = t + dt; dashCd = dashCd - dt;
         // How far past the earliest moment for the next cut this step landed. A queued cut starts with that time already on its clock.
         float over = 0.0f;
-        if (state == CUT && drawn && Recovered()) { over = t - Windup(cut) - Active(cut) - Recovery(cut) * CancelAt(cut); if (over > dt) { over = 0.0f; } } landT = landT + dt;
+        if (state == CUT && drawn && Recovered()) { over = t - Windup(cut) - Active(cut) - Recovery(cut) * CancelAt(cut); if (over > dt) { over = 0.0f; } } landT = landT + dt; slamT = slamT + dt;
         if (InStrike()) { strikeAge = 0.0f; } else { strikeAge = strikeAge + dt; } if (state == STUN || state == DASH) { strike = 0; }
         comboT = comboT + dt; if (comboT > 1.4f) { combo = 0; }
         bool ground = y <= 0.0f && vy <= 0.0f;
@@ -402,6 +449,13 @@ public partial class Sim
             blocking = true; blockWas = true; blockT = blockT + dt;
         }
         else { blocking = false; if (!c.block) { blockWas = false; } }
+
+        // Charging the super jump
+        bool letGo = charging && (!c.jumpHeld || !c.block) && ground && state == MOVE; // letting go of either button launches
+        if (!letGo && blocking && c.jumpHeld && (charging || !jumpWas || c.jump)) { charging = true; charge = M.Min(1.0f, charge + dt / super_charge); bufJump = 0.0f; }
+        else if (letGo) { Launch(); ground = false; }
+        else { charging = false; charge = 0.0f; }
+        jumpWas = c.jumpHeld;
 
         // What can start right now
         bool dashReady = dashCd <= 0.0f && (ground || !airDash) && state != STUN && state != DASH;
@@ -435,7 +489,7 @@ public partial class Sim
         float tx = 0.0f; float tz = 0.0f; float rate = decel;
         if (state == MOVE)
         {
-            float top = run_speed; if (blocking) { top = top * block_move; }
+            float top = run_speed; if (blocking) { top = top * block_move; } if (charging) { top = top * 0.35f; } if (super) { top = super_speed; }
             tx = wx * top; tz = wz * top;
             if (mag > 0.05f) { rate = accel; }
             if (!ground) { rate = air_accel; if (mag < 0.05f) { rate = air_accel * 0.25f; } }
@@ -475,13 +529,17 @@ public partial class Sim
             {
                 if (jumping && vy > 0.0f && !c.jumpHeld) { vy = vy * short_hop; jumping = false; }
                 float g = gravity; if (vy < 0.0f) { g = g * fall_gravity; }
+                if (super) { g = super_gravity; float slow = Clamp(1.0f - M.Abs(vy) / 9.0f, 0.0f, 1.0f); g = g * (1.0f + (super_hang - 1.0f) * slow); }
                 vy = vy - g * dt;
+                if (super && c.jumpHeld && vy < -super_glide) { vy = M.Min(-super_glide, vy + (g + 60.0f) * dt); }
             }
         }
         x = x + vx * dt; z = z + vz * dt; y = y + vy * dt;
         if (y <= 0.0f && vy <= 0.0f)
         {
-            if (vy < -4.0f) { landT = 0.0f; events = events | EV_LAND; }
+            if (super && vy < -9.0f) { Slam(-vy); }
+            else if (vy < -4.0f) { landT = 0.0f; events = events | EV_LAND; }
+            super = false;
             y = 0.0f; vy = 0.0f;
         }
         Walls();
@@ -496,6 +554,21 @@ public partial class Sim
         StepPose(dt);
         StepHands();
         StepMotion(dt);
+    }
+
+    // ---- Super jump ----
+    public void Launch()
+    {
+        float high = super_height * M.Max(super_least, charge); charging = false; blocking = false; charge = 0.0f; ClearQueue(); Enter(MOVE);
+        super = true; jumping = false; airT = coyote + 1.0f; airDash = false; vy = M.Sqrt(2.0f * super_gravity * high); y = 0.01f;
+        AddShake(0.35f + high * 0.015f); events = events | EV_LAUNCH;
+    }
+
+    public void Slam(float speed)
+    {
+        slam = Clamp((speed - 6.0f) / 26.0f, 0.15f, 1.0f); slamT = 0.0f; landT = 0.0f; freeze = 0.03f + 0.05f * slam; AddShake(0.4f + 0.8f * slam); events = events | EV_SLAM;
+        float bx = bagX - x; float bz = bagZ - z; float d = M.Sqrt(bx * bx + bz * bz);
+        if (d < 5.0f && d > 0.01f) { float k = super_slam * slam * (1.0f - d / 5.0f) * 1.6f / d; bagVX = bagVX + bx * k; bagVZ = bagVZ + bz * k; bagSquash = 0.5f * slam; if (bagState != 0) { bagState = 0; bagT = 0.0f; } }
     }
 
     // ---- Cuts ----
@@ -865,6 +938,16 @@ public partial class Sim
     public float PillarX(int i) { return M.Sin(Rad(22.5f + 360.0f / PILLARS * i)) * PILLAR_RING; }
     public float PillarZ(int i) { return M.Cos(Rad(22.5f + 360.0f / PILLARS * i)) * PILLAR_RING; }
 
+    public float PillarTop(int i) { if (i == 3) { return 3.7f; } if (i == 1 || i == 5) { return 4.9f; } return 7.5f; }
+
+    // Coming down onto something: slip off its edge instead of jumping sideways
+    public void SlideOff(float cx, float cz, float r)
+    {
+        float dx = x - cx; float dz = z - cz; float d = M.Sqrt(dx * dx + dz * dz); if (d >= r) { return; }
+        if (d < 0.02f) { dz = -1.0f; dx = 0.0f; d = 1.0f; }
+        float step = M.Min(r - d, 9.0f * TICK); x = x + dx / d * step; z = z + dz / d * step;
+    }
+
     public void PushOut(float cx, float cz, float r)
     {
         float dx = x - cx; float dz = z - cz; float d = M.Sqrt(dx * dx + dz * dz);
@@ -876,7 +959,12 @@ public partial class Sim
 
     public void Walls()
     {
-        for (int i = 0; i < PILLARS; i++) { PushOut(PillarX(i), PillarZ(i), PILLAR_R + BODY_R); }
+        for (int i = 0; i < PILLARS; i++)
+        {
+            if (y > PillarTop(i)) { continue; }
+            if (y > PillarTop(i) - 1.5f && !(y <= 0.0f)) { SlideOff(PillarX(i), PillarZ(i), PILLAR_R + BODY_R); } else { PushOut(PillarX(i), PillarZ(i), PILLAR_R + BODY_R); }
+        }
+        StoneWalls();
         if (y < 1.9f)
         {
             float bx = x - bagX; float bz = z - bagZ;
@@ -898,8 +986,9 @@ public partial class Sim
     {
         float k = 1.0f - M.Exp(-cam_follow * dt);
         float px = prevX + (x - prevX) * alpha; float py = prevY + (y - prevY) * alpha; float pz = prevZ + (z - prevZ) * alpha;
-        camX = camX + (px - camX) * k; camZ = camZ + (pz - camZ) * k; camY = camY + (py * 0.6f - camY) * k;
-        float cy = Rad(camYaw); float cp = Rad(camPitch);
+        camX = camX + (px - camX) * k; camZ = camZ + (pz - camZ) * k; float follow = py * 0.6f; if (py > 3.0f) { follow = py - 1.2f; } if (super) { camY = camY + (follow + vy * 0.022f - camY) * (1.0f - M.Exp(-26.0f * dt)); } else { camY = camY + (follow - camY) * k; }
+        float lookDown = 0.0f; if (super) { lookDown = Clamp((py - 5.0f) * 1.1f, 0.0f, 26.0f); } tilt = tilt + (lookDown - tilt) * (1.0f - M.Exp(-3.5f * dt)); // the higher he flies, the more of the arena you see
+        float cy = Rad(camYaw); float cp = Rad(M.Min(camPitch + tilt, 72.0f));
         float fx = M.Sin(cy) * M.Cos(cp); float fy = -M.Sin(cp); float fz = M.Cos(cy) * M.Cos(cp);
         eyeX = camX - fx * cam_distance + M.Cos(cy) * cam_shoulder; eyeZ = camZ - fz * cam_distance - M.Sin(cy) * cam_shoulder;
         eyeY = M.Max(0.25f, camY + cam_height - fy * cam_distance);
@@ -907,14 +996,17 @@ public partial class Sim
         float s = shake * shake * 0.22f * cam_shake;
         eyeX = eyeX + M.Sin(shakeT * 97.0f) * s; eyeY = eyeY + M.Sin(shakeT * 113.0f + 1.0f) * s; eyeZ = eyeZ + M.Sin(shakeT * 89.0f + 2.0f) * s;
         eyeRoll = M.Sin(shakeT * 71.0f) * s * 9.0f;
-        float want = 0.0f; if (state == DASH) { want = cam_dash_zoom; }
+        float want = 0.0f; if (state == DASH) { want = cam_dash_zoom; } if (charging) { want = -9.0f * charge; } if (super) { want = 15.0f * Clamp(M.Abs(vy) / 26.0f, 0.0f, 1.0f); }
+        if (charging) { shake = M.Max(shake, 0.34f * charge * charge); }
         fovKick = fovKick + (want - fovKick) * (1.0f - M.Exp(-16.0f * dt)); fov = cam_fov + fovKick;
     }
 
     // ---- Sound: every effect is generated, so there are no files to import ----
-    // kind: 0 swing, 1 heavy swing, 2 hit, 3 big hit, 4 parry, 5 block, 6 dash, 7 step, 8 hurt
+    // kind: 0 swing, 1 heavy swing, 2 hit, 3 big hit, 4 parry, 5 block, 6 dash, 7 step, 8 hurt,
+    // 9 charging, 10 launch, 11 slam, 12 cast, 13 star blast, 14 stone rising, 15 spirit
     public static float SoundLength(int kind)
     {
+        if (kind == 9) { return 1.2f; } if (kind == 10) { return 0.8f; } if (kind == 11) { return 0.9f; } if (kind == 12) { return 0.5f; } if (kind == 13) { return 0.7f; } if (kind == 14) { return 0.7f; } if (kind == 15) { return 0.5f; }
         if (kind == 4) { return 0.9f; } if (kind == 3) { return 0.45f; } if (kind == 1) { return 0.42f; } if (kind == 7) { return 0.08f; }
         return 0.26f;
     }
@@ -930,6 +1022,13 @@ public partial class Sim
         if (kind == 5) { return (M.Sin(T * 640.0f * s) + M.Sin(T * 1130.0f * s) * 0.6f) * M.Exp(-s * 26.0f) * 0.4f + noise * M.Exp(-s * 70.0f) * 0.4f; }
         if (kind == 6) { return low * 2.0f * (1.0f - p) * M.Min(1.0f, p * 12.0f) * 0.7f; }
         if (kind == 7) { return (M.Sin(T * 80.0f * s) * 0.5f + low * 0.8f) * (1.0f - p) * 0.5f; }
+        if (kind == 9) { float e = M.Min(1.0f, p * 3.0f) * M.Min(1.0f, (1.0f - p) * 12.0f); return (M.Sin(T * (70.0f * s + 95.0f * s * s)) * 0.45f + M.Sin(T * (141.0f * s + 190.0f * s * s)) * 0.2f + low * p * 0.8f) * e * (0.25f + 0.5f * p); }
+        if (kind == 10) { return M.Sin(T * (120.0f * s - 60.0f * s * s)) * M.Exp(-s * 9.0f) * 0.8f + low * 2.6f * M.Exp(-s * 3.2f) * M.Min(1.0f, s * 40.0f); }
+        if (kind == 11) { return M.Sin(T * (68.0f * s - 24.0f * s * s)) * M.Exp(-s * 5.0f) * 1.0f + noise * M.Exp(-s * 45.0f) * 0.7f + low * 1.5f * M.Exp(-s * 5.5f); }
+        if (kind == 12) { float e = M.Exp(-s * 8.0f) * M.Min(1.0f, s * 60.0f); return (M.Sin(T * 880.0f * s) + M.Sin(T * 1320.0f * s) * 0.6f + M.Sin(T * (1760.0f * s + 300.0f * s * s)) * 0.35f) * e * 0.22f + low * e * 0.5f; }
+        if (kind == 13) { return M.Sin(T * (110.0f * s - 70.0f * s * s)) * M.Exp(-s * 8.0f) * 0.8f + noise * M.Exp(-s * 30.0f) * 0.4f + (M.Sin(T * 1568.0f * s) + M.Sin(T * 2093.0f * s) * 0.6f) * M.Exp(-s * 7.0f) * 0.10f; }
+        if (kind == 14) { return (low * 2.4f + M.Sin(T * 52.0f * s) * 0.5f) * M.Sin(M.Min(1.0f, p * 1.3f) * 3.14159f) * 0.9f + noise * M.Exp(-s * 14.0f) * 0.12f; }
+        if (kind == 15) { float f = 620.0f; if (s > 0.09f) { f = 930.0f; } if (s > 0.18f) { f = 1240.0f; } return M.Sin(T * f * s) * M.Exp(-s * 7.0f) * 0.28f; }
         return (M.Sin(T * (210.0f * s - 260.0f * s * s)) + noise * 0.4f) * M.Exp(-s * 14.0f) * 0.6f;
     }
 

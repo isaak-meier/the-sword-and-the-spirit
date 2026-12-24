@@ -35,6 +35,13 @@ MonoBehaviour:
   - {fileID: -8670151273213183110, guid: 57191bf828c9c44439913c377c6c5f62, type: 3}
   - {fileID: -8670151273213183110, guid: 1b4b4bce21f9649b8b4aed3391d63be2, type: 3}
   - {fileID: -8670151273213183110, guid: be180aa6a29fe41748971cd947ab35f4, type: 3}
+  mage: {fileID: -8670151273213183110, guid: 8f692c3b8f84143608485eefb6a7c82a, type: 3}
+  mageSleeve: {fileID: -8670151273213183110, guid: f71835530c1f6484396093aba9beda4c, type: 3}
+  magePalm: {fileID: -8670151273213183110, guid: dade919fe0d8c47da8e500e9684c198a, type: 3}
+  mageFinger: {fileID: -8670151273213183110, guid: fecdeccaf9849460eae616bc7115f815, type: 3}
+  mageFingertip: {fileID: -8670151273213183110, guid: 2efd2ec708e1a4f6ebaadc8a86823e49, type: 3}
+  spellBook: {fileID: -8670151273213183110, guid: 8f1f15ff27ce34f6eb0d1e3484846976, type: 3}
+  spirit: {fileID: -8670151273213183110, guid: 0d1671c69b28f4affb07f69cdb639915, type: 3}
   character: {fileID: 2100000, guid: 94e6ff79faa40449086a90a0ef51c792, type: 2}
   prop: {fileID: 2100000, guid: e3ded696d06e7466cb95bc1004022b28, type: 2}
   stone: {fileID: 2100000, guid: a20c7bf2d0a7344eca3c776401aa1610, type: 2}
@@ -48,5 +55,9 @@ MonoBehaviour:
   stripeShade: {r: 0.7019608, g: 0.7058824, b: 0.8627451, a: 1}
   slash: {r: 0.27450982, g: 0.8627451, b: 0.8392157, a: 1}
   spark: {r: 1, g: 0.9529412, b: 0.76862746, a: 1}
+  spells:
+  - {r: 1, g: 0.84705883, b: 0.43137255, a: 1}
+  - {r: 0.7882353, g: 0.60784316, b: 1, a: 1}
+  - {r: 0.5254902, g: 0.9607843, b: 0.8117647, a: 1}
   dust: {r: 0.95686275, g: 0.7882353, b: 0.6117647, a: 1}
   parry: {r: 0.6039216, g: 0.9529412, b: 1, a: 1}

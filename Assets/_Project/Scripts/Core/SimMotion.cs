@@ -97,7 +97,8 @@ public partial class Sim
         body.chestTurn = Chase(body.chestTurn, M.Cos(beat + 0.3f) * (5.0f + 8.0f * sprint) * move, 25.0f);
         body.arms = Chase(body.arms, M.Cos(beat + 0.3f) * move, 28.0f);
         body.go = Chase(body.go, state == MOVE && grounded ? go : 0.0f, 14.0f);
-        float drop = 0.05f + 0.05f * go; if (state == CUT) { drop = cut == STRIKE3 ? 0.20f : 0.13f; } if (blocking) { drop = 0.11f; }
+        float drop = 0.05f + 0.05f * go; if (state == CUT) { drop = cut == STRIKE3 ? 0.20f : 0.13f; } if (blocking) { drop = 0.11f; } if (charging) { drop = 0.13f + 0.26f * Smooth(charge * 1.2f); }
+        if (slamT < 0.45f && grounded) { drop = M.Max(drop, 0.40f * slam * (1.0f - Smooth((slamT - 0.12f) / 0.33f))); }
         body.drop = Chase(body.drop, drop, 18.0f);
 
         // Lean into a start or a turn, and back when braking
@@ -221,6 +222,7 @@ public partial class Sim
             float f = -0.12f; float u = 0.13f; float down = 40.0f;                                  // rising: right leg trails
             if (i == 1) { f = 0.24f; u = 0.40f; down = 15.0f; }                                     // left knee tucks
             if (vy < 0.0f) { float k = Smooth(-vy / 7.0f); f = f + ((i == 1 ? 0.20f : -0.10f) - f) * k; u = u + ((i == 1 ? 0.12f : 0.02f) - u) * k; down = down + (8.0f - down) * k; }
+            if (super && vy > 4.0f) { f = i == 1 ? 0.10f : -0.16f; u = i == 1 ? 0.30f : -0.02f; down = i == 1 ? 40.0f : 68.0f; }                       // legs stream behind on the way up
             if (state == DASH) { f = i == 1 ? 0.46f : -0.50f; u = i == 1 ? 0.0f : 0.10f; down = i == 1 ? -4.0f : 60.0f; }
             V want = Add(Vec(x, y, z), Turn(Vec(Side(i) * 0.12f, u, f), yaw));
             V at = Add(feet[i].at, Vec(x - prevX, y - prevY, z - prevZ)); feet[i].at = Mid(at, want, 1.0f - M.Exp(-20.0f * dt));
@@ -253,6 +255,9 @@ public partial class Sim
     }
     static Pose IdlePose() { return Hold(0.27f, 1.00f, 0.40f, -14.0f, 42.0f, 3.0f, 12.0f, Vec(0.0f, -1.0f, 0.3f)); }
     static Pose RunPose() { return Hold(0.44f, 0.90f, -0.16f, 158.0f, -10.0f, 11.0f, 8.0f, Vec(0.2f, -1.0f, 0.0f)); }
+    static Pose ChargePose() { return Hold(0.40f, 0.78f, -0.22f, 165.0f, 4.0f, 26.0f, 22.0f, Vec(0.2f, -1.0f, 0.0f)); }  // coiled, sword behind
+    static Pose SoarPose() { return Hold(0.34f, 0.74f, -0.20f, 172.0f, -48.0f, -7.0f, 6.0f, Vec(0.0f, -0.4f, -1.0f)); }   // rising, chest open, sword trailing
+    static Pose DivePose() { return Hold(0.46f, 1.12f, -0.12f, 140.0f, 34.0f, 20.0f, 10.0f, Vec(0.2f, -1.0f, 0.0f)); }    // coming down, sword high
     static Pose GuardPose() { return Hold(-0.26f, 1.18f, 0.46f, 68.0f, 28.0f, -2.0f, -14.0f, Vec(0.1f, 0.0f, 1.0f)); }
 
     static V Cross(V a, V b) { return Vec(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
@@ -336,8 +341,11 @@ public partial class Sim
         Pose goal = IdlePose(); float speed = M.Sqrt(vx * vx + vz * vz); float rate = 13.0f;
         if (state == DASH) { goal = RunPose(); goal.lean = 26.0f; goal.squash = 0.86f; rate = 34.0f; }
         else if (state == STUN) { goal.lean = -20.0f; goal.blade = Norm(Vec(-0.2f, -0.35f, 0.9f)); rate = 26.0f; }
+        else if (charging) { goal = Mix(GuardPose(), ChargePose(), Smooth(charge * 2.5f)); rate = 26.0f; }
         else if (blocking) { goal = GuardPose(); rate = 45.0f; }
+        else if (super) { goal = Mix(DivePose(), SoarPose(), Smooth((vy + 9.0f) / 16.0f)); rate = vy > 10.0f ? 24.0f : 8.0f; }
         else { goal = Mix(goal, RunPose(), Smooth(speed / run_speed)); }
+        if (slamT < 0.40f && y <= 0.0f && state == MOVE) { goal.lean = 24.0f; goal.squash = 1.0f - 0.10f * slam; rate = 40.0f; }
         if (y > 0.0f && state == MOVE) { goal.squash = 1.0f + Clamp(vy * 0.012f, -0.04f, 0.10f); }
         if (landT < 0.10f) { goal.squash = 0.80f; rate = 32.0f; }
         pose = Mix(pose, goal, 1.0f - M.Exp(-rate * dt));

@@ -29,6 +29,11 @@ namespace SwordAndSpirit.Game
                 c.jump = k.spaceKey.wasPressedThisFrame;
                 c.jumpHeld = k.spaceKey.isPressed;
                 if (k.tKey.wasPressedThisFrame) { sim.bagFights = !sim.bagFights; }
+                c.swap = k.tabKey.wasPressedThisFrame;
+                c.sink = k.leftShiftKey.isPressed;
+                if (k.digit1Key.wasPressedThisFrame) { c.spell = 1; }
+                if (k.digit2Key.wasPressedThisFrame) { c.spell = 2; }
+                if (k.digit3Key.wasPressedThisFrame) { c.spell = 3; }
                 if (k.escapeKey.wasPressedThisFrame) { CaptureMouse(false); }
             }
             if (m != null)
@@ -40,6 +45,8 @@ namespace SwordAndSpirit.Game
                     c.light = m.leftButton.wasPressedThisFrame;
                     c.lightHeld = m.leftButton.isPressed;
                     c.block = m.rightButton.isPressed;
+                    float wheel = m.scroll.ReadValue().y;
+                    if (wheel != 0f) { c.spell = (sim.spell + (wheel < 0f ? 1 : Sim.SPELLS - 1)) % Sim.SPELLS + 1; }
                 }
                 else if (m.leftButton.wasPressedThisFrame) { CaptureMouse(true); }
             }
@@ -59,6 +66,11 @@ namespace SwordAndSpirit.Game
                 c.dash |= g.buttonEast.wasPressedThisFrame;
                 c.jump |= g.buttonSouth.wasPressedThisFrame;
                 c.jumpHeld |= g.buttonSouth.isPressed;
+                c.light |= sim.mageMode && g.rightTrigger.wasPressedThisFrame;
+                c.swap |= g.selectButton.wasPressedThisFrame;
+                c.sink |= g.buttonEast.isPressed;
+                if (g.dpad.right.wasPressedThisFrame) { c.spell = (sim.spell + 1) % Sim.SPELLS + 1; }
+                if (g.dpad.left.wasPressedThisFrame) { c.spell = (sim.spell + Sim.SPELLS - 1) % Sim.SPELLS + 1; }
                 c.lightHeld |= g.buttonWest.isPressed;
                 c.block |= g.leftShoulder.isPressed;
                 if (g.dpad.up.wasPressedThisFrame) { sim.bagFights = !sim.bagFights; }

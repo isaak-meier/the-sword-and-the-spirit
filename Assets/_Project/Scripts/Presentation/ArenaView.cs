@@ -14,7 +14,7 @@ namespace SwordAndSpirit.Presentation
 
         public void Build(Sim sim, ArtSet art)
         {
-            Convert.Piece("Floor", FloorMesh(70f), art.floor, transform);
+            Convert.Piece("Floor", FloorMesh(400f), art.floor, transform);
             sky = Convert.Piece("Sky", DomeMesh(), art.sky, transform);
             sky.localScale = Vector3.one * SkySize;
             sky.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

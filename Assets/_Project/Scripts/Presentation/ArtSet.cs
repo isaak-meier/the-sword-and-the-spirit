@@ -14,6 +14,9 @@ namespace SwordAndSpirit.Presentation
         [Tooltip("One per pillar, clockwise. The first and fifth hold the sandbag's ropes, so keep those tall.")]
         public Mesh[] pillars = new Mesh[8];
 
+        [Header("Mage")]
+        public Mesh mage, mageSleeve, magePalm, mageFinger, mageFingertip, spellBook, spirit;
+
         [Header("Materials")]
         public Material character, prop, stone, floor, bannerCloth, sky, effects;
 
@@ -21,6 +24,8 @@ namespace SwordAndSpirit.Presentation
         public Color cloth = new Color32(0x2C, 0xCB, 0xC0, 255), clothShade = new Color32(0x1B, 0x84, 0xA0, 255);
         public Color stripe = new Color32(0xFF, 0xFB, 0xF2, 255), stripeShade = new Color32(0xB3, 0xB4, 0xDC, 255);
         public Color slash = new Color32(0x46, 0xDC, 0xD6, 255), spark = new Color32(0xFF, 0xF3, 0xC4, 255);
+        [Tooltip("Star, stone, spirit")]
+        public Color[] spells = { new Color32(0xFF, 0xD8, 0x6E, 255), new Color32(0xC9, 0x9B, 0xFF, 255), new Color32(0x86, 0xF5, 0xCF, 255) };
         public Color dust = new Color32(0xF4, 0xC9, 0x9C, 255), parry = new Color32(0x9A, 0xF3, 0xFF, 255);
     }
 }

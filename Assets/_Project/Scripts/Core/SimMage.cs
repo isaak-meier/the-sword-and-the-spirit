@@ -1,0 +1,195 @@
+// The mage: she floats high above the arena, looks down on the whole fight, and casts from her spell book.
+// Stars do damage, stones change the arena, spirits fight on their own.
+namespace SwordAndSpirit.Core
+{
+public struct Star { public bool on; public V from; public V to; public float t; public float time; }
+public struct Stone { public bool on; public float x; public float z; public float age; }
+public struct Spirit { public bool on; public V at; public V v; public float age; public float rest; public float turn; }
+
+public partial class Sim
+{
+    public const int STAR = 0; public const int STONE = 1; public const int SPIRIT = 2; public const int SPELLS = 3;
+    public const float STONE_R = 0.62f; public const float STONE_H = 3.1f; public const float RISE = 0.22f; public const float CAST_LEAD = 0.20f;
+
+    public bool mageMode = false;             // true = you are the mage
+    public float mageX = 0.0f; public float mageY = 13.0f; public float mageZ = -11.0f; public float mageVX = 0.0f; public float mageVY = 0.0f; public float mageVZ = 0.0f;
+    public float mageYaw = 0.0f; public float magePitch = 42.0f; float mageWasX = 0.0f, mageWasY = 13.0f, mageWasZ = -11.0f; float hover = 0.0f;
+    public int spell = STAR; public float spellT = 9.0f;                      // the open page, and seconds since it was turned
+    public int castKind = STAR; public float castT = 9.0f; bool castDue = false; // the gesture playing now
+    public float[] ready = new float[SPELLS];                                 // seconds until each spell can be cast again
+    public float spotX = 0.0f; public float spotZ = 0.0f; float dueX = 0.0f, dueZ = 0.0f; // where she is pointing
+    public Star[] stars = new Star[6]; public Stone[] stones = new Stone[4]; public Spirit[] spirits = new Spirit[3];
+    public V blast; public V rise; public V bonk;                             // where the last of each happened, for effects
+    public float swoop = 1.0f; float fromX, fromY, fromZ, fromYaw, fromPitch, fromFov; // the camera flying between the two
+    public float lookYaw = 0.0f; public float lookPitch = 0.0f;               // the camera angle to draw with, whoever is playing
+    Controls mageHeld = new Controls();
+
+    public float SpellEvery(int k) { if (k == STONE) { return stone_every; } if (k == SPIRIT) { return spirit_every; } return star_every; }
+
+    public void SwapTo(bool mage)
+    {
+        fromX = eyeX; fromY = eyeY; fromZ = eyeZ; fromYaw = lookYaw; fromPitch = lookPitch; fromFov = fov;
+        if (mage && mageY < 1.0f) { mageY = mage_height; }
+        mageMode = mage; swoop = 0.0f; drawing = false; events = events | EV_SWAP;
+        if (mage) { mageYaw = Deg(M.Atan2(x - mageX, z - mageZ)); float dx = x - mageX; float dz = z - mageZ; magePitch = Clamp(Deg(M.Atan2(mageY, M.Sqrt(dx * dx + dz * dz))), 15.0f, 70.0f); } // she looks at him first
+    }
+
+    Controls MageInput(Controls c, float dt)
+    {
+        Controls h = mageHeld; h.moveX = 0.0f; h.moveY = 0.0f; h.jumpHeld = false; h.sink = false; if (!mageMode) { h.light = false; return h; }
+        mageYaw = Wrap(mageYaw + c.lookX); magePitch = Clamp(magePitch - c.lookY, -60.0f, 86.0f);
+        h.moveX = c.moveX; h.moveY = c.moveY; h.jumpHeld = c.jumpHeld; h.sink = c.sink; h.light = h.light || c.light; if (c.spell > 0) { h.spell = c.spell; }
+        return h;
+    }
+
+    void StepMage(Controls c, float dt)
+    {
+        mageWasX = mageX; mageWasY = mageY; mageWasZ = mageZ; hover = hover + dt; castT = castT + dt; spellT = spellT + dt;
+        for (int i = 0; i < SPELLS; i++) { ready[i] = M.Max(0.0f, ready[i] - dt); }
+
+        // She drifts: slow to start, slow to stop
+        float r = Rad(mageYaw); float mag = M.Max(1.0f, M.Sqrt(c.moveX * c.moveX + c.moveY * c.moveY)); float sx = c.moveX / mag; float sy = c.moveY / mag;
+        float tx = (sx * M.Cos(r) + sy * M.Sin(r)) * mage_speed; float tz = (sy * M.Cos(r) - sx * M.Sin(r)) * mage_speed; float ty = ((c.jumpHeld ? 1.0f : 0.0f) - (c.sink ? 1.0f : 0.0f)) * mage_speed * 0.6f;
+        float k = 1.0f - M.Exp(-3.5f * dt); mageVX = mageVX + (tx - mageVX) * k; mageVY = mageVY + (ty - mageVY) * k; mageVZ = mageVZ + (tz - mageVZ) * k;
+        mageX = mageX + mageVX * dt; mageY = Clamp(mageY + mageVY * dt, 8.5f, 24.0f); mageZ = mageZ + mageVZ * dt;
+        float out_ = M.Sqrt(mageX * mageX + mageZ * mageZ); if (out_ > 17.0f) { mageX = mageX * 17.0f / out_; mageZ = mageZ * 17.0f / out_; }
+
+        PointAt();
+        if (mageMode)
+        {
+            if (c.spell > 0 && c.spell <= SPELLS && c.spell - 1 != spell) { spell = c.spell - 1; spellT = 0.0f; events = events | EV_PAGE; }
+            if (c.light && ready[spell] <= 0.0f && !castDue) { castKind = spell; castT = 0.0f; castDue = true; dueX = spotX; dueZ = spotZ; ready[spell] = SpellEvery(spell); events = events | EV_CAST; }
+        }
+        if (castDue && castT >= CAST_LEAD) { castDue = false; Release(); } // the spell leaves when the gesture lands
+        StepStars(dt); StepStones(dt); StepSpirits(dt);
+    }
+
+    // Where her finger points on the arena floor
+    void PointAt()
+    {
+        float cy = Rad(mageYaw); float cp = Rad(M.Max(magePitch, 6.0f)); float far = mageY / M.Sin(cp) * M.Cos(cp);
+        spotX = mageX + M.Sin(cy) * far; spotZ = mageZ + M.Cos(cy) * far; float d = M.Sqrt(spotX * spotX + spotZ * spotZ); float most = ARENA_R - 1.0f;
+        if (d > most) { spotX = spotX * most / d; spotZ = spotZ * most / d; }
+    }
+
+    void Release()
+    {
+        if (castKind == STAR)
+        {
+            for (int i = 0; i < stars.Length; i++)
+            {
+                if (stars[i].on) { continue; }
+                V from = MageHand(); V to = Vec(dueX, 0.15f, dueZ); stars[i].on = true; stars[i].from = from; stars[i].to = to; stars[i].t = 0.0f; stars[i].time = 0.16f + Len(Sub(to, from)) * 0.016f; return;
+            }
+            return;
+        }
+        if (castKind == STONE)
+        {
+            int slot = 0; for (int i = 0; i < stones.Length; i++) { if (!stones[i].on) { slot = i; break; } if (stones[i].age > stones[slot].age) { slot = i; } }
+            stones[slot].on = true; stones[slot].x = dueX; stones[slot].z = dueZ; stones[slot].age = 0.0f; rise = Vec(dueX, 0.0f, dueZ); events = events | EV_RISE; AddShake(0.25f);
+            float px = x - dueX; float pz = z - dueZ;
+            if (px * px + pz * pz < 1.1f && y < 0.6f && state != DASH) { ClearQueue(); blocking = false; charging = false; charge = 0.0f; Enter(MOVE); vy = stone_launch; y = 0.02f; super = true; jumping = false; airT = coyote + 1.0f; events = events | EV_LAUNCH; } // up he goes
+            Push(dueX, dueZ, 1.8f, 9.0f);
+            return;
+        }
+        int oldest = 0; for (int i = 0; i < spirits.Length; i++) { if (!spirits[i].on) { oldest = i; break; } if (spirits[i].age > spirits[oldest].age) { oldest = i; } }
+        Spirit s = new Spirit(); s.on = true; s.at = Vec(dueX, 0.0f, dueZ); s.v = Vec(0.0f, 4.0f, 0.0f); s.rest = 0.5f; spirits[oldest] = s; bonk = s.at; events = events | EV_SPIRIT;
+    }
+
+    public V MageHand() { float r = Rad(mageYaw); return Vec(mageX + M.Cos(r) * 0.25f + M.Sin(r) * 0.6f, mageY - 0.25f, mageZ - M.Sin(r) * 0.25f + M.Cos(r) * 0.6f); }
+
+    // Shoves the sandbag away from a point. Returns how strongly it was caught, 0..1.
+    float Push(float cx, float cz, float radius, float force)
+    {
+        float dx = bagX - cx; float dz = bagZ - cz; float d = M.Sqrt(dx * dx + dz * dz); float gap = M.Max(0.0f, d - BAG_R); if (gap > radius) { return 0.0f; }
+        float k = 1.0f - 0.6f * gap / radius; if (d < 0.05f) { dx = M.Sin(Rad(mageYaw)); dz = M.Cos(Rad(mageYaw)); d = 1.0f; }
+        bagVX = bagVX + dx / d * force * k; bagVZ = bagVZ + dz / d * force * k; bagSquash = M.Max(bagSquash, 0.6f * k); if (bagState != 0) { bagState = 0; bagT = 0.0f; } return k;
+    }
+
+    void StepStars(float dt)
+    {
+        for (int i = 0; i < stars.Length; i++)
+        {
+            if (!stars[i].on) { continue; }
+            stars[i].t = stars[i].t + dt; if (stars[i].t < stars[i].time) { continue; }
+            stars[i].on = false; blast = stars[i].to; events = events | EV_BLAST; float hit = Push(blast.x, blast.z, star_radius, star_damage * 0.55f);
+            if (hit > 0.0f) { totalDamage = totalDamage + star_damage * hit; combo = combo + 1; comboT = 0.0f; }
+            if (mageMode) { AddShake(0.25f); } else { AddShake(0.45f); }
+        }
+    }
+
+    public V StarAt(int i)
+    {
+        Star s = stars[i]; float k = Clamp(s.t / s.time, 0.0f, 1.0f); V p = Mid(s.from, s.to, k * (0.35f + 0.65f * k)); p.y = p.y + M.Sin(Pi * k) * 1.1f; return p;
+    }
+
+    // How much of a stone is out of the ground, 0..1
+    public float StoneUp(int i)
+    {
+        Stone s = stones[i]; if (!s.on) { return 0.0f; }
+        float k = Clamp(s.age / RISE, 0.0f, 1.0f); float up = 1.0f - (1.0f - k) * (1.0f - k) * (1.0f - k); if (k < 1.0f) { up = up * 1.06f; }
+        return M.Min(up, Clamp((stone_life - s.age) / 0.6f, 0.0f, 1.0f));
+    }
+
+    void StepStones(float dt) { for (int i = 0; i < stones.Length; i++) { if (!stones[i].on) { continue; } stones[i].age = stones[i].age + dt; if (stones[i].age > stone_life) { stones[i].on = false; } } }
+
+    // Stones are solid: they block the way and the sandbag
+    void StoneWalls()
+    {
+        for (int i = 0; i < stones.Length; i++)
+        {
+            float top = StoneUp(i) * STONE_H; if (top < 0.3f) { continue; }
+            if (y < top - 0.1f) { if (y > 0.0f && y > top - 1.2f) { SlideOff(stones[i].x, stones[i].z, STONE_R + BODY_R); } else { PushOut(stones[i].x, stones[i].z, STONE_R + BODY_R); } }
+            float dx = bagX - stones[i].x; float dz = bagZ - stones[i].z; float d = M.Sqrt(dx * dx + dz * dz); float r = STONE_R + BAG_R;
+            if (d < r && d > 0.01f && bagState == 0)
+            {
+                float nx = dx / d; float nz = dz / d; bagX = stones[i].x + nx * r; bagZ = stones[i].z + nz * r;
+                float into = bagVX * nx + bagVZ * nz; if (into < 0.0f) { bagVX = bagVX - nx * into * 1.5f; bagVZ = bagVZ - nz * into * 1.5f; }
+            }
+        }
+    }
+
+    // Spirits hop to the sandbag and headbutt it
+    void StepSpirits(float dt)
+    {
+        for (int i = 0; i < spirits.Length; i++)
+        {
+            Spirit s = spirits[i]; if (!s.on) { continue; }
+            s.age = s.age + dt; s.rest = s.rest - dt; if (s.age > spirit_life) { s.on = false; spirits[i] = s; bonk = s.at; events = events | EV_BONK; continue; }
+            float dx = bagX - s.at.x; float dz = bagZ - s.at.z; float d = M.Max(0.01f, M.Sqrt(dx * dx + dz * dz)); s.turn = TurnTo(s.turn, Deg(M.Atan2(dx, dz)), 420.0f * dt);
+            if (s.at.y <= 0.0f && s.rest <= 0.0f)
+            {
+                float go = 3.4f; float up = 2.6f; if (d < 1.9f) { go = 6.5f; up = 3.2f; } // close enough: throw yourself at it
+                float curve = 0.35f * M.Sin(s.age * 3.0f + (float)i * 2.1f); s.v = Vec((dx + dz * curve) / d * go, up, (dz - dx * curve) / d * go); s.rest = 0.12f;
+            }
+            bool flying = s.at.y > 0.0f; s.v.y = s.v.y - 17.0f * dt; s.at = Add(s.at, Mul(s.v, dt));
+            if (s.at.y < 0.0f) { s.at.y = 0.0f; s.v = Vec(0.0f, 0.0f, 0.0f); if (flying) { s.rest = M.Max(s.rest, 0.08f); } }
+            if (d < BAG_R + 0.34f && s.at.y > 0.02f && s.rest < 0.1f)
+            {
+                bagVX = bagVX + dx / d * 3.2f; bagVZ = bagVZ + dz / d * 3.2f; bagSquash = M.Max(bagSquash, 0.35f); totalDamage = totalDamage + spirit_damage; if (bagState == 1) { bagState = 0; bagT = 0.0f; }
+                s.v = Vec(-dx / d * 3.6f, 3.4f, -dz / d * 3.6f); s.rest = 0.75f; bonk = Vec(s.at.x + dx / d * 0.3f, s.at.y + 0.4f, s.at.z + dz / d * 0.3f); events = events | EV_BONK;
+            }
+            for (int j = 0; j < spirits.Length; j++) // give each other room
+            {
+                if (j == i || !spirits[j].on) { continue; } float ex = s.at.x - spirits[j].at.x; float ez = s.at.z - spirits[j].at.z; float e = M.Sqrt(ex * ex + ez * ez); if (e < 0.6f && e > 0.01f) { s.at.x = s.at.x + ex / e * dt; s.at.z = s.at.z + ez / e * dt; }
+            }
+            spirits[i] = s;
+        }
+    }
+
+    // First person. Swapping flies the camera from one pair of eyes to the other.
+    void MageCamera(float dt)
+    {
+        lookYaw = camYaw; lookPitch = M.Min(camPitch + tilt, 72.0f);
+        if (mageMode)
+        {
+            float jolt = shake * shake * 0.05f * cam_shake; eyeX = mageWasX + (mageX - mageWasX) * alpha + M.Sin(shakeT * 97.0f) * jolt; eyeZ = mageWasZ + (mageZ - mageWasZ) * alpha + M.Sin(shakeT * 89.0f + 2.0f) * jolt;
+            eyeY = mageWasY + (mageY - mageWasY) * alpha + M.Sin(hover * 1.1f) * 0.10f + M.Sin(shakeT * 113.0f + 1.0f) * jolt; lookYaw = mageYaw; lookPitch = magePitch; fov = 70.0f; eyeRoll = -(mageVX * M.Cos(Rad(mageYaw)) - mageVZ * M.Sin(Rad(mageYaw))) * 0.35f;
+        }
+        if (swoop >= 1.0f) { return; }
+        swoop = M.Min(1.0f, swoop + dt / 0.55f); float k = swoop * swoop * (3.0f - 2.0f * swoop); k = k * k * (3.0f - 2.0f * k);
+        eyeX = fromX + (eyeX - fromX) * k; eyeY = fromY + (eyeY - fromY) * k; eyeZ = fromZ + (eyeZ - fromZ) * k; lookYaw = Wrap(fromYaw + Wrap(lookYaw - fromYaw) * k); lookPitch = fromPitch + (lookPitch - fromPitch) * k;
+        fov = fromFov + (fov - fromFov) * k + 10.0f * M.Sin(Pi * k);
+    }
+}
+}

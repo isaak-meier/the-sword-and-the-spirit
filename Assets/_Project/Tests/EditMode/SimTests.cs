@@ -133,6 +133,66 @@ namespace SwordAndSpirit.Tests
             return sim.x + " " + sim.z + " " + sim.yaw + " " + sim.bagX + " " + sim.totalDamage;
         }
 
+        // Holds guard and jump for a while, lets go, and reports how high he got and what happened
+        static (float top, int events) SuperJump(float held)
+        {
+            Sim sim = Fight(6f); float top = 0f; int events = 0;
+            for (int i = 0; i < 1200; i++)
+            {
+                float t = i * Sim.TICK; bool jump = t >= 0.2f && t < 0.2f + held;
+                sim.Step(new Controls { block = t < 0.3f + held, jumpHeld = jump, jump = jump && t - Sim.TICK < 0.2f });
+                events |= sim.TakeEvents(); top = System.Math.Max(top, sim.y);
+            }
+            Assert.That(sim.y, Is.EqualTo(0f).Within(0.001));
+            return (top, events);
+        }
+
+        [Test]
+        public void ChargingLongerJumpsHigher()
+        {
+            var full = SuperJump(1.2f); var tap = SuperJump(0.1f); var sim = new Sim();
+            Assert.That(sim.super_height, Is.LessThan(full.top)); // the float at the top adds a little
+            Assert.That(full.top, Is.LessThan(sim.super_height * 1.2));
+            Assert.That(tap.top, Is.LessThan(full.top * 0.5));
+            Assert.That(full.events & Sim.EV_SLAM, Is.Not.Zero);
+        }
+
+        static Sim Mage(int spell, float x, float z)
+        {
+            Sim sim = Fight(6f); sim.SwapTo(true); sim.spell = spell;
+            float dx = x - sim.mageX, dz = z - sim.mageZ;
+            sim.mageYaw = Sim.Deg(M.Atan2(dx, dz)); sim.magePitch = Sim.Deg(M.Atan2(sim.mageY, M.Sqrt(dx * dx + dz * dz)));
+            sim.Frame(new Controls { light = true }, 1f / 60f);
+            return sim;
+        }
+
+        [Test]
+        public void StarsAndSpiritsHitTheSandbag()
+        {
+            foreach (int spell in new[] { Sim.STAR, Sim.SPIRIT })
+            {
+                Sim sim = Mage(spell, 0.8f, 0f);
+                for (int i = 0; i < 300; i++) { sim.Frame(new Controls(), 1f / 60f); }
+                Assert.That(0f, Is.LessThan(sim.totalDamage));
+            }
+        }
+
+        [Test]
+        public void AStoneUnderTheSwordsmanThrowsHim()
+        {
+            Sim sim = Mage(Sim.STONE, 0f, -6f); float top = 0f;
+            for (int i = 0; i < 90; i++) { sim.Frame(new Controls(), 1f / 60f); top = System.Math.Max(top, sim.y); }
+            Assert.That(3f, Is.LessThan(top));
+        }
+
+        [Test]
+        public void PlayingTheMageLeavesTheSwordsmanStill()
+        {
+            Sim sim = Fight(6f); sim.SwapTo(true); float x = sim.x, z = sim.z;
+            for (int i = 0; i < 120; i++) { sim.Frame(new Controls { moveY = 1f, dash = i == 30, heavy = i == 60 }, 1f / 60f); }
+            Assert.That(sim.x, Is.EqualTo(x)); Assert.That(sim.z, Is.EqualTo(z)); Assert.That(sim.state, Is.EqualTo(Sim.MOVE));
+        }
+
         [Test]
         public void TuningFileAppliesAndReportsTypos()
         {

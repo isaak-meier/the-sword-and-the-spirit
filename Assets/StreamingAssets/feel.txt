@@ -30,6 +30,16 @@ dash_cooldown = 0.22        # seconds before the next dash
 dash_exit_speed = 9         # speed you come out with if you hold a direction
 input_buffer = 0.15         # seconds an early press is remembered
 
+# ---- Super jump: hold right click, hold Space, let go of Space ----
+super_charge = 0.9          # seconds of holding Space, in guard, for a full charge
+super_height = 30           # metres a full charge takes you up. The tall pillars are 7.5
+super_least = 0.25          # share of that height from the quickest tap
+super_gravity = 22          # pull during the flight. Lower = longer in the air
+super_hang = 0.4            # pull at the very top, as a share of the above. Lower = floatier
+super_speed = 13            # how fast you can steer through the air
+super_glide = 6             # fastest you fall while holding Space on the way down
+super_slam = 6              # how hard your landing throws the sandbag
+
 # ---- Left-click combo ----
 strikes = 3                 # strikes in the combo, 1 to 3. 0 = plain left and right cuts
 strike_window = 0.35        # seconds after a strike in which the next click continues the combo
@@ -101,6 +111,19 @@ bag_spring = 26             # how fast it swings back
 bag_damp = 1.7              # how fast it settles
 bag_warn = 0.5              # seconds of warning before it swings at you
 bag_every = 1.6             # seconds between its swings
+
+# ---- Mage (Tab) ----
+mage_speed = 9              # how fast the mage drifts
+mage_height = 13            # metres above the arena where she starts
+star_damage = 14            # star: also drives how hard the bag flies
+star_radius = 2.6           # star: metres
+star_every = 0.45           # star: seconds between casts
+stone_life = 9              # stone: seconds it stands
+stone_launch = 15           # stone: how hard it throws the swordsman if it rises under him
+stone_every = 1.0           # stone: seconds between casts
+spirit_life = 14            # spirit: seconds it stays
+spirit_damage = 3           # spirit: per headbutt
+spirit_every = 1.2          # spirit: seconds between casts
 
 # ---- Sound ----
 step_volume = 0.35          # loudness of footsteps. 0 = off
