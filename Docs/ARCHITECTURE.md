@@ -25,6 +25,7 @@ One `Sim` is one team: a swordsman, a mage and their magic. A match is two of th
 
 - `SimDuel.cs` holds what crosses between teams: blows, health, knockouts and rounds.
 - `SimBot.cs` is the computer player. It returns `Controls`, the same button presses a person sends, so it cannot do anything a person cannot.
+- `SimBow.cs` is the bow: drawing, arrows in flight, and what each does to whatever it meets. Events had run out of bits, so it reports to sounds and effects through a short list, `notes`, which the drawing side empties.
 - `SimStone.cs`: both teams' stones and the arena's columns sit in one shared list, 0 to 7 raised, 8 to 15 columns. `Sim.under` is the height of whatever a swordsman stands on, so ask `Grounded()`, not `y <= 0`. Your spirits live in the *other* team's list of attackers.
 - `Sim.autoplay` lets the computer play all four. The tests use it to play whole matches and check that they replay exactly.
 

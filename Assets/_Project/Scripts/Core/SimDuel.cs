@@ -68,7 +68,7 @@ public partial class Sim
         for (int i = 0; i < foes.Length; i++) { foes[i].on = false; } for (int i = 0; i < stars.Length; i++) { stars[i].on = false; } for (int i = 0; i < spirits.Length; i++) { spirits[i].on = false; }
         mageLife = mage_life; mageOut = false; mageHealth = (int)mage_hits; downT = 0.0f; ward = ward_max; warding = false; wardBroken = false; castDue = false; mageHurt = 9.0f; for (int i = 0; i < SPELLS; i++) { ready[i] = 0.0f; }
         mageX = 0.0f; mageY = mage_height; mageZ = Fighting() ? atZ * 1.35f : -11.0f; mageVX = 0.0f; mageVY = 0.0f; mageVZ = 0.0f; mageWasX = mageX; mageWasY = mageY; mageWasZ = mageZ; mageYaw = facing; magePitch = 34.0f;
-        sliceCount = 0; numberCount = 0; brain.Forget();
+        sliceCount = 0; numberCount = 0; ResetBow(); brain.Forget();
     }
 
     // ---- One step of a match ----

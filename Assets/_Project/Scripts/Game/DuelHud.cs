@@ -36,10 +36,11 @@ namespace SwordAndSpirit.Game
             Bar(w, y, bar, unit, sim.guard / sim.guard_max, sim.blocking ? Color.white : Teal);
             if (sim.charging) { Bar(w, y - 20f * unit, bar, unit, sim.charge, sim.charge >= 1f && Mathf.Repeat(Time.time * 8f, 1f) > 0.5f ? Color.white : Gold); }
             if (sim.combo > 1) { Label(w * 0.5f + 190f * unit, h - 48f * unit, sim.combo + " hits"); }
-            if (sim.dotLive) { DrawAim(sim, w, h); }
+            if (sim.dotLive) { DrawAim(sim, w, h); } if (sim.weapon == Sim.BOW) { DrawBow(sim, w, h, unit); } DrawWeapons(sim, w, h, unit);
             if (duel.FeelNote.Length > 0) { Label(16f * unit, h - 30f * unit, duel.FeelNote); }
             if (!help) { return; }
-            Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click x3 combo    E overhead    Q thrust    Tab: play the mage",
+            if (sim.weapon == Sim.BOW) { Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click quick shot    1 sword    Tab: play the mage    P: " + (sim.Fighting() ? "practice" : "fight"), "Hold right click to aim, hold left click to draw, let go to shoot. Let go as it turns gold for a perfect shot"); return; }
+            Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click x3 combo    E overhead    Q thrust    2 bow    Tab: play the mage",
                 "Right click guard    In guard: hold Space, let go to super jump" + Extra(sim, true));
         }
 
@@ -213,6 +214,45 @@ namespace SwordAndSpirit.Game
             if (sim.drawing) { Line(w, h, sim.drawX, sim.drawY, sim.dotX, sim.dotY, size * 0.6f, sim.lineOnBag ? Gold : Color.white); }
             bool hot = sim.drawing ? sim.lineOnBag : sim.aimInReach;
             Spot(w, h, sim.dotX, sim.dotY, size * (sim.freeze > 0f ? 1.8f : 1f), hot ? Gold : Color.white);
+        }
+
+        float marked = 9f, readied = 9f; bool markedGold;
+
+        /// <summary>Told what the bows did, for the crosshair and for naming a perfect hit.</summary>
+        public void Archery(Sim sim, int side)
+        {
+            for (int i = 0; i < sim.noteCount; i++)
+            {
+                BowNote n = sim.notes[i]; if (side == 0 && n.kind == Sim.NOTE_READY) { readied = 0f; } if (n.kind != Sim.NOTE_HIT) { continue; } if (side == 0) { marked = 0f; markedGold = n.perfect; }
+                if (n.perfect && sim.hit_words > 0.5f) { word[side] = "Perfect!"; wordAge[side] = 0f; wordAt[side] = new Vector3(n.at.x, n.at.y + 0.9f, n.at.z); wordColour[side] = new Color(1f, 0.86f, 0.35f); }
+            }
+        }
+
+        // The dot, with four marks that close in on it as the bow is drawn. They meet, and turn gold, in the sweet spot.
+        void DrawBow(Sim sim, float w, float h, float unit)
+        {
+            marked += Time.unscaledDeltaTime; readied += Time.unscaledDeltaTime; float cx = w * 0.5f, cy = h * 0.5f;
+            if (marked < 0.22f) { float k = 1f - marked / 0.22f, far = (markedGold ? 26f : 18f) * unit * (1.25f - 0.25f * k), size = (markedGold ? 7f : 5f) * unit * (0.5f + 0.5f * k); Color c = markedGold ? Gold : Color.white; for (int i = 0; i < 4; i++) { for (int j = 0; j < 3; j++) { float at = far * (0.62f + 0.19f * j) / h * 2f; Spot(w, h, i < 2 ? at : -at, i % 2 == 0 ? at : -at, size, c); } } }
+            if (sim.aimIn < 0.35f) { return; }
+            float drawn = sim.Drawn(); bool sweet = sim.Sweet(); Color ink = sweet ? Gold : sim.bowOnEnemy ? new Color(1f, 0.45f, 0.42f) : Color.white; ink.a = Mathf.Clamp01(sim.aimIn * 1.5f - 0.5f);
+            Spot(w, h, 0f, 0f, (sweet ? 13f : 8f) * unit, ink); if (!sim.pulling) { ink.a *= 0.55f; }
+            float gap = Mathf.Lerp(44f, 9f, drawn) * unit, long_ = Mathf.Lerp(9f, 15f, drawn) * unit, thin = (sweet ? 4.5f : 3f) * unit; var under = new Color(0.08f, 0.05f, 0.14f, 0.6f * ink.a);
+            for (int i = 0; i < 4; i++)
+            {
+                bool flat = i < 2; float sign = i % 2 == 0 ? 1f : -1f, x = flat ? cx + sign * (gap + long_ * 0.5f) : cx, y = flat ? cy : cy + sign * (gap + long_ * 0.5f), bw = flat ? long_ : thin, bh = flat ? thin : long_;
+                Box(x - bw * 0.5f - 1.5f * unit, y - bh * 0.5f - 1.5f * unit, bw + 3f * unit, bh + 3f * unit, under); Box(x - bw * 0.5f, y - bh * 0.5f, bw, bh, ink);
+            }
+            if (readied < 0.20f) { float k = readied / 0.20f; Color c = Gold; c.a = 1f - k; for (int i = 0; i < 24; i++) { float a = i * Mathf.PI / 12f, r = Mathf.Lerp(20f, 58f, k) * unit / h * 2f; Spot(w, h, Mathf.Cos(a) * r, Mathf.Sin(a) * r, 4.5f * unit, c); } }
+        }
+
+        static readonly string[] WeaponNames = { "1  Sword", "2  Bow" };
+
+        void DrawWeapons(Sim sim, float w, float h, float unit)
+        {
+            for (int i = 0; i < WeaponNames.Length; i++)
+            {
+                float x = w - (WeaponNames.Length - i) * 108f * unit - 8f * unit, y = h - 48f * unit; bool open = sim.weapon == i + 1; Box(x, y, 102f * unit, 32f * unit, new Color(0.08f, 0.07f, 0.16f, open ? 0.85f : 0.45f)); if (open) { Box(x, y + 29f * unit, 102f * unit, 3f * unit, Gold); } Label(x + 12f * unit, y + 5f * unit, WeaponNames[i]);
+            }
         }
 
         void Line(float w, float h, float x0, float y0, float x1, float y1, float size, Color c)

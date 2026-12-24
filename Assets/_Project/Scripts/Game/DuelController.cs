@@ -11,7 +11,7 @@ namespace SwordAndSpirit.Game
         class TeamView
         {
             public Transform root; public ArtSet art; public Color attackers;
-            public FighterView fighter; public SlashTrail slash; public MageView mage; public SpellView spells;
+            public FighterView fighter; public SlashTrail slash; public MageView mage; public SpellView spells; public BowView bow;
         }
 
         [SerializeField] ArtSet art;
@@ -62,6 +62,7 @@ namespace SwordAndSpirit.Game
             team.fighter = Add<FighterView>("Fighter", team.root); team.fighter.Build(own);
             team.slash = Add<SlashTrail>("Slash trail", team.root); team.slash.Build(own);
             team.spells = Add<SpellView>("Spells", team.root); team.spells.Build(Sim, own, other, isEnemy);
+            team.bow = Add<BowView>("Bow", team.root); team.bow.Build(own);
             team.mage = Add<MageView>("Mage", team.root); team.mage.Build(own, !isEnemy);
             return team;
         }
@@ -106,7 +107,7 @@ namespace SwordAndSpirit.Game
         void Pose(float dt)
         {
             workshop.Tick(dt); Transform eye = view.transform; arena.Draw(workshop.Figure, eye.position);
-            ours.fighter.Carry(workshop.Carried); ours.fighter.Draw(workshop.Figure, dt); ours.slash.Draw(workshop.Figure, eye.position, dt);
+            ours.fighter.Carry(workshop.Carried); ours.fighter.Draw(workshop.Figure, dt); ours.bow.Draw(workshop.Figure, eye, ours.fighter.Torso, dt); ours.slash.Draw(workshop.Figure, eye.position, dt);
         }
 
         void Show(TeamView team, Sim sim, Transform eye, float dt)
@@ -116,7 +117,8 @@ namespace SwordAndSpirit.Game
             effects.React(sim, events, team.art, team.attackers);
             if (hud != null) { hud.React(sim, events, sim == Sim ? 0 : 1); }
             if (sim == Sim && sim.crashes != crashes) { crashes = sim.crashes; Vector3 from = sim.crashFrom.ToWorld(), to = sim.crashTo.ToWorld(); sound.Crash((from + to) * 0.5f); effects.Crash(from, to); }
-            team.fighter.Draw(sim, dt); team.slash.Draw(sim, eye.position, dt); team.spells.Draw(sim, eye, dt); team.mage.Draw(sim, eye, dt);
+            sound.Archery(sim, sim == Sim); effects.Archery(sim, team.art); if (hud != null) { hud.Archery(sim, sim == Sim ? 0 : 1); } sim.noteCount = 0;
+            team.fighter.Draw(sim, dt); team.bow.Draw(sim, eye, team.fighter.Torso, dt); team.slash.Draw(sim, eye.position, dt); team.spells.Draw(sim, eye, dt); team.mage.Draw(sim, eye, dt);
         }
     }
 }

@@ -86,6 +86,23 @@ namespace SwordAndSpirit.Game
             Mix();
         }
 
+        /// <summary>Everything a bow did this frame.</summary>
+        public void Archery(Sim sim, bool mine)
+        {
+            float team = mine ? 1f : 0.75f;
+            for (int i = 0; i < sim.noteCount; i++)
+            {
+                BowNote n = sim.notes[i]; Vector3 at = n.at.ToWorld(); float k = n.power;
+                if (n.kind == Sim.NOTE_DRAW) { Play("bow_draw", at, 0.8f * team); }
+                if (n.kind == Sim.NOTE_READY && mine) { Play("bow_ready", at, 0.8f); }
+                if (n.kind == Sim.NOTE_LOOSE) { Play("bow_loose", at, (0.55f + 0.45f * k) * team, 1.12f - 0.18f * k); if (n.perfect) { Play("bow_perfect", at, 0.9f * team, 1f, true); } }
+                if (n.kind == Sim.NOTE_HIT) { Play("arrow_hit", at, 0.75f + 0.25f * k, 1.08f - 0.12f * k); if (n.perfect) { Play("hit_heavy", at, 0.9f, 1.1f, true); } }
+                if (n.kind == Sim.NOTE_STICK) { Play("arrow_stick", at, 0.45f + 0.4f * k); }
+                if (n.kind == Sim.NOTE_BLOCKED) { Play("block", at, 0.7f, 1.25f); }
+                if (n.kind == Sim.NOTE_SWITCH && mine) { Play("page", at, 1f, 0.7f); Play("step", at, 0.9f, 1.3f); }
+            }
+        }
+
         /// <summary>A column hits the ground.</summary>
         public void Crash(Vector3 at) { Play("slam", at, 1f, 0.72f, true); Play("stone_rise", at, 0.9f, 0.8f); }
 

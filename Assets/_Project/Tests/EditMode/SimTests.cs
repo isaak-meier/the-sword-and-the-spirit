@@ -236,6 +236,35 @@ namespace SwordAndSpirit.Tests
             sim.x = 0f; sim.z = 0f; Wait(sim, sim.column_back + 2f); Assert.That(sim.Square(i), Is.EqualTo(true)); Assert.That(sim.StoneTop(i), Is.EqualTo(7.42f));
         }
 
+        // Takes the bow, puts the dot on the sandbag, draws for this long and lets go
+        static Sim Shoot(float draw, bool cancel = false)
+        {
+            Sim sim = Fight(9f); sim.Frame(new Controls { weapon = Sim.BOW }, 1f / 60f);
+            for (int k = 0; k < 150; k++)
+            {
+                float at = k / 60f - 0.5f, dx = sim.bagX - sim.eyeX, dz = sim.bagZ - sim.eyeZ; if (at < 0f) { sim.camYaw = Sim.Deg(M.Atan2(dx, dz)); sim.camPitch = Sim.Deg(M.Atan2(sim.eyeY - 1.2f, M.Sqrt(dx * dx + dz * dz))); }
+                bool pull = at >= 0f && at < draw; sim.Frame(new Controls { block = !cancel || at < draw - 0.05f, light = pull && at < 0.01f, lightHeld = pull }, 1f / 60f);
+            }
+            return sim;
+        }
+
+        [Test]
+        public void ALongerDrawHitsHarderAndTheSweetSpotHardest()
+        {
+            float tap = Shoot(0.10f).totalDamage, half = Shoot(0.45f).totalDamage, perfect = Shoot(0.92f).totalDamage, late = Shoot(1.4f).totalDamage;
+            Assert.That(0f, Is.LessThan(tap)); Assert.That(tap, Is.LessThan(half)); Assert.That(half, Is.LessThan(late)); Assert.That(late, Is.LessThan(perfect)); Assert.That(late, Is.EqualTo(22f)); Assert.That(perfect, Is.EqualTo(22f * 1.8f).Within(0.001));
+            Assert.That(Shoot(0.92f, true).totalDamage, Is.EqualTo(0f)); // letting go of the aim keeps the arrow
+        }
+
+        [Test]
+        public void AParriedArrowComesBack()
+        {
+            Sim a = new Sim(), b = new Sim(); a.StartMatch(b); a.partner_helps = 0f; a.weapon = Sim.BOW; a.phase = Sim.OVER; a.phaseT = 0f; a.z = -4f; b.z = 4f; b.yaw = b.camYaw = 180f; b.blocking = true; b.blockT = 0f; float health = a.health;
+            a.arrows[0] = new Arrow { on = true, at = new V { x = 0f, y = 1.2f, z = 3f }, v = new V { x = 0f, y = 0f, z = 50f }, power = 1f, damage = 22f, stone = -1, id = 1 };
+            for (int k = 0; k < 4; k++) { b.blocking = true; b.blockT = 0f; b.StepMage(new Controls(), Sim.TICK); a.StepMage(new Controls(), Sim.TICK); } Assert.That(a.arrows[0].on, Is.EqualTo(false)); Assert.That(b.arrows[0].on, Is.EqualTo(true));
+            for (int k = 0; k < 60; k++) { b.StepMage(new Controls(), Sim.TICK); } Assert.That(a.health, Is.LessThan(health));
+        }
+
         [Test]
         public void TheSwordCutsDownEnemySpirits()
         {

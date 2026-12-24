@@ -8,6 +8,7 @@ static class StandardMoves
 # You can also edit by hand and save while the game runs: changes show within a quarter of a second.
 #
 # at     when. For cuts: 0 = button, 1 = the blade turns dangerous, 2 = it stops, 3 = back to rest. The real seconds are in feel.txt.
+#        For the bow: 0 = string at rest, 1 = full draw, 2 = just after letting go.
 #        For walk and run: 0 = right foot lands, 0.5 = left foot lands.
 # side, up, ahead        sword hand, in metres. side: + is his right. up: from the ground
 # turn, pitch, roll      where the blade points, in degrees. turn: 0 ahead, 90 right, 180 behind. pitch: 90 straight up. roll: spins the edge
@@ -106,6 +107,16 @@ static class StandardMoves
      2    0.05    1.29    0.66       0       0       0      22     -44     -26    0.22       0   -0.48     1.1   -0.24       0       0
   2.35    0.05    1.28    0.66       0      -1       0      22     -44     -26    0.22       0   -0.48    1.12   -0.24       0       0
      3     0.1    1.03    0.42      -8      40       0       4      14      10    0.06       1    -0.3       1     0.2       0       0
+
+[bow]
+#   at    side      up   ahead    turn   pitch    roll    lean   twist    hips    drop    grip   lside     lup  lahead  elbowR  elbowL
+     0    0.35    0.88    0.06      30     -60       0       3      -8      -4    0.05       0   -0.34    0.92    0.24       0       0
+
+[bow aim]
+#   at    side      up   ahead    turn   pitch    roll    lean   twist    hips    drop    grip   lside     lup  lahead  elbowR  elbowL
+     0    0.07     1.4    0.56       0       0       0       2      36      26    0.07       0    0.02    1.42     0.8       0       0
+     1    0.11    1.47    0.02       0       0       0       0      62      36    0.09       0    0.02    1.45    0.88      10       0
+     2     0.3    1.42   -0.24       0       0       0      -2      70      38    0.08       0       0    1.43    0.88      10       0
 ";
 }
 }

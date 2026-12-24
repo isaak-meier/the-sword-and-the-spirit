@@ -14,7 +14,7 @@ namespace SwordAndSpirit.Game
     {
         struct Slider { public int part; public string label; public float low, high; public Slider(int part, string label, float low, float high) { this.part = part; this.label = label; this.low = low; this.high = high; } }
 
-        static readonly string[] Titles = { "Stand", "Walk", "Run", "Dash", "Guard", "Charge a jump", "Rising", "Coming down", "Cut 1", "Cut 2", "Cut 3 (heavy)", "Overhead (E)", "Thrust (Q)" };
+        static readonly string[] Titles = { "Stand", "Walk", "Run", "Dash", "Guard", "Charge a jump", "Rising", "Coming down", "Cut 1", "Cut 2", "Cut 3 (heavy)", "Overhead (E)", "Thrust (Q)", "Bow, at rest", "Bow, shooting" };
         static readonly Slider[] Body =
         {
             new Slider(KeyPart.LEAN, "Bend forward", -45f, 60f), new Slider(KeyPart.TWIST, "Turn chest", -80f, 80f), new Slider(KeyPart.HIPS, "Turn hips", -60f, 60f), new Slider(KeyPart.DROP, "Bend knees", 0f, 0.45f),
@@ -48,7 +48,7 @@ namespace SwordAndSpirit.Game
 
         Move Current => file.Book.Find(Sim.MoveNames[move]);
         float Length => Figure.MoveSeconds(move);
-        bool Timed => move >= Sim.CUTS || Current.loop;
+        bool Timed => Sim.IsCut(move) || move == Sim.BOW_AIM || Current.loop; bool Archer => move >= Sim.BOW_HOLD;
 
         public static bool Pressed() => Keyboard.current != null && Keyboard.current.kKey.wasPressedThisFrame;
 
@@ -124,7 +124,7 @@ namespace SwordAndSpirit.Game
         {
             Bone b = Figure.bones[which == 0 ? Sim.B_FISTS : which == 1 ? Sim.B_BLADE : Sim.B_FISTS + 1]; V p = which == 1 ? b.b : b.a; return new Vector3(p.x, p.y, p.z);
         }
-        bool Has(int which) => which != 2 || (Timed ? Current.Value(KeyPart.GRIP, Figure.MoveClock(move, Mathf.Min(seconds, Length))) : Current.keys[0][KeyPart.GRIP]) < 0.5f;
+        bool Has(int which) => Archer ? which != 1 : which != 2 || (Timed ? Current.Value(KeyPart.GRIP, Figure.MoveClock(move, Mathf.Min(seconds, Length))) : Current.keys[0][KeyPart.GRIP]) < 0.5f;
 
         void Drag(Vector2 mouse)
         {
@@ -194,12 +194,12 @@ namespace SwordAndSpirit.Game
 
         void Moves()
         {
-            Fill(10f, 10f, 170f, 584f, Ink); Say(22f, 16f, 150f, "Moves", strong, Color.white);
+            Fill(10f, 10f, 170f, 642f, Ink); Say(22f, 16f, 150f, "Moves", strong, Color.white);
             for (int i = 0; i < Titles.Length; i++) { if (Press(20f, 46f + i * 29f, 150f, Titles[i], i == move)) { Settle(); key = 0; Select(i); playing = true; } }
-            Say(22f, 428f, 150f, "Sword", strong, Color.white); if (Press(20f, 456f, 72f, "Yours", !enemySword)) { enemySword = false; } if (Press(98f, 456f, 72f, "Enemy", enemySword)) { enemySword = true; }
-            if (Press(20f, 487f, 28f, "<", false)) { Choose(-1); } if (Press(142f, 487f, 28f, ">", false)) { Choose(1); }
-            GUI.Label(new Rect(48f, 488f, 94f, 24f), ArtSet.SwordNames[Carried - 1], centred);
-            if (Press(20f, 556f, 150f, "Back to the fight (K)", false)) { End(); }
+            Say(22f, 486f, 150f, "Sword", strong, Color.white); if (Press(20f, 514f, 72f, "Yours", !enemySword)) { enemySword = false; } if (Press(98f, 514f, 72f, "Enemy", enemySword)) { enemySword = true; }
+            if (Press(20f, 545f, 28f, "<", false)) { Choose(-1); } if (Press(142f, 545f, 28f, ">", false)) { Choose(1); }
+            GUI.Label(new Rect(48f, 546f, 94f, 24f), ArtSet.SwordNames[Carried - 1], centred);
+            if (Press(20f, 614f, 150f, "Back to the fight (K)", false)) { End(); }
         }
 
         void Choose(int step)
@@ -249,10 +249,11 @@ namespace SwordAndSpirit.Game
             x += 16f; if (Press(x, y, 90f, "Add key", false)) { Remember(); int before = Current.keys.Count; playing = false; key = KeyHere(); if (Current.keys.Count == before) { undo.RemoveAt(undo.Count - 1); note = "There is already a key here"; } else { Changed(); Settle(); note = "New key pose"; } } x += 97f;
             if (Press(x, y, 90f, "Delete key", false)) { if (Current.keys.Count > 2) { Remember(); Current.keys.RemoveAt(key); key = Mathf.Min(key, Current.keys.Count - 1); Changed(); Settle(); note = "Key deleted"; } else { note = "A move needs at least two keys"; } }
 
-            if (move >= Sim.CUTS) { x += 118f; Say(x - 18f, y, 60f, "Feet", small, Color.white); x += 26f; for (int i = 0; i < 3; i++) { if (Press(x, y, 74f, i == 0 ? "Step in" : i == 1 ? "Planted" : "Step back", Figure.stance == i)) { Figure.stance = i; stale = true; } x += 79f; } }
+            if (Sim.IsCut(move)) { x += 118f; Say(x - 18f, y, 60f, "Feet", small, Color.white); x += 26f; for (int i = 0; i < 3; i++) { if (Press(x, y, 74f, i == 0 ? "Step in" : i == 1 ? "Planted" : "Step back", Figure.stance == i)) { Figure.stance = i; stale = true; } x += 79f; } }
 
             Fill(t.x, t.y, t.width, t.height, Faint);
-            if (move >= Sim.CUTS)
+            if (move == Sim.BOW_AIM) { float full = t.x + t.width * Figure.MoveMoment(move, 1f) / Length; Fill(full, t.y, t.x + t.width - full, t.height, new Color(1f, 0.82f, 0.25f, 0.35f)); Say(t.x + 4f, t.y + 27f, 120f, "drawing", small, new Color(1f, 1f, 1f, 0.6f)); Say(full, t.y + 27f, 120f, "let go", small, Gold); }
+            else if (Sim.IsCut(move))
             {
                 float a = t.x + t.width * Figure.MoveMoment(move, 1f) / Length, b = t.x + t.width * Figure.MoveMoment(move, 2f) / Length;
                 Fill(a, t.y, b - a, t.height, new Color(1f, 0.35f, 0.3f, 0.45f)); Say(t.x + 4f, t.y + 27f, 120f, "wind up", small, new Color(1f, 1f, 1f, 0.6f)); Say(a, t.y + 27f, 90f, "cutting", small, new Color(1f, 0.6f, 0.55f)); Say(b + 8f, t.y + 27f, 120f, "recover", small, new Color(1f, 1f, 1f, 0.6f));
@@ -269,7 +270,7 @@ namespace SwordAndSpirit.Game
 
         void Mouse(Event e)
         {
-            Vector2 m = e.mousePosition; bool panel = m.x < 185f && m.y < 598f || m.x > wide - 332f && m.y < 652f || m.y > 738f && m.x > 188f && m.x < wide - 188f;
+            Vector2 m = e.mousePosition; bool panel = m.x < 185f && m.y < 656f || m.x > wide - 332f && m.y < 652f || m.y > 738f && m.x > 188f && m.x < wide - 188f;
             if (e.rawType == EventType.MouseUp) { held = -1; slider = -1; turning = scrubbing = sliding = false; Settle(); return; }
             if (e.type == EventType.ScrollWheel && !panel) { distance = Mathf.Clamp(distance * (1f + e.delta.y * 0.03f), 1.2f, 9f); e.Use(); return; }
             if (e.type == EventType.MouseDown)

@@ -73,6 +73,21 @@ namespace SwordAndSpirit.Presentation
             art = own;
         }
 
+        /// <summary>Everything a bow did this frame.</summary>
+        public void Archery(Sim sim, ArtSet look)
+        {
+            art = look; var gold = new Color(1f, 0.84f, 0.32f);
+            for (int i = 0; i < sim.noteCount; i++)
+            {
+                BowNote n = sim.notes[i]; Vector3 at = n.at.ToUnity(), way = n.way.ToUnity(); float k = n.power;
+                if (n.kind == Sim.NOTE_LOOSE) { Burst(at, way, 5 + (int)(8f * k), 7f + 7f * k, n.perfect ? gold : art.slash, n.perfect ? 0.55f : 0.15f + 0.25f * k); if (n.perfect) { Halo(at, 1.1f, 0.22f, gold); } }
+                if (n.kind == Sim.NOTE_HIT) { Burst(at, way, 10 + (int)(16f * k), 6f + 6f * k, n.perfect ? gold : art.spark, 0.5f + 0.6f * k); if (n.perfect) { Halo(at, 2.6f, 0.32f, gold); Halo(at, 1.4f, 0.24f, Color.white); Shower(at, way, 26, gold); Mark(at, way, 2.6f, 0.13f, 0.20f, Color.white); } }
+                if (n.kind == Sim.NOTE_STICK) { Burst(at, -way + Vector3.up * 0.4f, 7 + (int)(8f * k), 5f, art.spark, 0.25f); Puff(at, -way * 0.8f, 3 + (int)(4f * k), 0.20f); }
+                if (n.kind == Sim.NOTE_BLOCKED) { var steel = new Color(0.72f, 0.88f, 1f); Halo(at, 0.9f, 0.18f, steel); Shower(at, -way, 14, new Color(1f, 0.72f, 0.30f)); }
+            }
+            art = own;
+        }
+
         /// <summary>A column hits the ground: dust all along it.</summary>
         public void Crash(Vector3 from, Vector3 to)
         {

@@ -40,7 +40,7 @@ public class Brain
 
         // The end of his combo, or a blow that bounced off: hit back
         if (man && d < 3.1f && me.state == Sim.MOVE && plan == GUARD && (r.state == Sim.STUN || r.state == Sim.REBOUND || (r.state == Sim.CUT && r.t > r.Windup(r.cut) + r.Active(r.cut) + 0.03f && r.cut != Sim.STRIKE1)) && Roll() < (3.0f + 9.0f * skill) * dt) { plan = STRIKE; blows = 3; left = 1.0f; counter = true; pressed = 9.0f; }
-        if (Dodge(me, r, ref c)) { return c; }
+        if (Dodge(me, r, ref c)) { return c; } if (FromArrow(me, r, dt, ref c)) { return c; }
         if (man && Answer(me, r, d, ref c)) { return c; }
 
         bool free = me.state == Sim.MOVE; float reach = 2.2f + (me.robot ? 0.0f : 0.0f);
@@ -51,7 +51,7 @@ public class Brain
         if (man && (r.state == Sim.STUN || r.state == Sim.REBOUND) && d < 3.0f && plan != STRIKE && plan != SMASH && free && r.safeT <= 0.0f) { plan = STRIKE; blows = 3; left = 1.2f; } // an opening
 
         float moveX = 0.0f; float moveY = 0.0f;
-        if (plan == NEAR) { moveY = d > 2.6f ? 1.0f : 0.3f; if (d < 3.0f) { left = 0.0f; } else if (d > 7.0f && Roll() < 0.4f * dt) { c.dash = true; } }
+        if (plan == NEAR) { moveY = d > 2.6f ? 1.0f : 0.3f; if (d < 3.0f) { left = 0.0f; } else if (d > 7.0f && Roll() < (r.weapon == Sim.BOW ? 1.4f : 0.4f) * dt) { c.dash = true; } }
         if (plan == CIRCLE) { moveX = side * 0.62f; moveY = d > 4.6f ? 0.6f : d < 2.9f ? -0.5f : 0.05f; if (d > 7.5f) { left = 0.0f; } }
         if (plan == AWAY) { moveY = -0.9f; moveX = side * 0.4f; if (d > 5.0f) { left = 0.0f; } }
         if (plan == GUARD) { c.block = true; moveX = side * 0.5f; moveY = d > 3.0f ? 0.5f : 0.0f; }
@@ -104,6 +104,20 @@ public class Brain
         if (me.state != Sim.MOVE && !(me.state == Sim.CUT && me.Recovered())) { return false; }
         if (answer == 2) { answer = 3; Way(me, me.x - r.x, me.z - r.z, ref c); c.dash = true; plan = CIRCLE; left = 0.3f; return true; }
         c.block = true; return true;
+    }
+
+    int arrowSeen = 0; float arrowGuard = 0.0f;
+    // An arrow on its way: guard it, dash aside, or not notice in time
+    bool FromArrow(Sim me, Sim r, float dt, ref Controls c)
+    {
+        arrowGuard = arrowGuard - dt; if (arrowGuard > 0.0f && (me.state == Sim.MOVE || (me.state == Sim.CUT && me.Recovered()))) { c.block = true; me.camYaw = Sim.TurnTo(me.camYaw, Sim.Deg(M.Atan2(r.x - me.x, r.z - me.z)), 900.0f * dt); return true; }
+        for (int i = 0; i < r.arrows.Length; i++)
+        {
+            Arrow a = r.arrows[i]; if (!a.on || a.stuck || a.id <= arrowSeen) { continue; } float dx = me.x - a.at.x; float dz = me.z - a.at.z; float d = Flat(dx, dz); float fast = M.Max(1.0f, Flat(a.v.x, a.v.z)); if (d / fast > 0.30f) { continue; }
+            arrowSeen = a.id; if ((dx * a.v.x + dz * a.v.z) / (M.Max(0.1f, d) * fast) < 0.9f || Roll() > 0.12f + 0.55f * skill) { continue; }
+            if (Roll() < 0.62f) { arrowGuard = 0.36f; c.block = true; } else { float way = Roll() < 0.5f ? -1.0f : 1.0f; dodgeX = -a.v.z * way; dodgeZ = a.v.x * way; dodgeT = 0.0f; Way(me, dodgeX, dodgeZ, ref c); c.dash = true; } return true;
+        }
+        return false;
     }
 
     // Gets out from under a falling star

@@ -23,6 +23,9 @@ A 2v2 anime arena game. Each team has one sword fighter and one mage. The sword 
 | Dash | Left Shift | B / Circle |
 | Jump | Space, tap for a short hop | A / Cross |
 | Super jump | In guard, hold Space to charge, let go to launch. Hold Space on the way down to glide | LB + A |
+| **Weapon** | 1 sword, 2 bow | D-pad left, right |
+| Bow: quick shot, not very accurate | Left click | RT |
+| Bow: aim, draw, shoot | Hold right click, hold left click, let go of left click. Let go as it turns gold for a perfect shot | Hold LT, hold RT, let go of RT |
 | **Switch to the mage and back** | Tab | Select / Share |
 | Mage: look, drift, up, down | Mouse, WASD, Space, Left Shift | Sticks, A, B |
 | Mage: pick a spell | 1 star, 2 stone, 3 spirit, or scroll | D-pad left, right |

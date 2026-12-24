@@ -5,6 +5,10 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- A bow, on 2. Click for a quick, loose shot, or hold right click to aim and left click to draw. A longer draw hits harder, and letting go the moment it reaches full draw is a perfect shot. All its numbers are in `feel.txt` under Bow
+- Arrows fall a little as they fly, stick in stone and the sandbag, and can hit swordsmen, mages and spirits. A guard stops one, a parry or a perfect shield sends it back
+- The computer guards, dodges or parries arrows it sees in time, and closes in faster on an archer
+- Two bow poses in the animation workshop
 - Square tops are ground: land on the arena's tall columns and on the mage's stones, fight up there, walk or get knocked off. Cuts never carry you over the edge
 - Every column can be cut down. `column_strikes` cuts (3) fell one; it topples away from the cut, breaks up, and rises again after `column_back` seconds (25) or at the next round. Cut stone has no square top, so nobody can stand on it
 - The computer jumps up after anyone who hides on a column, and stars can be aimed at them

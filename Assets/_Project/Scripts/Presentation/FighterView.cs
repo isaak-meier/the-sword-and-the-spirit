@@ -38,6 +38,9 @@ namespace SwordAndSpirit.Presentation
         /// <summary>Hands him another sword, 1 to 5. They all swing the same.</summary>
         public void Carry(int which) { which = Mathf.Clamp(which, 1, ArtSet.SwordNames.Length); if (which == carried) { return; } carried = which; blade.sharedMesh = art.Sword(which); }
 
+        /// <summary>For whatever he carries on his back.</summary>
+        public Transform Torso => torso;
+
         public void Draw(Sim sim, float dt)
         {
             Flash(sim);
@@ -56,7 +59,8 @@ namespace SwordAndSpirit.Presentation
                 for (int i = 0; i < 3; i++) { Place(legs[side * 3 + i], sim.bones[leg + i]); }
             }
 
-            Place(sword, sim.bones[Sim.B_BLADE]);
+            if (sim.weapon == Sim.BOW) { sword.SetPositionAndRotation(torso.TransformPoint(0.15f, -0.17f, 0.46f), Quaternion.LookRotation(torso.TransformDirection(new Vector3(-0.42f, 0f, -0.91f)), torso.right)); } // on his back, hilt over the shoulder
+            else { Place(sword, sim.bones[Sim.B_BLADE]); }
 
             // Cloth hangs from the torso: x = his left, y = forward, z = up
             Vector3 left = torso.right, front = torso.up;

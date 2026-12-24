@@ -25,7 +25,7 @@ public struct Controls
     public float lookX; public float lookY;      // camera turn this frame, degrees
     public bool light; public bool heavy; public bool thrust; public bool dash; public bool jump; // pressed this frame
     public bool block; public bool jumpHeld; public bool lightHeld; // held
-    public bool swap; public int spell;          // swap = change character. spell = 1, 2 or 3 to pick one, 0 = no change
+    public bool swap; public int spell; public int weapon; // weapon = 1 sword, 2 bow, 0 = no change. swap = change character. spell = 1, 2 or 3 to pick one, 0 = no change
     public bool foes;                            // turn enemy spirits on or off
     public bool sink;                            // held: the mage drifts down
     public bool mouseLook;                       // look came from a mouse (the no-dot mode reads flicks from it)
@@ -86,6 +86,21 @@ public partial class Sim
     public float spirit_life = 14.0f; // spirit: seconds it stays
     public float spirit_damage = 3.0f; // spirit: per headbutt
     public float spirit_every = 1.2f; // spirit: seconds between casts
+    public float bow_full = 0.85f; // bow: seconds of holding left click for a full draw
+    public float bow_perfect = 0.16f; // bow: the sweet spot: seconds after reaching full draw in which letting go is perfect
+    public float bow_critical = 1.8f; // bow: a perfect shot does this many times the damage
+    public float bow_least = 6.0f; // bow: damage of the weakest aimed shot
+    public float bow_damage = 22.0f; // bow: damage at full draw
+    public float bow_speed = 62.0f; // bow: how fast an arrow flies at full draw, metres per second. Weak shots are slower
+    public float bow_drop = 9.0f; // bow: how much arrows fall. The dot allows for it. 0 = dead straight
+    public float bow_reload = 0.32f; // bow: seconds after an aimed shot before the next draw can start
+    public float bow_quick = 5.0f; // bow: damage of a quick shot, fired without aiming
+    public float bow_quick_every = 0.38f; // bow: seconds between quick shots
+    public float bow_spread = 6.0f; // bow: how far a quick shot can stray, degrees
+    public float bow_mage = 0.6f; // bow: share of its damage an arrow does to a mage
+    public float bow_move = 0.5f; // bow: share of run speed while aiming
+    public float bow_zoom = 2.1f; // bow: how close the camera comes while aiming, metres behind you
+    public float bow_look = 0.6f; // bow: look speed while aiming. 1 = the same as always
     public float column_strikes = 3.0f; // columns: sword cuts it takes to fell one
     public float column_back = 25.0f; // columns: seconds until a felled one rises again
     public float stone_strikes = 2.0f; // stone: sword cuts it takes to clear one away
@@ -246,6 +261,21 @@ public partial class Sim
         if (name == "spirit_life") { spirit_life = value; return true; }
         if (name == "spirit_damage") { spirit_damage = value; return true; }
         if (name == "spirit_every") { spirit_every = value; return true; }
+        if (name == "bow_full") { bow_full = value; return true; }
+        if (name == "bow_perfect") { bow_perfect = value; return true; }
+        if (name == "bow_critical") { bow_critical = value; return true; }
+        if (name == "bow_least") { bow_least = value; return true; }
+        if (name == "bow_damage") { bow_damage = value; return true; }
+        if (name == "bow_speed") { bow_speed = value; return true; }
+        if (name == "bow_drop") { bow_drop = value; return true; }
+        if (name == "bow_reload") { bow_reload = value; return true; }
+        if (name == "bow_quick") { bow_quick = value; return true; }
+        if (name == "bow_quick_every") { bow_quick_every = value; return true; }
+        if (name == "bow_spread") { bow_spread = value; return true; }
+        if (name == "bow_mage") { bow_mage = value; return true; }
+        if (name == "bow_move") { bow_move = value; return true; }
+        if (name == "bow_zoom") { bow_zoom = value; return true; }
+        if (name == "bow_look") { bow_look = value; return true; }
         if (name == "column_strikes") { column_strikes = value; return true; }
         if (name == "column_back") { column_back = value; return true; }
         if (name == "stone_strikes") { stone_strikes = value; return true; }
@@ -453,6 +483,7 @@ public partial class Sim
         if (!draw) { drawing = false; }
         if (draw && c.light) { drawing = true; drawX = dotX; drawY = dotY; }
         float turn = 1.0f; if (dotCut && !drawn && cut_angle > 0.5f && state == CUT) { turn = swing_look; } // mid-swing the mouse is a sword, not a head
+        turn = turn * (1.0f - (1.0f - bow_look) * aimIn);
         if (drawing)
         {
             // The camera holds still while you draw; only the dot moves.
@@ -465,7 +496,7 @@ public partial class Sim
         float keep = M.Exp(-dt / 0.07f);
         flickX = flickX * keep; flickY = flickY * keep;
         if (dotLive || c.mouseLook) { flickX = flickX + c.lookX; flickY = flickY + c.lookY; }
-        Aim();
+        Aim(); BowAim();
         if (drawing)
         {
             lineOnBag = FindOnLine(drawX, drawY, dotX, dotY);
@@ -475,19 +506,19 @@ public partial class Sim
         if (draw && c.thrust) { QueueCut(THRUST, 0.0f, dotX, dotY, dotX, dotY); }
         if (draw) { c.light = false; c.heavy = false; c.thrust = false; } // these went to the queue
         // A press waits here until a step picks it up, so none are lost between frames.
-        held.moveX = c.moveX; held.moveY = c.moveY; held.block = c.block; held.jumpHeld = c.jumpHeld;
+        held.moveX = c.moveX; held.moveY = c.moveY; held.block = c.block; held.jumpHeld = c.jumpHeld; held.lightHeld = c.lightHeld; if (c.weapon > 0) { held.weapon = c.weapon; }
         held.light = held.light || c.light; held.heavy = held.heavy || c.heavy; held.thrust = held.thrust || c.thrust;
         held.dash = held.dash || c.dash; held.jump = held.jump || c.jump;
         bank = bank + dt * Pace(dt);
         while (bank >= TICK)
         {
             if (Fighting()) { StepTeams(held, mageHeld); } else { Step(held); StepMage(mageHeld, TICK); } mageHeld.light = false; mageHeld.spell = 0;
-            held.light = false; held.heavy = false; held.thrust = false; held.dash = false; held.jump = false;
+            held.light = false; held.heavy = false; held.thrust = false; held.dash = false; held.jump = false; held.weapon = 0;
             bank = bank - TICK;
         }
         alpha = bank / TICK; if (Fighting()) { rival.alpha = alpha; rival.BuildFigure(dt); if (rival.shake > 0.0f) { AddShake(rival.shake * 0.35f); rival.shake = 0.0f; } }
         Camera(dt);
-        Aim();
+        Aim(); BowAim();
         MageCamera(dt);
         BuildFigure(dt);
     }
@@ -500,7 +531,7 @@ public partial class Sim
         ticks = ticks + 1; if (fallen) { c = new Controls(); bufCut = 0.0f; bufDash = 0.0f; bufJump = 0.0f; }
         prevX = x; prevY = y; prevZ = z; prevYaw = yaw; prevPose = pose; prevBagX = bagX; prevBagZ = bagZ;
 
-        dotLive = DotWanted(c);
+        BowPresses(ref c); dotLive = DotWanted(c);
         offBag = offBag + dt; if (dotLive && aimOnBag) { offBag = 0.0f; bagPitch = aimPitch; }
 
         // Presses are remembered briefly, even while everything is frozen on a hit.
@@ -541,9 +572,11 @@ public partial class Sim
         bool ground = Grounded();
         if (ground) { airT = 0.0f; airDash = false; jumping = false; } else { airT = airT + dt; }
 
+        BowStep(c, dt); bool bowGuard = weapon == BOW && c.block && ground && state == MOVE && !pulling && snapT <= 0.0f; // the super jump works from aiming too
+
         // Blocking
         bool canGuard = ground && (state == MOVE || (state == CUT && Recovered()) || (state == REBOUND && t > stunFor * rebound_guard));
-        if (c.block && canGuard)
+        if (c.block && canGuard && weapon != BOW)
         {
             if (state != MOVE) { Enter(MOVE); }
             if (!blockWas) { blockT = 0.0f; }
@@ -553,7 +586,7 @@ public partial class Sim
 
         // Charging the super jump
         bool letGo = charging && (!c.jumpHeld || !c.block) && ground && state == MOVE; // letting go of either button launches
-        if (!letGo && blocking && c.jumpHeld && (charging || !jumpWas || c.jump)) { charging = true; charge = M.Min(1.0f, charge + dt / super_charge); bufJump = 0.0f; }
+        if (!letGo && (blocking || bowGuard) && c.jumpHeld && (charging || !jumpWas || c.jump)) { charging = true; charge = M.Min(1.0f, charge + dt / super_charge); bufJump = 0.0f; }
         else if (letGo) { Launch(); ground = false; }
         else { charging = false; charge = 0.0f; }
         jumpWas = c.jumpHeld;
@@ -590,11 +623,12 @@ public partial class Sim
         float tx = 0.0f; float tz = 0.0f; float rate = decel;
         if (state == MOVE)
         {
-            float top = run_speed; if (blocking) { top = top * block_move; } if (charging) { top = top * 0.35f; } if (super) { top = super_speed; }
+            float top = run_speed; if (blocking) { top = top * block_move; } if (aiming && ground) { top = top * bow_move; } if (charging) { top = top * 0.35f; } if (super) { top = super_speed; }
             tx = wx * top; tz = wz * top;
             if (mag > 0.05f) { rate = accel; }
             if (!ground) { rate = air_accel; if (mag < 0.05f) { rate = air_accel * 0.25f; } }
-            if (blocking) { yaw = TurnTo(yaw, GuardYaw(), turn_rate * dt); }
+            if (BowUp()) { yaw = TurnTo(yaw, BowYaw(), turn_rate * dt); }
+            else if (blocking) { yaw = TurnTo(yaw, GuardYaw(), turn_rate * dt); }
             else if (mag > 0.1f) { yaw = TurnTo(yaw, Deg(M.Atan2(wx, wz)), turn_rate * dt); }
         }
         else if (state == CUT)
@@ -699,7 +733,7 @@ public partial class Sim
     // aim_dot: 0 = never, 1 = always, 2 = only while guarding (a cut thrown from guard counts as guarding)
     public bool DotWanted(Controls c)
     {
-        if (aim_dot < 0.5f || robot) { return false; }
+        if (aim_dot < 0.5f || robot || weapon == BOW) { return false; }
         if (aim_dot < 1.5f) { return true; }
         return c.block && Grounded() && state != STUN && state != DASH;
     }
@@ -1102,8 +1136,8 @@ public partial class Sim
 
     // ---- Camera ----
     // In a match the camera stands further back and to the side, so he does not hide his opponent
-    float CamFar() { return cam_distance + (Fighting() ? cam_match : 0.0f); }
-    float CamSide() { return cam_shoulder + (Fighting() ? cam_match * 0.45f : 0.0f); }
+    float CamFar() { float far = cam_distance + (Fighting() ? cam_match : 0.0f); return far + (bow_zoom - far) * aimIn; }
+    float CamSide() { float side = cam_shoulder + (Fighting() ? cam_match * 0.45f : 0.0f); return side + (0.62f - side) * aimIn; }
 
     // How far back the camera can go before a pillar or a stone gets between it and him
     float Room(float fx, float fy, float fz, float sideX, float sideZ)
@@ -1123,10 +1157,11 @@ public partial class Sim
 
     public void Camera(float dt)
     {
+        aimIn = aimIn + ((aiming ? 1.0f : 0.0f) - aimIn) * (1.0f - M.Exp(-15.0f * dt)); if (aimIn < 0.001f) { aimIn = 0.0f; }
         float k = 1.0f - M.Exp(-cam_follow * dt);
         float px = prevX + (x - prevX) * alpha; float py = prevY + (y - prevY) * alpha; float pz = prevZ + (z - prevZ) * alpha;
         camX = camX + (px - camX) * k; camZ = camZ + (pz - camZ) * k; float follow = py * 0.6f; if (py > 3.0f) { follow = py - 1.2f; } if (super) { camY = camY + (follow + vy * 0.022f - camY) * (1.0f - M.Exp(-26.0f * dt)); } else { camY = camY + (follow - camY) * k; }
-        float lookDown = 0.0f; if (super) { lookDown = Clamp((py - 5.0f) * 1.1f, 0.0f, 26.0f); } tilt = tilt + (lookDown - tilt) * (1.0f - M.Exp(-3.5f * dt)); // the higher he flies, the more of the arena you see
+        float lookDown = 0.0f; if (super && !aiming) { lookDown = Clamp((py - 5.0f) * 1.1f, 0.0f, 26.0f); } tilt = tilt + (lookDown - tilt) * (1.0f - M.Exp(-3.5f * dt)); // the higher he flies, the more of the arena you see
         float cy = Rad(camYaw); float cp = Rad(M.Min(camPitch + tilt, 72.0f));
         float fx = M.Sin(cy) * M.Cos(cp); float fy = -M.Sin(cp); float fz = M.Cos(cy) * M.Cos(cp);
         float room = Room(fx, fy, fz, M.Cos(cy) * CamSide(), -M.Sin(cy) * CamSide()); if (dt <= 0.0f) { camBack = room; } else { camBack = camBack + (room - camBack) * (1.0f - M.Exp((room < camBack ? -30.0f : -4.0f) * dt)); }
@@ -1139,6 +1174,7 @@ public partial class Sim
         eyeRoll = M.Sin(shakeT * 71.0f) * s * 9.0f + punchRoll;
         float want = 0.0f; if (state == DASH) { want = cam_dash_zoom; } if (charging) { want = -9.0f * charge; } if (super) { want = 15.0f * Clamp(M.Abs(vy) / 26.0f, 0.0f, 1.0f); }
         if (charging) { shake = M.Max(shake, 0.34f * charge * charge); }
+        if (aimIn > 0.0f) { want = want * (1.0f - aimIn) - (9.0f + 7.0f * Drawn()) * aimIn; }
         fovKick = fovKick + (want - fovKick) * (1.0f - M.Exp(-16.0f * dt)); fov = cam_fov + fovKick;
     }
 

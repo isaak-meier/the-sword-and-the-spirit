@@ -111,4 +111,21 @@ def taiko(v,s=1.4): return drive(mix((drive(drop(s,210*v,98*v,26,5.5),2.0),1.2),
 save('round',[room(mix((taiko(1.),1.),(taiko(1.),.8,.19)),1.8,.35,4500)],-16)
 gong=modes(3.2,[98,147,196.5,262,331,447,612,843],[1.1,1.2,1.5,1.9,2.4,3.1,4.2,5.6],[.9,.7,.8,.6,.5,.4,.3,.2])*(1-.5*np.exp(-t(3.2)*9))
 save('fight',[room(mix((taiko(.84),1.1),(gong,.8,.01)),2.,.35,6000)],-13)
+
+# ---- Bow ----
+def creak(v): # wood and string taking the strain: small stick-slip ticks that crowd together and rise
+    s=.72; y=np.zeros(n(s)); at=.03
+    while at<s*.93:
+        x=at/s; g=modes(.05,[(310+260*x)*v*rng.uniform(.96,1.04),(840+520*x)*v,(1900+900*x)*v],[70,95,140],[.8,.5,.25])*rng.uniform(.35,1)*(.35+.65*x); i=n(at); y[i:i+len(g)]+=g[:len(y)-i]; at+=(.030-.018*x)*rng.uniform(.6,1.4)
+    q=t(s)/s; return mix((y,1.),(band(noise(s),900,3800)*q**1.5*(1-q)**.4,.10))
+save('bow_draw',[creak(1.),creak(.93)],-31)
+def twang(v): # the string slaps home, the limbs thump, the arrow is gone
+    q=t(.45); f=148*v*(1+.10*np.exp(-q*30)); ph=2*np.pi*np.cumsum(f)/R; string_=sum(np.sin(ph*k)*np.exp(-q*(9+5*k))/k**.8 for k in range(1,10))
+    return drive(mix((string_*np.minimum(1,q/.0012),.7),(high(noise(.012),1500)*dec(.012,260),1.1),(drop(.16,310*v,120*v,45,26),1.1),(whoosh(.30,2600*v,3400*v,700,.12,.6),.55,.008)),1.5)
+save('bow_loose',[twang(v) for v in V],-17)
+save('bow_ready',[mix((bells([1760],0,.35,13,.5),.8),(high(noise(.004),2500)*dec(.004,700),.4))],-25)
+save('bow_perfect',[drive(room(mix((bells([1175,1760,2349],.018,1.0,5),.7),(whoosh(.55,900,6500,1500,.12,.45),.8),(drive(drop(.4,300,80,28,10),2.2),.9)),1.2,.3,9000),1.2)],-14)
+save('arrow_hit',[drive(mix((high(noise(.008),1800)*dec(.008,380),.9),(drive(band(noise(.09),240,1700)*dec(.09,44),3),1.5,.002),(drive(drop(.22,330*v,120*v,42,20),2.2),1.),(modes(.16,[520*v,1130*v],[34,48],[.4,.2]),.7)),1.5) for v in V],-14.5)
+def thock(v): q=t(.42); buzz=np.sin(2*np.pi*(96*v)*q+1.2*np.sin(2*np.pi*31*q))*np.exp(-q*11); return drive(mix((modes(.12,[410*v,930*v,1720*v],[42,60,90],[.9,.6,.4]),1.2),(high(noise(.007),1400)*dec(.007,420),.8),(band(buzz,80,900),.45,.01),(crackle(.2,70,1500,6000,14),.35,.01)),1.4)
+save('arrow_stick',[thock(v) for v in V],-20)
 print(len(os.listdir(out)),'files')

@@ -108,7 +108,7 @@ public partial class Sim
         // Weight: the body dips onto each landing foot, sways over it, and hips and shoulders turn against each other
         float move = walking ? 1.0f : 0.0f; float beat = 2.0f * Pi * (gait - duty * 0.5f);
         float bob = -M.Cos(2.0f * beat) * (-0.016f + 0.058f * sprint) * move;
-        breath = breath + dt;
+        breath = breath + dt; StepBowPose(dt);
         body.bob = Chase(body.bob, bob + 0.006f * M.Sin(breath * 1.9f), 30.0f);
         body.sway = Chase(body.sway, M.Cos(beat) * (0.030f - 0.012f * sprint) * move, 25.0f);
         body.hipTurn = Chase(body.hipTurn, -M.Cos(beat + 0.5f) * 9.0f * move * go, 25.0f);
@@ -300,8 +300,9 @@ public partial class Sim
 
     // ---- Poses ----
     public MoveBook moves = MoveBook.Standard();
-    public const int IDLE = 0, WALK = 1, RUN = 2, DASHING = 3, GUARDING = 4, CHARGING = 5, SOARING = 6, DIVING = 7, CUTS = 8;
-    public static readonly string[] MoveNames = { "idle", "walk", "run", "dash", "guard", "charge", "soar", "dive", "cut 1", "cut 2", "cut 3", "overhead", "thrust" };
+    public const int IDLE = 0, WALK = 1, RUN = 2, DASHING = 3, GUARDING = 4, CHARGING = 5, SOARING = 6, DIVING = 7, CUTS = 8, BOW_HOLD = 13, BOW_AIM = 14; // the cuts are 8 to 12
+    public static bool IsCut(int move) { return move >= CUTS && move < BOW_HOLD; }
+    public static readonly string[] MoveNames = { "idle", "walk", "run", "dash", "guard", "charge", "soar", "dive", "cut 1", "cut 2", "cut 3", "overhead", "thrust", "bow", "bow aim" };
     static int MoveOf(int k) { if (k == STRIKE2 || k == TO_RIGHT) { return CUTS + 1; } if (k == STRIKE3) { return CUTS + 2; } if (k == OVERHEAD) { return CUTS + 3; } if (k == THRUST) { return CUTS + 4; } return CUTS; }
     Move Named(int i) { Move m = moves.Find(MoveNames[i]); return m != null ? m : moves.moves[0]; }
 
@@ -407,6 +408,7 @@ public partial class Sim
         }
         if (state == DASH) { kind = 4; blend = 0.05f; p = Hold(DASHING, 0.0f); p.squash = 0.88f; }
         else if (charging) { kind = 5; blend = 0.09f; p = Mix(Hold(GUARDING, 0.0f), Hold(CHARGING, 0.0f), Smooth(charge * 2.5f)); p.drop = p.drop + 0.20f * Smooth(charge * 1.2f - 0.2f); }
+        else if (BowUp()) { kind = looseT < 0.28f && !pulling ? 9 : 10; blend = kind == 9 ? 0.03f : pulling ? 0.05f : 0.12f; return BowPose(); }
         else if (blocking)
         {
             kind = 6; blend = 0.08f; p = Hold(GUARDING, 0.0f); float give = (stopHeavy ? 1.2f : 0.8f) * Jolt(stopT, 11.0f); // the blow drives his guard back
@@ -419,6 +421,7 @@ public partial class Sim
             // Standing, walking and running are one move: how fast he steps decides how much of each shows
             Pose walk = Hold(WALK, stride); Pose run = Hold(RUN, stride); p = Mix(p, Mix(walk, run, Smooth((grown - 1.2f) / (run_speed * 0.55f))), Smooth(grown / 1.5f)); p.hand.y = p.hand.y + 0.006f * M.Sin(breath * 1.9f - 0.6f);
         }
+        if (weapon == BOW && !charging) { kind = kind + 20; if (kind == 20) { p = Mix(p, Hold(BOW_HOLD, 0.0f), 1.0f - Smooth(grown / 2.0f)); } p.grip = 0.0f; }
         if (slamT < 0.55f && y <= under && state == MOVE) { float k = Jolt(slamT, 0.0f) * (1.0f - Smooth((slamT - 0.22f) / 0.33f)); p.lean = p.lean + (24.0f - p.lean) * k; p.squash = p.squash * (1.0f - 0.10f * slam * k); }
         if (landT < 0.40f && state != DASH) { p.squash = p.squash * (1.0f - 0.24f * Jolt(landT, 13.0f)); }
         return p;
@@ -485,17 +488,18 @@ public partial class Sim
         V hip = Hips(p.lean, p.squash); V neck = Upper(Vec(0.0f, 1.45f - figDrop * 0.4f, 0.0f), p.lean, p.squash);
         float chest = p.twist + b.chestTurn; V chestF = Turn(ahead, chest); V chestR = Turn(right, chest);
         bones[B_TORSO] = Piece(hip, neck, chestF, 0.36f);
-        V headLow = Add(neck, Mul(up, 0.05f)); bones[B_HEAD] = Piece(headLow, Add(headLow, Add(Mul(up, 0.29f), Mul(ahead, 0.03f))), Turn(ahead, chest * 0.18f), 0.25f);
+        V headLow = Add(neck, Mul(up, 0.05f)); bones[B_HEAD] = Piece(headLow, Add(headLow, Add(Mul(up, 0.29f), Mul(ahead, 0.03f))), Turn(ahead, chest * 0.18f * (1.0f - raise)), 0.25f);
 
         // Sword and arms. The shoulders give a little toward whatever the hands reach for.
         V chestU = Norm(Sub(neck, hip)); V hand = Upper(p.hand, p.lean, p.squash); V rs = Add(neck, Add(Mul(chestR, 0.225f), Mul(chestU, -0.065f))); V ls = Add(neck, Add(Mul(chestR, -0.225f), Mul(chestU, -0.065f)));
         rs = Give(rs, hand); hand = Within(rs, hand, 0.640f); V blade = Clear(hand, Turn(BladeOf(p), figFace)); V edge = Turn(EdgeOf(p), figFace);
         V free = Upper(p.left, p.lean, p.squash); V held = Sub(hand, Mul(blade, 0.13f)); float grip = Smooth(p.grip); V lh = Mid(free, held, grip); ls = Give(ls, lh); lh = Within(ls, lh, 0.640f);
+        V along2 = blade; if (weapon == BOW) { PlaceBow(hand, lh, ahead, right); }
         V re = Bend(rs, hand, 0.33f, 0.32f, Elbow(rs, hand, chestF, chestR, chestU, p.elbowR)); V le = Bend(ls, lh, 0.33f, 0.32f, Elbow(ls, lh, chestF, Mul(chestR, -1.0f), chestU, -p.elbowL));
         bones[B_BLADE] = Piece(Add(hand, Mul(blade, 0.16f)), Add(hand, Mul(blade, 1.28f)), edge, 0.022f);
         V foreR = Norm(Sub(hand, re)); V foreL = Norm(Sub(lh, le)); V thumb = Add(chestU, Mul(ahead, 0.8f)); thumb = Norm(Sub(thumb, Mul(foreL, Dot(thumb, foreL))));
         bones[B_ARMS] = Piece(rs, re, foreR, 0.13f); bones[B_ARMS + 1] = Piece(re, hand, blade, 0.10f); bones[B_FISTS] = Piece(hand, Add(hand, Mul(blade, 0.1f)), foreR, 0.10f);
-        V along2 = Norm(Mid(thumb, blade, grip)); bones[B_ARMS + 2] = Piece(ls, le, foreL, 0.13f); bones[B_ARMS + 3] = Piece(le, lh, along2, 0.10f); bones[B_FISTS + 1] = Piece(lh, Add(lh, Mul(along2, 0.1f)), foreL, 0.10f);
+        along2 = Norm(Mid(thumb, blade, grip)); if (weapon == BOW) { along2 = bowUp; V palm = Norm(Mid(blade, bowUp, raise)); bones[B_ARMS + 1] = Piece(re, hand, palm, 0.10f); bones[B_FISTS] = Piece(hand, Add(hand, Mul(palm, 0.1f)), foreR, 0.10f); } bones[B_ARMS + 2] = Piece(ls, le, foreL, 0.13f); bones[B_ARMS + 3] = Piece(le, lh, along2, 0.10f); bones[B_FISTS + 1] = Piece(lh, Add(lh, Mul(along2, 0.1f)), foreL, 0.10f);
         hipTurn = Wrap(b.hipTurn + p.hips - chest);
 
         for (int i = 0; i < 2; i++)

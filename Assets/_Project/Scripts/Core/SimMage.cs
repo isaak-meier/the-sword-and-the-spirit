@@ -41,7 +41,7 @@ public partial class Sim
         return h;
     }
 
-    void StepMage(Controls c, float dt)
+    public void StepMage(Controls c, float dt)
     {
         mageWasX = mageX; mageWasY = mageY; mageWasZ = mageZ; hover = hover + dt; castT = castT + dt; spellT = spellT + dt;
         for (int i = 0; i < SPELLS; i++) { ready[i] = M.Max(0.0f, ready[i] - dt); }
@@ -61,7 +61,7 @@ public partial class Sim
             if (c.light && !warding && downT <= 0.0f && ready[spell] <= 0.0f && !castDue) { castKind = spell; castT = 0.0f; castDue = true; if (spell == STAR) { dueX = starSpot.x; dueY = starSpot.y; dueZ = starSpot.z; } else { dueX = spotX; dueY = 0.0f; dueZ = spotZ; } dueMage = aimMage && spell == STAR; ready[spell] = SpellEvery(spell); events = events | EV_CAST; }
         }
         if (castDue && castT >= CAST_LEAD + (castKind == STONE ? spellTell : 0.0f)) { castDue = false; Release(); } // the spell leaves when the gesture lands
-        StepStars(dt); StepStones(dt); StepSpirits(dt); StepFoes(dt);
+        StepStars(dt); StepStones(dt); StepArrows(dt); StepSpirits(dt); StepFoes(dt);
     }
 
     // Where her finger points on the arena floor

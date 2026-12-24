@@ -101,6 +101,23 @@ retreat_most = 5            # retreat stance: fastest step back, metres per seco
 aim_range = 4               # dot only: metres within which the dot gets a little help. 0 = off
 aim_angle = 5               # dot only: how near the bag the dot must be to snap to it, degrees. 0 = no help
 
+# ---- Bow (2): hold right click to aim, hold left click to draw, let go to shoot ----
+bow_full = 0.85             # seconds of holding left click for a full draw
+bow_perfect = 0.16          # the sweet spot: seconds after reaching full draw in which letting go is perfect
+bow_critical = 1.8          # a perfect shot does this many times the damage
+bow_least = 6               # damage of the weakest aimed shot
+bow_damage = 22             # damage at full draw
+bow_speed = 62              # how fast an arrow flies at full draw, metres per second. Weak shots are slower
+bow_drop = 9                # how much arrows fall. The dot allows for it. 0 = dead straight
+bow_reload = 0.32           # seconds after an aimed shot before the next draw can start
+bow_quick = 5               # damage of a quick shot, fired without aiming
+bow_quick_every = 0.38      # seconds between quick shots
+bow_spread = 6              # how far a quick shot can stray, degrees
+bow_mage = 0.6              # share of its damage an arrow does to a mage
+bow_move = 0.5              # share of run speed while aiming
+bow_zoom = 2.1              # how close the camera comes while aiming, metres behind you
+bow_look = 0.6              # look speed while aiming. 1 = the same as always
+
 # ---- Guard ----
 block_move = 0.45           # share of run speed while blocking
 guard_max = 100             # full guard
