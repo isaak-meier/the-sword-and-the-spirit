@@ -1,0 +1,41 @@
+# Unity writes these itself. Based on github.com/github/gitignore (Unity).
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-build.properties
+/[Aa]ssets/AssetStoreTools*
+
+# Editors and IDEs
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.user
+!/Tools/**/*.csproj
+
+# Builds
+*.apk
+*.aab
+*.app
+*.unitypackage
+
+# Everything else
+.DS_Store
+Thumbs.db
+/Tools/**/bin/
+/Tools/**/obj/
+/Tools/ModelGenerator/build/
