@@ -74,6 +74,9 @@ public class MoveBook
             for (int i = 0; fine && i < parts.Length; i++) { fine = float.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out key[i]) && !float.IsNaN(key[i]) && !float.IsInfinity(key[i]); }
             if (fine) { now.keys.Add(key); } else { bad = bad + " line " + number; }
         }
+        // Files from before the bow had moves of its own hold numbers for it that nothing used. How he holds it at rest comes from the standard pose.
+        bool older = true; foreach (Move m in found) { if (m.name == "bow walk") { older = false; } }
+        if (older) { Move first = Find("bow"); foreach (Move m in found) { if (m.name != "bow" || first == null) { continue; } foreach (float[] k in m.keys) { k[KeyPart.TURN] = first.keys[0][KeyPart.TURN]; k[KeyPart.PITCH] = first.keys[0][KeyPart.PITCH]; k[KeyPart.ROLL] = first.keys[0][KeyPart.ROLL]; } } }
         foreach (Move m in found) { if (m.keys.Count == 0) { continue; } m.Sort(); Put(m); }
         return bad.Trim();
     }

@@ -310,8 +310,15 @@ public partial class Sim
     // ---- Poses ----
     public MoveBook moves = MoveBook.Standard();
     public const int IDLE = 0, WALK = 1, RUN = 2, DASHING = 3, GUARDING = 4, CHARGING = 5, SOARING = 6, DIVING = 7, CUTS = 8, BOW_HOLD = 13, BOW_AIM = 14; // the cuts are 8 to 12
+    public const int BOW_WALK = 15, BOW_RUN = 16, BOW_DASHING = 17, BOW_CHARGING = 18, BOW_SOARING = 19, BOW_DIVING = 20;
     public static bool IsCut(int move) { return move >= CUTS && move < BOW_HOLD; }
-    public static readonly string[] MoveNames = { "idle", "walk", "run", "dash", "guard", "charge", "soar", "dive", "cut 1", "cut 2", "cut 3", "overhead", "thrust", "bow", "bow aim" };
+    public static readonly string[] MoveNames = { "idle", "walk", "run", "dash", "guard", "charge", "soar", "dive", "cut 1", "cut 2", "cut 3", "overhead", "thrust", "bow", "bow aim", "bow walk", "bow run", "bow dash", "bow charge", "bow soar", "bow dive" };
+    // The same move with the bow in his hand
+    int With(int move)
+    {
+        if (weapon != BOW) { return move; } if (move == IDLE) { return BOW_HOLD; } if (move == WALK) { return BOW_WALK; } if (move == RUN) { return BOW_RUN; } if (move == DASHING) { return BOW_DASHING; }
+        if (move == CHARGING) { return BOW_CHARGING; } if (move == SOARING) { return BOW_SOARING; } if (move == DIVING) { return BOW_DIVING; } return move;
+    }
     static int MoveOf(int k) { if (k == STRIKE2 || k == TO_RIGHT) { return CUTS + 1; } if (k == STRIKE3) { return CUTS + 2; } if (k == OVERHEAD) { return CUTS + 3; } if (k == THRUST) { return CUTS + 4; } return CUTS; }
     Move Named(int i) { Move m = moves.Find(MoveNames[i]); return m != null ? m : moves.moves[0]; }
 
@@ -400,8 +407,8 @@ public partial class Sim
     {
         float pace = M.Min(run_speed, M.Sqrt(vx * vx + vz * vz)); if (state == DASH) { grown = pace; } else { grown = Chase(grown, state == MOVE && !blocking ? pace : 0.0f, 12.0f); }
         if (state == CUT) { kind = 100 + cut; blend = Windup(cut); return CutPose(cut, CutClock(cut, t) - 1.0f); }
-        Pose p = Hold(IDLE, 0.0f); kind = 0; blend = 0.20f;
-        if (state == KO) { kind = 1; blend = 0.35f; p.hand = Vec(0.44f, 0.86f, 0.04f); p.turn = 84.0f; p.pitch = -34.0f; p.grip = 0.0f; p.left = Vec(-0.42f, 0.92f, 0.05f); p.lean = -6.0f; return p; } // the sword falls to his side
+        Pose p = Hold(With(IDLE), 0.0f); Pose rest = p; kind = 0; blend = 0.20f;
+        if (state == KO) { kind = 1; blend = 0.35f; p.hand = Vec(0.44f, 0.86f, 0.04f); p.turn = 84.0f; p.pitch = -34.0f; p.grip = 0.0f; p.left = Vec(-0.42f, 0.92f, 0.05f); p.lean = -6.0f; if (weapon == BOW) { p.turn = rest.turn; p.pitch = rest.pitch; } return p; } // the sword falls to his side
         if (Rebounding())
         {
             // The blade springs back along its own path, past where it started, shivers, and comes down slowly
@@ -415,24 +422,24 @@ public partial class Sim
             // Thrown toward the side the blow came from, hardest at first
             kind = 3; blend = 0.07f; float hard = (hurtHeavy ? 1.0f : 0.72f) * (1.0f - 0.45f * Clamp(t / M.Max(0.05f, stunFor), 0.0f, 1.0f));
             p.hand = Vec(0.42f + 0.10f * hurtSide, 0.96f, 0.18f); p.turn = 40.0f + 30.0f * hurtSide; p.pitch = -28.0f; p.lean = -38.0f * hard; p.twist = -46.0f * hurtSide * hard; p.hips = p.twist * 0.35f; p.squash = 1.0f - 0.07f * hard;
-            p.grip = 0.0f; p.left = Vec(-0.46f + 0.06f * hurtSide, 1.16f + 0.10f * hard, 0.16f + 0.12f * hard); return p;
+            p.grip = 0.0f; p.left = Vec(-0.46f + 0.06f * hurtSide, 1.16f + 0.10f * hard, 0.16f + 0.12f * hard); if (weapon == BOW) { p.turn = rest.turn - 20.0f; p.pitch = rest.pitch + 25.0f * hard; } return p;
         }
-        if (state == DASH) { kind = 4; blend = 0.05f; p = Hold(DASHING, 0.0f); p.squash = 0.88f; }
-        else if (charging) { kind = 5; blend = 0.09f; p = Mix(Hold(GUARDING, 0.0f), Hold(CHARGING, 0.0f), Smooth(charge * 2.5f)); p.drop = p.drop + 0.20f * Smooth(charge * 1.2f - 0.2f); }
+        if (state == DASH) { kind = 4; blend = 0.05f; p = Hold(With(DASHING), 0.0f); p.squash = 0.88f; }
+        else if (charging) { kind = 5; blend = 0.09f; p = Mix(weapon == BOW ? rest : Hold(GUARDING, 0.0f), Hold(With(CHARGING), 0.0f), Smooth(charge * 2.5f)); p.drop = p.drop + 0.20f * Smooth(charge * 1.2f - 0.2f); }
         else if (BowUp()) { kind = looseT < 0.28f && !pulling ? 9 : 10; blend = kind == 9 ? 0.03f : pulling ? 0.05f : 0.12f; return BowPose(); }
         else if (blocking)
         {
             kind = 6; blend = 0.08f; p = Hold(GUARDING, 0.0f); float give = (stopHeavy ? 1.2f : 0.8f) * Jolt(stopT, 11.0f); // the blow drives his guard back
             p.hand.z = p.hand.z - 0.20f * give; p.hand.y = p.hand.y + 0.06f * give; p.lean = p.lean - 22.0f * give; p.twist = p.twist - 16.0f * give; p.hips = p.hips - 6.0f * give;
         }
-        else if (super) { kind = 7; blend = 0.12f; p = Mix(Hold(DIVING, 0.0f), Hold(SOARING, 0.0f), Smooth((vy + 9.0f) / 16.0f)); }
-        else if (y > under + 0.05f) { kind = 8; blend = 0.16f; p = Mix(Mix(p, Hold(RUN, 0.0f), Smooth(M.Sqrt(vx * vx + vz * vz) / run_speed)), Hold(DIVING, 0.0f), 0.25f * Smooth(-vy / 7.0f)); p.grip = 0.0f; p.squash = 1.0f + Clamp(vy * 0.012f, -0.04f, 0.10f); }
+        else if (super) { kind = 7; blend = 0.12f; p = Mix(Hold(With(DIVING), 0.0f), Hold(With(SOARING), 0.0f), Smooth((vy + 9.0f) / 16.0f)); }
+        else if (y > under + 0.05f) { kind = 8; blend = 0.16f; p = Mix(Mix(p, Hold(With(RUN), 0.0f), Smooth(M.Sqrt(vx * vx + vz * vz) / run_speed)), Hold(With(DIVING), 0.0f), 0.25f * Smooth(-vy / 7.0f)); p.grip = 0.0f; p.squash = 1.0f + Clamp(vy * 0.012f, -0.04f, 0.10f); }
         else
         {
             // Standing, walking and running are one move: how fast he steps decides how much of each shows
-            Pose walk = Hold(WALK, stride); Pose run = Hold(RUN, stride); p = Mix(p, Mix(walk, run, Smooth((grown - 1.2f) / (run_speed * 0.55f))), Smooth(grown / 1.5f)); p.hand.y = p.hand.y + 0.006f * M.Sin(breath * 1.9f - 0.6f);
+            Pose walk = Hold(With(WALK), stride); Pose run = Hold(With(RUN), stride); p = Mix(p, Mix(walk, run, Smooth((grown - 1.2f) / (run_speed * 0.55f))), Smooth(grown / 1.5f)); p.hand.y = p.hand.y + 0.006f * M.Sin(breath * 1.9f - 0.6f);
         }
-        if (weapon == BOW && !charging) { kind = kind + 20; if (kind == 20) { p = Mix(p, Hold(BOW_HOLD, 0.0f), 1.0f - Smooth(grown / 2.0f)); } p.grip = 0.0f; }
+        if (weapon == BOW) { kind = kind + 20; p.grip = 0.0f; }
         if (slamT < 0.55f && y <= under && state == MOVE) { float k = Jolt(slamT, 0.0f) * (1.0f - Smooth((slamT - 0.22f) / 0.33f)); p.lean = p.lean + (24.0f - p.lean) * k; p.squash = p.squash * (1.0f - 0.10f * slam * k); }
         if (landT < 0.40f && state != DASH) { p.squash = p.squash * (1.0f - 0.24f * Jolt(landT, 13.0f)); }
         return p;
@@ -505,12 +512,13 @@ public partial class Sim
         V chestU = Norm(Sub(neck, hip)); V hand = Upper(p.hand, p.lean, p.squash); V rs = Add(neck, Add(Mul(chestR, 0.225f), Mul(chestU, -0.065f))); V ls = Add(neck, Add(Mul(chestR, -0.225f), Mul(chestU, -0.065f)));
         rs = Give(rs, hand); hand = Within(rs, hand, 0.640f); V blade = Clear(hand, Turn(BladeOf(p), figFace)); V edge = Turn(EdgeOf(p), figFace);
         V free = Upper(p.left, p.lean, p.squash); V held = Sub(hand, Mul(blade, 0.13f)); float grip = Smooth(p.grip); V lh = Mid(free, held, grip); ls = Give(ls, lh); lh = Within(ls, lh, 0.640f);
-        V along2 = blade; if (weapon == BOW) { PlaceBow(hand, lh, ahead, right); }
+        V along2 = blade; if (weapon == BOW) { PlaceBow(hand, lh, Turn(BladeOf(p), figFace), Turn(EdgeOf(p), figFace), ahead, right); }
         V re = Bend(rs, hand, 0.33f, 0.32f, Elbow(rs, hand, chestF, chestR, chestU, p.elbowR)); V le = Bend(ls, lh, 0.33f, 0.32f, Elbow(ls, lh, chestF, Mul(chestR, -1.0f), chestU, -p.elbowL));
         bones[B_BLADE] = Piece(Add(hand, Mul(blade, 0.16f)), Add(hand, Mul(blade, 1.28f)), edge, 0.022f);
         V foreR = Norm(Sub(hand, re)); V foreL = Norm(Sub(lh, le)); V thumb = Add(chestU, Mul(ahead, 0.8f)); thumb = Norm(Sub(thumb, Mul(foreL, Dot(thumb, foreL))));
         bones[B_ARMS] = Piece(rs, re, foreR, 0.13f); bones[B_ARMS + 1] = Piece(re, hand, blade, 0.10f); bones[B_FISTS] = Piece(hand, Add(hand, Mul(blade, 0.1f)), foreR, 0.10f);
-        along2 = Norm(Mid(thumb, blade, grip)); if (weapon == BOW) { along2 = bowUp; V palm = Norm(Mid(blade, bowUp, raise)); bones[B_ARMS + 1] = Piece(re, hand, palm, 0.10f); bones[B_FISTS] = Piece(hand, Add(hand, Mul(palm, 0.1f)), foreR, 0.10f); } bones[B_ARMS + 2] = Piece(ls, le, foreL, 0.13f); bones[B_ARMS + 3] = Piece(le, lh, along2, 0.10f); bones[B_FISTS + 1] = Piece(lh, Add(lh, Mul(along2, 0.1f)), foreL, 0.10f);
+        along2 = Norm(Mid(thumb, blade, grip)); if (weapon == BOW) { along2 = bowUp; V hang = Sub(Add(chestU, Mul(ahead, 0.8f)), Mul(foreR, Dot(Add(chestU, Mul(ahead, 0.8f)), foreR))); V palm = Norm(Mid(Norm(hang), bowUp, raise)); // open at his side, or on the string
+             bones[B_ARMS + 1] = Piece(re, hand, palm, 0.10f); bones[B_FISTS] = Piece(hand, Add(hand, Mul(palm, 0.1f)), foreR, 0.10f); } bones[B_ARMS + 2] = Piece(ls, le, foreL, 0.13f); bones[B_ARMS + 3] = Piece(le, lh, along2, 0.10f); bones[B_FISTS + 1] = Piece(lh, Add(lh, Mul(along2, 0.1f)), foreL, 0.10f);
         hipTurn = Wrap(b.hipTurn + p.hips - chest);
 
         for (int i = 0; i < 2; i++)
@@ -521,7 +529,7 @@ public partial class Sim
             V heel = Sub(foot, Add(Mul(toe[i], 0.08f), Mul(sole[i], 0.04f))); bones[n + 2] = Piece(heel, Add(heel, Mul(toe[i], 0.25f)), sole[i], 0.12f);
         }
 
-        if (fallen) { LayDown(Smooth(fallT / 0.5f)); }
+        if (fallen) { LayDown(Smooth(fallT / 0.5f)); if (weapon == BOW) { DropBow(Smooth(fallT / 0.5f)); } }
 
         // Sandbag on its rope
         V bag = Vec(prevBagX + (bagX - prevBagX) * alpha, 1.15f, prevBagZ + (bagZ - prevBagZ) * alpha); V hook = Vec(0.0f, 6.5f, 0.0f); V rope = Norm(Sub(hook, bag));

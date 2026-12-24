@@ -72,7 +72,7 @@ public partial class Sim
     {
         if (weapon != BOW) { return; }
         float cy = Rad(camYaw); float cp = Rad(M.Min(camPitch + tilt, 72.0f)); V f = Vec(M.Sin(cy) * M.Cos(cp), -M.Sin(cp), M.Cos(cy) * M.Cos(cp)); float skip = camBack * 0.95f;
-        V eye = Vec(camX - f.x * camBack + M.Cos(cy) * CamSide(), M.Max(0.25f, camY + cam_height - f.y * camBack), camZ - f.z * camBack - M.Sin(cy) * CamSide()); V from = Add(eye, Mul(f, skip)); V d = Mul(f, 70.0f);
+        V eye = Vec(camX - f.x * camBack + M.Cos(cy) * CamSide(), M.Max(0.25f, camY + CamHigh() - f.y * camBack), camZ - f.z * camBack - M.Sin(cy) * CamSide()); V from = Add(eye, Mul(f, skip)); V d = Mul(f, 70.0f);
         int what; float k = Meets(from, d, 0.06f, 0, out what); bowTarget = Add(from, Mul(d, M.Min(k, 1.0f))); bowOnEnemy = k <= 1.0f && (what == ON_RIVAL || what == ON_MAGE || what == ON_BAG || what >= ON_FOE);
         if (Dot(Sub(bowTarget, Vec(x, y + 1.42f, z)), f) < 1.2f) { bowTarget = Add(Vec(x, y + 1.42f, z), Mul(f, 25.0f)); } // too close to aim at: straight ahead
     }
@@ -220,10 +220,18 @@ public partial class Sim
 
     Pose BowPose()
     {
-        float at = pulling ? BowClock(pullT) : looseT < 0.28f ? 1.0f + Clamp(looseT / 0.09f, 0.0f, 1.0f) : snapT > 0.0f ? 0.45f : 0.0f; return Tilted(Hold(BOW_AIM, at));
+        float at = pulling ? BowClock(pullT) : looseT < 0.28f ? 1.0f + Clamp(looseT / 0.09f, 0.0f, 1.0f) : snapT > 0.0f ? 0.45f : 0.0f; Pose p = Tilted(Hold(BOW_AIM, at)); p.turn = 0.0f; p.pitch = 90.0f; p.roll = 0.0f; p.grip = 0.0f; return p; // aiming decides how the bow points
     }
     // Quick at first, then heavy: the last hand's width is the hardest
     public float BowClock(float seconds) { float u = Clamp(seconds / bow_full, 0.0f, 1.0f); return 1.0f - (1.0f - u) * (1.0f - u); }
+
+    // It falls with him, and stays in his hand
+    void DropBow(float k)
+    {
+        bowGrip = Fell(bowGrip, k); nock = Fell(nock, k); bowUp = Turn(Tip(Turn(bowUp, -figFace), -86.0f * k), figFace); bowAhead = Turn(Tip(Turn(bowAhead, -figFace), -86.0f * k), figFace);
+    }
+    public V BowLimb() { return Add(bowGrip, Mul(bowUp, 0.68f)); }                 // straight up the bow from his hand
+    public V BowTip() { return Add(BowLimb(), Mul(bowAhead, -0.18f)); }            // where the upper tip really is, since the limbs curve back
 
     // Bends the whole archer up or down, partly from the hips, the rest at the shoulders
     Pose Tilted(Pose p)
@@ -232,13 +240,13 @@ public partial class Sim
     }
     static V Raised(V p, float a) { float h = p.y - 1.40f; return Vec(p.x, 1.40f + h * M.Cos(a) + p.z * M.Sin(a), p.z * M.Cos(a) - h * M.Sin(a)); }
 
-    // Where the bow is, once the hands are known
-    void PlaceBow(V hand, V left, V ahead, V right)
+    // Where the bow is, once the hands are known. limb and front = where the pose points its upper tip and the side away from the string
+    void PlaceBow(V hand, V left, V limb, V front, V ahead, V right)
     {
         float up = raiseWas + (raise - raiseWas) * alpha; V y1 = Vec(0.0f, 1.0f, 0.0f); float a = Rad(bowTilt);
         V aimF = Add(Mul(ahead, M.Cos(a)), Mul(y1, M.Sin(a))); if (strung > 0.6f) { aimF = Norm(Mid(aimF, Norm(Sub(left, hand)), (strung - 0.6f) / 0.4f * 0.8f)); }
-        V aimU = Add(Add(Mul(y1, M.Cos(a)), Mul(ahead, -M.Sin(a))), Mul(right, 0.16f)); V restF = Norm(Add(Add(Mul(ahead, 0.60f), Mul(y1, -0.62f)), Mul(right, -0.25f))); V restU = Add(Mul(y1, 0.62f), Mul(ahead, 0.72f));
-        bowAhead = Norm(Mid(restF, aimF, up)); V u = Mid(restU, aimU, up); bowUp = Norm(Sub(u, Mul(bowAhead, Dot(u, bowAhead)))); bowGrip = left; nock = Mid(Sub(left, Mul(bowAhead, STRING)), hand, Clamp(strung * 1.6f - 0.6f, 0.0f, 1.0f));
+        V aimU = Add(Add(Mul(y1, M.Cos(a)), Mul(ahead, -M.Sin(a))), Mul(right, 0.16f)); 
+        bowAhead = Norm(Mid(front, aimF, up)); V u = Mid(limb, aimU, up); bowUp = Norm(Sub(u, Mul(bowAhead, Dot(u, bowAhead)))); bowGrip = left; nock = Mid(Sub(left, Mul(bowAhead, STRING)), hand, Clamp(strung * 1.6f - 0.6f, 0.0f, 1.0f));
     }
 }
 }

@@ -422,7 +422,7 @@ public partial class Sim
     public float prevX = 0.0f; public float prevY = 0.0f; public float prevZ = -5.0f; public float prevYaw = 0.0f;
 
     // Super jump: hold guard, hold jump to charge, let go to launch
-    public float charge = 0.0f; public bool charging = false; public bool super = false; public float slam = 0.0f; public float slamT = 9.0f; bool jumpWas = false; float tilt = 0.0f; float camBack = 4.0f; // camera distance right now; shorter when something is in the way
+    public float charge = 0.0f; public bool charging = false; public bool super = false; public float slam = 0.0f; public float slamT = 9.0f; bool jumpWas = false; float tilt = 0.0f; float settled = 0.0f; float camBack = 4.0f; // camera distance right now; shorter when something is in the way
 
     // Sandbag
     public float bagX = 0.0f; public float bagZ = 0.0f; public float bagVX = 0.0f; public float bagVZ = 0.0f;
@@ -492,7 +492,7 @@ public partial class Sim
         }
         else { float home = M.Exp(-dt / 0.09f); dotX = dotX * home; dotY = dotY * home; }
         camYaw = Wrap(camYaw + c.lookX * turn);
-        camPitch = Clamp(camPitch - c.lookY * turn, -15.0f, 65.0f);
+        camPitch = Clamp(camPitch - c.lookY * turn, -78.0f, 65.0f);
         float keep = M.Exp(-dt / 0.07f);
         flickX = flickX * keep; flickY = flickY * keep;
         if (dotLive || c.mouseLook) { flickX = flickX + c.lookX; flickY = flickY + c.lookY; }
@@ -880,7 +880,7 @@ public partial class Sim
         float cy = Rad(camYaw); float cp = Rad(camPitch); float th = TanHalf();
         float ux = M.Sin(cy) * M.Cos(cp); float uy = -M.Sin(cp); float uz = M.Cos(cy) * M.Cos(cp);
         float ox = camX - ux * camBack + M.Cos(cy) * CamSide(); float oz = camZ - uz * camBack - M.Sin(cy) * CamSide();
-        float oy = M.Max(0.25f, camY + cam_height - uy * camBack);
+        float oy = M.Max(0.25f, camY + CamHigh() - uy * camBack);
         // forward + right + up, by how far the spot is from the middle
         float fx = ux + M.Cos(cy) * sx * th + M.Sin(cy) * M.Sin(cp) * sy * th;
         float fy = uy + M.Cos(cp) * sy * th;
@@ -1137,6 +1137,7 @@ public partial class Sim
     // ---- Camera ----
     // In a match the camera stands further back and to the side, so he does not hide his opponent
     float CamFar() { float far = cam_distance + (Fighting() ? cam_match : 0.0f); return far + (bow_zoom - far) * aimIn; }
+    float CamHigh() { return cam_height + 0.55f * aimIn * M.Max(0.0f, -M.Sin(Rad(camPitch + tilt))); } // aiming up lifts it, so it looks past his shoulder and not past his knees
     float CamSide() { float side = cam_shoulder + (Fighting() ? cam_match * 0.45f : 0.0f); return side + (0.62f - side) * aimIn; }
 
     // How far back the camera can go before a pillar or a stone gets between it and him
@@ -1148,7 +1149,7 @@ public partial class Sim
             float top = StoneTop(i); if (top < 0.5f) { continue; }
             float px = stones[i].x; float pz = stones[i].z; float r = StoneR(i) + (i < COLUMN ? 0.15f : 0.10f);
             float ox = camX + sideX; float oz = camZ + sideZ; if ((ox - px) * (ox - px) + (oz - pz) * (oz - pz) < r * r) { continue; }
-            float hit = RayPost(ox, oz, -fx, -fz, px, pz, r); if (hit > 0.0f && hit < best && camY + cam_height - fy * hit < top) { best = hit; }
+            float hit = RayPost(ox, oz, -fx, -fz, px, pz, r); if (hit > 0.0f && hit < best && camY + CamHigh() - fy * hit < top) { best = hit; }
         }
         return M.Max(1.1f, best - 0.15f * (best < full ? 1.0f : 0.0f));
     }
@@ -1160,13 +1161,17 @@ public partial class Sim
         aimIn = aimIn + ((aiming ? 1.0f : 0.0f) - aimIn) * (1.0f - M.Exp(-15.0f * dt)); if (aimIn < 0.001f) { aimIn = 0.0f; }
         float k = 1.0f - M.Exp(-cam_follow * dt);
         float px = prevX + (x - prevX) * alpha; float py = prevY + (y - prevY) * alpha; float pz = prevZ + (z - prevZ) * alpha;
-        camX = camX + (px - camX) * k; camZ = camZ + (pz - camZ) * k; float follow = py * 0.6f; if (py > 3.0f) { follow = py - 1.2f; } if (super) { camY = camY + (follow + vy * 0.022f - camY) * (1.0f - M.Exp(-26.0f * dt)); } else { camY = camY + (follow - camY) * k; }
+        camX = camX + (px - camX) * k; camZ = camZ + (pz - camZ) * k; float follow = py * 0.6f; if (py > 3.0f) { follow = py - 1.2f; }
+        settled = settled + ((Grounded() && under > 0.3f ? 1.0f : 0.0f) - settled) * (1.0f - M.Exp(-7.0f * dt)); follow = follow + (py - follow) * M.Max(settled, aimIn); // up on a square top, or aiming: level with him, as on the arena floor. In the air it hangs lower, to show the height
+        if (super) { camY = camY + (follow + vy * 0.022f - camY) * (1.0f - M.Exp(-26.0f * dt)); } else { camY = camY + (follow - camY) * k; }
         float lookDown = 0.0f; if (super && !aiming) { lookDown = Clamp((py - 5.0f) * 1.1f, 0.0f, 26.0f); } tilt = tilt + (lookDown - tilt) * (1.0f - M.Exp(-3.5f * dt)); // the higher he flies, the more of the arena you see
         float cy = Rad(camYaw); float cp = Rad(M.Min(camPitch + tilt, 72.0f));
         float fx = M.Sin(cy) * M.Cos(cp); float fy = -M.Sin(cp); float fz = M.Cos(cy) * M.Cos(cp);
-        float room = Room(fx, fy, fz, M.Cos(cy) * CamSide(), -M.Sin(cy) * CamSide()); if (dt <= 0.0f) { camBack = room; } else { camBack = camBack + (room - camBack) * (1.0f - M.Exp((room < camBack ? -30.0f : -4.0f) * dt)); }
+        float room = Room(fx, fy, fz, M.Cos(cy) * CamSide(), -M.Sin(cy) * CamSide());
+        if (fy > 0.05f) { room = M.Min(room, M.Max(0.95f, (camY + CamHigh() - M.Min(under, camY) - (0.35f + 0.60f * aimIn)) / fy)); } // looking up, it comes in close behind him instead of sinking into the ground
+         if (dt <= 0.0f) { camBack = room; } else { camBack = camBack + (room - camBack) * (1.0f - M.Exp((room < camBack ? -30.0f : -4.0f) * dt)); }
         eyeX = camX - fx * camBack + M.Cos(cy) * CamSide(); eyeZ = camZ - fz * camBack - M.Sin(cy) * CamSide();
-        eyeY = M.Max(0.25f, camY + cam_height - fy * camBack);
+        eyeY = M.Max(0.25f, camY + CamHigh() - fy * camBack);
         punch = punch * M.Exp(-11.0f * dt); punchRoll = punchRoll * M.Exp(-9.0f * dt); eyeX = eyeX - fx * punch; eyeZ = eyeZ - fz * punch; // a hit pushes the camera in, being hit throws it back
         shake = shake * M.Exp(-9.0f * dt); shakeT = shakeT + dt;
         float s = shake * shake * 0.22f * cam_shake;

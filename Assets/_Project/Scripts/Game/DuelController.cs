@@ -80,7 +80,7 @@ namespace SwordAndSpirit.Game
             float dt = Time.unscaledDeltaTime;
             feel.Tick(dt);
             picture.Tick(dt, Sim.sharpness, Sim.smooth_fps > 0.5f);
-            if (AnimationWorkshop.Pressed()) { if (workshop.Open) { workshop.End(); } else { workshop.Begin(moves, feel, new Sim { stance = Sim.ATTACK }, view); } Stage(workshop.Open); }
+            if (AnimationWorkshop.Pressed()) { if (workshop.Open) { workshop.End(); } else { workshop.Begin(moves, feel, new Sim { stance = Sim.ATTACK }, view, Sim.weapon == Sim.BOW); } Stage(workshop.Open); }
             if (staged) { if (workshop.Open) { Pose(dt); return; } Stage(false); }
             moves.Tick(dt);
             music.Tick(Sim.Fighting() ? Sim.matches : 0, Sim.music_volume, Sim.battle_volume, dt);

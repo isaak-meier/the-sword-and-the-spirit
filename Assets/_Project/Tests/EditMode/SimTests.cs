@@ -219,6 +219,20 @@ namespace SwordAndSpirit.Tests
         }
 
         [Test]
+        public void TheCameraIsAsHighOnAColumnAsOnTheFloor()
+        {
+            float Above(Sim sim, bool aim) { for (int k = 0; k < 120; k++) { sim.camPitch = 0f; sim.Frame(new Controls { weapon = k == 0 ? Sim.BOW : 0, block = aim }, 1f / 60f); } return sim.eyeY - sim.y; }
+            foreach (bool aim in new[] { false, true }) { Assert.That(Above(OnTopOf(Sim.COLUMN, Fight(20f)), aim), Is.EqualTo(Above(Fight(9f), aim)).Within(0.05)); }
+        }
+
+        [Test]
+        public void HeCanAimAlmostStraightUp()
+        {
+            Sim sim = Fight(9f); for (int k = 0; k < 120; k++) { sim.Frame(new Controls { weapon = k == 0 ? Sim.BOW : 0, block = true, lookY = 2f }, 1f / 60f); }
+            Assert.That(sim.camPitch, Is.LessThan(-70)); Assert.That(0.8f, Is.LessThan(sim.eyeY - sim.y)); // and the camera stays off the ground
+        }
+
+        [Test]
         public void ACutStoneNoLongerCarriesHim()
         {
             Sim sim = OnTopOf(0, BesideStone()); Assert.That(sim.y, Is.EqualTo(Sim.STONE_H));
@@ -275,6 +289,15 @@ namespace SwordAndSpirit.Tests
             }
             Assert.That(Apart(0.4f, -1f) - Apart(0f, -1f), Is.EqualTo(0.4f).Within(0.03)); Assert.That(Apart(0.4f, 0.12f) - Apart(0f, 0.12f), Is.EqualTo(0.4f).Within(0.05));
             MoveBook book = MoveBook.Standard(); string text = book.Write(); Assert.That(new MoveBook().Read(text), Is.EqualTo("")); // what the workshop saves can be read again
+        }
+
+        [Test]
+        public void EveryMoveHasItsPosesAndAnOldBowPoseKeepsItsHands()
+        {
+            MoveBook book = MoveBook.Standard(); foreach (string name in Sim.MoveNames) { Assert.That(book.Find(name) != null, Is.EqualTo(true)); }
+            float tilt = book.Find("bow").keys[0][KeyPart.PITCH]; string before = "[bow]\n0 0.31 0.88 0.06 30 -60 0 3 -8 -4 0.05 0 -0.34 0.92 0.24 0 0\n";
+            book.Read(before); Assert.That(book.Find("bow").keys[0][KeyPart.SIDE], Is.EqualTo(0.31f)); Assert.That(book.Find("bow").keys[0][KeyPart.PITCH], Is.EqualTo(tilt)); // the bow is not held upside down
+            book.Read(before + "[bow walk] loop\n0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n"); Assert.That(book.Find("bow").keys[0][KeyPart.PITCH], Is.EqualTo(-60f)); // from now on it is his to choose
         }
 
         [Test]

@@ -12,6 +12,7 @@ static class StandardMoves
 #        For walk and run: 0 = right foot lands, 0.5 = left foot lands.
 # side, up, ahead        sword hand, in metres. side: + is his right. up: from the ground
 # turn, pitch, roll      where the blade points, in degrees. turn: 0 ahead, 90 right, 180 behind. pitch: 90 straight up. roll: spins the edge
+#                        With the bow in hand: where its upper tip points. Aiming decides that by itself
 # lean, twist, hips      body, in degrees: bend forward, turn the chest right, turn the hips right
 # drop                   how far he sinks at the knees, in metres
 # grip                   left hand: 1 = on the sword, 0 = free, at lside, lup, lahead
@@ -113,13 +114,41 @@ static class StandardMoves
 
 [bow]
 #   at    side      up   ahead    turn   pitch    roll    lean   twist    hips    drop    grip   lside     lup  lahead  elbowR  elbowL
-     0    0.35    0.88    0.06      30     -60       0       3      -8      -4    0.05       0   -0.34    0.92    0.24       0       0
+     0    0.35    0.88    0.06       0      41     -22       3      -8      -4    0.05       0   -0.34    0.92    0.24       0       0
 
 [bow aim]
 #   at    side      up   ahead    turn   pitch    roll    lean   twist    hips    drop    grip   lside     lup  lahead  elbowR  elbowL
      0    0.07     1.4    0.56       0       0       0       2      36      26    0.07       0    0.02    1.42     0.8       0       0
      1    0.11    1.47    0.02       0       0       0       0      62      36    0.09       0    0.02    1.45    0.88      10       0
      2     0.3    1.42   -0.24       0       0       0      -2      70      38    0.08       0       0    1.43    0.88      10       0
+
+[bow walk] loop
+#   at    side      up   ahead    turn   pitch    roll    lean   twist    hips    drop    grip   lside     lup  lahead  elbowR  elbowL
+     0    0.33     0.9   -0.06      -4      36     -28       5      -2       0    0.06       0   -0.35    0.93    0.26       0       0
+   0.5    0.29    0.95     0.2      -8      30     -32       5     -10      -4    0.06       0   -0.37    0.91    0.12       0       0
+
+[bow run] loop
+#   at    side      up   ahead    turn   pitch    roll    lean   twist    hips    drop    grip   lside     lup  lahead  elbowR  elbowL
+     0    0.31    1.02   -0.24      -6      26     -40      15       8       3     0.1       0   -0.32    1.02     0.3       6       0
+  0.25    0.33       1    0.06     -10      20     -46      16       2       1    0.11       0   -0.38    0.98    0.16       4       6
+   0.5    0.15    1.18    0.36     -14      14     -50      15      -6      -2     0.1       0    -0.4    0.97    0.02      -6       8
+  0.75    0.33       1    0.06     -10      20     -46      16       2       1    0.11       0   -0.38    0.98    0.16       4       6
+
+[bow dash]
+#   at    side      up   ahead    turn   pitch    roll    lean   twist    hips    drop    grip   lside     lup  lahead  elbowR  elbowL
+     0    0.38       1   -0.36     -16      10     -58      30      18       8    0.12       0   -0.22    1.08     0.4       0       0
+
+[bow charge]
+#   at    side      up   ahead    turn   pitch    roll    lean   twist    hips    drop    grip   lside     lup  lahead  elbowR  elbowL
+     0    0.24    0.78    0.34     -34      24     -50      27     -20     -10    0.19       0   -0.46     0.9   -0.06       0      14
+
+[bow soar]
+#   at    side      up   ahead    turn   pitch    roll    lean   twist    hips    drop    grip   lside     lup  lahead  elbowR  elbowL
+     0    0.24    1.86    0.16       8      66     -20      -7     -10      -4    0.05       0    -0.4    0.88   -0.08      10       0
+
+[bow dive]
+#   at    side      up   ahead    turn   pitch    roll    lean   twist    hips    drop    grip   lside     lup  lahead  elbowR  elbowL
+     0    0.46    1.32   -0.08     -30      58     -36      17      -8      -4    0.06       0   -0.46    1.26     0.2      10      10
 ";
 }
 }
