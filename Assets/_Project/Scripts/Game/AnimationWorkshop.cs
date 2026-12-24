@@ -249,6 +249,8 @@ namespace SwordAndSpirit.Game
             x += 16f; if (Press(x, y, 90f, "Add key", false)) { Remember(); int before = Current.keys.Count; playing = false; key = KeyHere(); if (Current.keys.Count == before) { undo.RemoveAt(undo.Count - 1); note = "There is already a key here"; } else { Changed(); Settle(); note = "New key pose"; } } x += 97f;
             if (Press(x, y, 90f, "Delete key", false)) { if (Current.keys.Count > 2) { Remember(); Current.keys.RemoveAt(key); key = Mathf.Min(key, Current.keys.Count - 1); Changed(); Settle(); note = "Key deleted"; } else { note = "A move needs at least two keys"; } }
 
+            if (move >= Sim.CUTS) { x += 118f; Say(x - 18f, y, 60f, "Feet", small, Color.white); x += 26f; for (int i = 0; i < 3; i++) { if (Press(x, y, 74f, i == 0 ? "Step in" : i == 1 ? "Planted" : "Step back", Figure.stance == i)) { Figure.stance = i; stale = true; } x += 79f; } }
+
             Fill(t.x, t.y, t.width, t.height, Faint);
             if (move >= Sim.CUTS)
             {

@@ -5,6 +5,7 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- Three stances for the swordsman on 1, 2 and 3: attack steps in with every swing, neutral keeps the feet planted, retreat steps back
 - Five swords to choose from, for you and for the enemy: round, slim, winged, crown and cross. They all swing the same
 - Animation workshop (K): pause on any of the swordsman's moves, scrub it in slow motion, and pose him by dragging his hands and the sword tip. Saves to `moves.txt`
 - A blocked cut rebounds: the blade springs back, and the attacker cannot attack again until it settles

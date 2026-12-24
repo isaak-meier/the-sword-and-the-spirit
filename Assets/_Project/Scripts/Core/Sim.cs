@@ -24,6 +24,7 @@ public struct Controls
     public float lookX; public float lookY;      // camera turn this frame, degrees
     public bool light; public bool heavy; public bool thrust; public bool dash; public bool jump; // pressed this frame
     public bool block; public bool jumpHeld; public bool lightHeld; // held
+    public int stance;                          // the swordsman's stance: 1, 2 or 3 to take one, 0 = no change
     public bool swap; public int spell;          // swap = change character. spell = 1, 2 or 3 to pick one, 0 = no change
     public bool foes;                            // turn enemy spirits on or off
     public bool sink;                            // held: the mage drifts down
@@ -111,6 +112,9 @@ public partial class Sim
     public float foe_damage = 8.0f; // spirit: damage per bite, in a match
     public float partner_helps = 1.0f; // 1 = the computer plays your partner. 0 = your partner stands still
     public float partner_skill = 0.45f; // how good your partner is, 0 to 1
+    public float stance_stop = 90.0f;   // neutral and retreat stance: how fast he stops running when he swings, metres per second, each second
+    public float retreat_step = 1.0f;   // retreat stance: speed of the step back, as a share of the step forward the same cut would take
+    public float retreat_most = 5.0f;   // retreat stance: fastest step back, metres per second
     public float sword = 3.0f;       // which sword you carry: 1 round, 2 slim, 3 winged, 4 crown, 5 cross. Looks only
     public float enemy_sword = 4.0f; // the same for the enemy
     public float sharpness = 0.85f; // how finely the picture is drawn before it is sharpened up to full size. 1 = every pixel, 0.6 = fastest
@@ -264,6 +268,9 @@ public partial class Sim
         if (name == "foe_damage") { foe_damage = value; return true; }
         if (name == "partner_helps") { partner_helps = value; return true; }
         if (name == "partner_skill") { partner_skill = value; return true; }
+        if (name == "stance_stop") { stance_stop = value; return true; }
+        if (name == "retreat_step") { retreat_step = value; return true; }
+        if (name == "retreat_most") { retreat_most = value; return true; }
         if (name == "sword") { sword = value; return true; }
         if (name == "enemy_sword") { enemy_sword = value; return true; }
         if (name == "sharpness") { sharpness = value; return true; }
@@ -430,6 +437,7 @@ public partial class Sim
     public void Frame(Controls c, float dt)
     {
         if (dt > 0.1f) { dt = 0.1f; }
+        if (c.stance > 0 && c.stance <= 3 && !mageMode) { stance = c.stance - 1; }
         if (c.swap) { SwapTo(!mageMode); }
         if (Fighting() && matchOver && phaseT > 1.5f && (c.light || c.jump)) { NewRound(); c.light = false; c.jump = false; }
         if (c.foes && !Fighting()) { foesOn = !foesOn; foeT = foe_every; if (!foesOn) { for (int i = 0; i < foes.Length; i++) { foes[i].on = false; } } }
@@ -587,7 +595,12 @@ public partial class Sim
             float fx = M.Sin(Rad(faceTo)); float fz = M.Cos(Rad(faceTo));
             tx = wx * run_speed * attack_move; tz = wz * run_speed * attack_move;
             bool driving = t > Windup(cut) * 0.45f && t < Windup(cut) + Active(cut);
-            if (driving && !BagInFace(1.45f)) { tx = tx + fx * Lunge(cut); tz = tz + fz * Lunge(cut); rate = accel * 2.5f; }
+            if (footing != ATTACK && ground)
+            {
+                // Neutral: he stands his ground. Retreat: the step goes the other way. Either way the cut decides, not the movement keys.
+                tx = 0.0f; tz = 0.0f; rate = stance_stop; if (footing == RETREAT && driving) { float back = M.Min(retreat_most, Lunge(cut) * retreat_step); tx = -fx * back; tz = -fz * back; rate = M.Max(rate, accel * 2.5f); }
+            }
+            else if (footing == ATTACK && driving && !BagInFace(1.45f)) { tx = tx + fx * Lunge(cut); tz = tz + fz * Lunge(cut); rate = accel * 2.5f; }
             else if (!driving && t < Windup(cut)) { rate = decel * 0.4f; }
             if (!ground) { rate = rate * 0.5f; }
             yaw = TurnTo(yaw, faceTo, turn_rate * 2.0f * dt);
@@ -736,7 +749,7 @@ public partial class Sim
     public void StartCut(int kind, float wx, float wz, float mag)
     {
         if (kind == 0 && Combo()) { kind = NextStrike(); } else { strike = 0; }
-        stepFoot = kind == STRIKE2 ? 1 : 0;
+        footing = robot ? ATTACK : stance; PickStep(kind); // a change of stance counts from the next cut
         if (kind == 0) { kind = TO_LEFT; if (lastSide == TO_LEFT) { kind = TO_RIGHT; } }
         if (kind == TO_LEFT || kind == TO_RIGHT) { lastSide = kind; }
         cut = kind; cutHit = false; stonesCut = 0; foesCut = 0; bodyCut = 0;

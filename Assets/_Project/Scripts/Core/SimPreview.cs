@@ -31,7 +31,7 @@ public partial class Sim
 
         bool steps = move == WALK || move == RUN;
         if (steps) { vz = StepSpeed(move); calmZ = vz; float last = 0.0f; for (int i = 0; i < 600; i++) { last = gait; PreviewTick(); if (i > 150 && gait < last) { break; } } } // a second to get going, then start as the right foot lands
-        else if (move >= CUTS) { for (int i = 0; i < 60; i++) { PreviewTick(); } cut = CutKind(move); stepFoot = cut == STRIKE2 ? 1 : 0; Enter(CUT); }
+        else if (move >= CUTS) { for (int i = 0; i < 60; i++) { PreviewTick(); } cut = CutKind(move); faceTo = yaw; footing = stance; PickStep(cut); Enter(CUT); }
         else
         {
             if (move == DASHING) { state = DASH; } if (move == GUARDING) { blocking = true; } if (move == CHARGING) { charging = true; charge = 1.0f; }

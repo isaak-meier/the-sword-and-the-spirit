@@ -36,6 +36,10 @@ public partial class Sim
     public Bone[] bones = new Bone[BONES];
     public float drawYaw = 0.0f;
 
+    // ---- Stances ---- what the feet do in a cut: step in, stay planted, or step back
+    public const int ATTACK = 0; public const int NEUTRAL = 1; public const int RETREAT = 2;
+    public int stance = ATTACK; public int footing = ATTACK; // footing = the stance the current cut started in
+
     // ---- Footsteps ----
     public Foot[] feet = new Foot[2]; // 0 = right, 1 = left
     public float gait = 0.0f;         // 0..1 over one step of each foot. A foot lands when its own count wraps to 0
@@ -55,7 +59,20 @@ public partial class Sim
     float Chase(float from, float to, float rate) { return from + (to - from) * (1.0f - M.Exp(-rate * TICK)); }
 
     // Standing: left foot leads, right foot back, weight between them
-    V Rest(int i, float wider) { return Add(Vec(x, y, z), Turn(Vec(Side(i) * (0.15f + wider * 0.3f), 0.0f, -Side(i) * (0.17f + wider) + 0.06f), yaw)); }
+    V Rest(int i, float wider)
+    {
+        // Neutral stands wide. Retreat keeps the weight on a back foot that is further back.
+        if (stance == NEUTRAL && !robot) { return Add(Vec(x, y, z), Turn(Vec(Side(i) * (0.20f + wider * 0.3f), 0.0f, -Side(i) * (0.18f + wider) + 0.07f), yaw)); }
+        if (stance == RETREAT && !robot) { return Add(Vec(x, y, z), Turn(Vec(Side(i) * (0.14f + wider * 0.3f), 0.0f, -Side(i) * (0.22f + wider) + 0.02f), yaw)); }
+        return Add(Vec(x, y, z), Turn(Vec(Side(i) * (0.15f + wider * 0.3f), 0.0f, -Side(i) * (0.17f + wider) + 0.06f), yaw));
+    }
+
+    // Which foot moves in this cut: the leading one in an attack, the one already further back in a retreat
+    void PickStep(int kind)
+    {
+        stepFoot = kind == STRIKE2 ? 1 : 0; if (footing != RETREAT) { return; }
+        V face = Turn(Vec(0.0f, 0.0f, 1.0f), faceTo); stepFoot = Dot(Sub(feet[0].at, feet[1].at), face) < 0.0f ? 0 : 1;
+    }
 
     void StepMotion(float dt)
     {
@@ -75,7 +92,7 @@ public partial class Sim
             if (loose) { loose = false; for (int i = 0; i < 2; i++) { feet[i].from = feet[i].at; feet[i].s = 0.0f; feet[i].planted = false; } gait = 0.88f; if (landT < 0.02f) { gait = 0.95f; } source = -1; } // the arms blend across the new count too
             bool walk = state == MOVE && speed > 0.6f; int mode = walk ? 1 : state == CUT ? 1 + cut : 0;
             if (mode != footMode || (state == CUT && t < TICK * 1.5f)) { footMode = mode; for (int i = 0; i < 2; i++) { if (!feet[i].planted) { feet[i].from = feet[i].at; feet[i].s = 0.0f; } } }
-            if (state == CUT) { CutFeet(dt, face); walking = false; }
+            if (state == CUT) { if (footing == NEUTRAL) { PlantedFeet(dt); } else if (footing == RETREAT) { RetreatFeet(dt, face); } else { CutFeet(dt, face); } walking = false; }
             else if (walk) { WalkFeet(dt, speed, way, length, duty, go); }
             else { StandFeet(dt); walking = false; }
         }
@@ -103,8 +120,8 @@ public partial class Sim
 
         // Lean into a start or a turn, and back when braking
         calmX = Chase(calmX, vx, 8.0f); calmZ = Chase(calmZ, vz, 8.0f);
-        V lag = Turn(Vec(vx - calmX, 0.0f, vz - calmZ), -yaw); float feel = state == MOVE && grounded ? 1.0f : 0.0f;
-        body.lean = Chase(body.lean, Clamp(lag.z * 2.6f, -13.0f, 12.0f) * feel, 14.0f);
+        V lag = Turn(Vec(vx - calmX, 0.0f, vz - calmZ), -yaw); float feel = state == MOVE && grounded ? 1.0f : 0.0f; float away = state == CUT && footing == RETREAT && grounded && t < Windup(cut) + Active(cut) + 0.08f ? -9.0f : 0.0f;
+        body.lean = Chase(body.lean, Clamp(lag.z * 2.6f, -13.0f, 12.0f) * feel + away, 14.0f);
         body.roll = Chase(body.roll, Clamp(lag.x * 2.4f, -11.0f, 11.0f) * feel, 14.0f);
         Gather(); body.low = Chase(body.low, Sink(), 38.0f);
     }
@@ -218,6 +235,37 @@ public partial class Sim
             if (feet[i].planted && t > land && Len(Sub(here, feet[o].at)) > 0.66f) { Lift(o); }
         }
         else { feet[o].s = feet[o].s + dt / 0.14f; Swing(o, back, 0.05f, 25.0f); if (feet[o].s >= 1.0f) { Plant(o, false); } }
+    }
+
+    // Neutral stance: both feet hold the ground and the hips do the work. Coming out of a run he catches himself first.
+    void PlantedFeet(float dt)
+    {
+        float speed = M.Sqrt(vx * vx + vz * vz); float coast = speed / (2.0f * stance_stop);
+        for (int i = 0; i < 2; i++)
+        {
+            V rest = Add(Rest(i, 0.02f), Vec(vx * coast, 0.0f, vz * coast));
+            if (feet[i].planted && speed > 0.5f && feet[1 - i].planted && Len(Sub(rest, feet[i].at)) > 0.30f) { Lift(i); }
+            if (feet[i].planted) { feet[i].down = Chase(feet[i].down, i == 0 ? 20.0f : 0.0f, 22.0f); feet[i].yaw = TurnTo(feet[i].yaw, yaw + (i == 0 ? 14.0f : 0.0f), 200.0f * dt); continue; } // the back heel turns out
+            feet[i].s = feet[i].s + dt / 0.10f; Swing(i, rest, 0.05f, 12.0f); if (feet[i].s >= 1.0f) { Plant(i, speed > 1.0f); }
+        }
+    }
+
+    // Retreat stance: the back foot reaches behind him as the blade comes through, then the front foot follows
+    void RetreatFeet(float dt, V face)
+    {
+        float w = Windup(cut); float land = w + Active(cut) * 0.55f; int i = stepFoot; int o = 1 - i; V side = Turn(Vec(1.0f, 0.0f, 0.0f), yaw); V here = Vec(x, 0.0f, z);
+        if (t < land && t > w * 0.2f)
+        {
+            if (feet[i].planted) { Lift(i); }
+            float left = land - t; feet[i].s = feet[i].s + (1.0f - feet[i].s) * M.Min(1.0f, dt / M.Max(dt, left));
+            Swing(i, Add(here, Add(Mul(face, -0.46f + Dot(Vec(vx, 0.0f, vz), face) * left), Mul(side, Side(i) * 0.15f))), 0.09f, 26.0f);
+        }
+        if (t >= land && !feet[i].planted) { Plant(i, true); }
+        if (feet[i].planted) { feet[i].down = Chase(feet[i].down, 10.0f, 30.0f); }
+
+        V front = Add(here, Add(Mul(face, 0.20f), Mul(side, Side(o) * 0.14f)));
+        if (feet[o].planted) { feet[o].down = Chase(feet[o].down, 0.0f, 30.0f); if (t > land && feet[i].planted && Dot(Sub(feet[o].at, here), face) > 0.42f) { Lift(o); } }
+        else { feet[o].s = feet[o].s + dt / 0.13f; Swing(o, front, 0.05f, 4.0f); if (feet[o].s >= 1.0f) { Plant(o, false); } }
     }
 
     // In the air and in a dash the feet travel with the body
