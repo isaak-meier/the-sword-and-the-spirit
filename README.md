@@ -8,7 +8,7 @@ A 2v2 anime arena game. Each team has one sword fighter and one mage. The sword 
 
 1. Install [Git LFS](https://git-lfs.com) once per computer (`brew install git-lfs`, then `git lfs install`). Without it, models and pictures arrive as tiny text files.
 2. Clone the repository, then add the folder in Unity Hub. It uses **Unity 6000.7.1f1** (6.7 LTS).
-3. The first open builds the daylight scene by itself. Open `Assets/_Project/Scenes/Arena_Daylight` and press Play in the **Game** tab.
+3. Open `Assets/_Project/Scenes/Arena_Daylight` and press Play in the **Game** tab.
 
 ## Controls
 

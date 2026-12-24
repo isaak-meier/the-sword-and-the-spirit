@@ -38,9 +38,10 @@ namespace SwordAndSpirit.Editor
             PlayerSettings.productName = "The Sword & The Spirit";
             PlayerSettings.colorSpace = ColorSpace.Linear;
             SetUpRenderer();
-            VolumeProfile glow = MakeVolumeProfile();
-            ArtSet art = MakeArtSet();
-            MakeScene(art, glow);
+            MakeVolumeProfile();
+            MakeArtSet();
+            AssetDatabase.SaveAssets();
+            MakeScene();
             AssetDatabase.SaveAssets();
             Debug.Log("The Sword & The Spirit: daylight scene is ready. Press Play.");
         }
@@ -67,7 +68,7 @@ namespace SwordAndSpirit.Editor
             QualitySettings.SetQualityLevel(level, false);
         }
 
-        static VolumeProfile MakeVolumeProfile()
+        static void MakeVolumeProfile()
         {
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             Save(profile, Settings + "DaylightLook.asset");
@@ -77,10 +78,9 @@ namespace SwordAndSpirit.Editor
             vignette.color.Override(new Color(0.30f, 0.16f, 0.24f)); vignette.intensity.Override(0.20f); vignette.smoothness.Override(0.6f);
             AssetDatabase.AddObjectToAsset(bloom, profile); AssetDatabase.AddObjectToAsset(vignette, profile);
             EditorUtility.SetDirty(profile);
-            return profile;
         }
 
-        static ArtSet MakeArtSet()
+        static void MakeArtSet()
         {
             Texture3D noise = MakeNoise();
             Texture face = AssetDatabase.LoadAssetAtPath<Texture>(Root + "Art/Textures/Face_Swordsman.png"), sky = AssetDatabase.LoadAssetAtPath<Texture>(Root + "Art/Textures/Sky_Daylight.png");
@@ -101,7 +101,6 @@ namespace SwordAndSpirit.Editor
             Mesh a = Model("PillarTallA"), b = Model("PillarTallB"), c = Model("PillarBrokenA"), d = Model("PillarBrokenB");
             art.pillars = new[] { a, d, b, c, a, d, b, a };
             Save(art, Settings + "DaylightArt.asset");
-            return art;
         }
 
         static Material Toon(string name, Texture noise, float surface, float outline)
@@ -130,9 +129,12 @@ namespace SwordAndSpirit.Editor
             return noise;
         }
 
-        static void MakeScene(ArtSet art, VolumeProfile glow)
+        static void MakeScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            // Load these after the new scene opens: opening one unloads assets nothing uses yet.
+            var art = AssetDatabase.LoadAssetAtPath<ArtSet>(Settings + "DaylightArt.asset");
+            var glow = AssetDatabase.LoadAssetAtPath<VolumeProfile>(Settings + "DaylightLook.asset");
 
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional; sun.shadows = LightShadows.Soft; sun.shadowStrength = 1f; sun.intensity = 1f;

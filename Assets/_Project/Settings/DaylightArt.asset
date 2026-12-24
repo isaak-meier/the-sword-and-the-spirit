@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28a58d715166141bd85ee572e6cb9a16, type: 3}
+  m_Name: DaylightArt
+  m_EditorClassIdentifier: SwordAndSpirit.Presentation::SwordAndSpirit.Presentation.ArtSet
+  torso: {fileID: -8670151273213183110, guid: 192cff572229d4e99b0efc4bd6538dd4, type: 3}
+  head: {fileID: -8670151273213183110, guid: ac188dbfbb4d84a328bfef56f6e36dbc, type: 3}
+  upperArm: {fileID: -8670151273213183110, guid: 03c4acb8e0c3c438b946f2089b487d48, type: 3}
+  forearm: {fileID: -8670151273213183110, guid: 6022c4303cb1e4e548eb51a885f4d5de, type: 3}
+  thigh: {fileID: -8670151273213183110, guid: 9f34f6e03b2c34f4e8784df83dd88941, type: 3}
+  shin: {fileID: -8670151273213183110, guid: 8e59eab7987bd4a7a979836497db2459, type: 3}
+  boot: {fileID: -8670151273213183110, guid: 41d9742cc977a4bea80d14e1de7c9dbf, type: 3}
+  sword: {fileID: -8670151273213183110, guid: 3253dc0e9dc1948498918297be225d1d, type: 3}
+  sandbag: {fileID: -8670151273213183110, guid: cffa771f517af48c39964ec1b507eb6f, type: 3}
+  rope: {fileID: -8670151273213183110, guid: 4a996c4a74b7c49b6a2c2fa3bfd7b36a, type: 3}
+  banner: {fileID: -8670151273213183110, guid: 53102acf8208b45e988572a2655e6d93, type: 3}
+  wallTall: {fileID: -8670151273213183110, guid: 592566fc0f5ce4adfaec8c2d201c84a0, type: 3}
+  wallLow: {fileID: -8670151273213183110, guid: 9e66c56e414f94c0690150f77247263c, type: 3}
+  rubble: {fileID: -8670151273213183110, guid: 12124076ec4304196bc1297bf46ad1d0, type: 3}
+  pillars:
+  - {fileID: -8670151273213183110, guid: be180aa6a29fe41748971cd947ab35f4, type: 3}
+  - {fileID: -8670151273213183110, guid: 57191bf828c9c44439913c377c6c5f62, type: 3}
+  - {fileID: -8670151273213183110, guid: 1b4b4bce21f9649b8b4aed3391d63be2, type: 3}
+  - {fileID: -8670151273213183110, guid: 95f06b01a3933442ea3fcdf47c994787, type: 3}
+  - {fileID: -8670151273213183110, guid: be180aa6a29fe41748971cd947ab35f4, type: 3}
+  - {fileID: -8670151273213183110, guid: 57191bf828c9c44439913c377c6c5f62, type: 3}
+  - {fileID: -8670151273213183110, guid: 1b4b4bce21f9649b8b4aed3391d63be2, type: 3}
+  - {fileID: -8670151273213183110, guid: be180aa6a29fe41748971cd947ab35f4, type: 3}
+  character: {fileID: 2100000, guid: 94e6ff79faa40449086a90a0ef51c792, type: 2}
+  prop: {fileID: 2100000, guid: e3ded696d06e7466cb95bc1004022b28, type: 2}
+  stone: {fileID: 2100000, guid: a20c7bf2d0a7344eca3c776401aa1610, type: 2}
+  floor: {fileID: 2100000, guid: 2bea09874986a46a986bd471c36d21c0, type: 2}
+  bannerCloth: {fileID: 2100000, guid: 0f9c540cfc4af43ea91cf2839c22e1a3, type: 2}
+  sky: {fileID: 2100000, guid: 04b0d420f11c14f8bbc25f53206b3cd1, type: 2}
+  effects: {fileID: 2100000, guid: 9aaf1b6ad5839492bad36a5292a97a1e, type: 2}
+  cloth: {r: 0.17254902, g: 0.79607844, b: 0.7529412, a: 1}
+  clothShade: {r: 0.105882354, g: 0.5176471, b: 0.627451, a: 1}
+  stripe: {r: 1, g: 0.9843137, b: 0.9490196, a: 1}
+  stripeShade: {r: 0.7019608, g: 0.7058824, b: 0.8627451, a: 1}
+  slash: {r: 0.27450982, g: 0.8627451, b: 0.8392157, a: 1}
+  spark: {r: 1, g: 0.9529412, b: 0.76862746, a: 1}
+  dust: {r: 0.95686275, g: 0.7882353, b: 0.6117647, a: 1}
+  parry: {r: 0.6039216, g: 0.9529412, b: 1, a: 1}

@@ -36,6 +36,7 @@ namespace SwordAndSpirit.Game
             if (sim.dotLive) { DrawAim(sim, w, h); }
             if (duel.FeelNote.Length > 0) { Label(16f * unit, 14f * unit, duel.FeelNote); }
             if (!help) { return; }
+            Box(8f * unit, 32f * unit, 850f * unit, 74f * unit, new Color(0.08f, 0.07f, 0.16f, 0.6f));
             Label(16f * unit, 36f * unit, Mathf.RoundToInt(1f / Mathf.Max(0.001f, smoothDt)) + " fps      H hides this");
             Label(16f * unit, 58f * unit, "WASD move    Space jump    Shift dash    Left click cut    E overhead    Q thrust    Right click guard");
             Label(16f * unit, 80f * unit, "Pad: X cut    Y overhead    RB thrust    LB guard    B dash    A jump        T or D-pad up: sandbag swings back " + (sim.bagFights ? "ON" : "OFF"));

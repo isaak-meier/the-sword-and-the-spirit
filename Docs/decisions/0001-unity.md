@@ -1,6 +1,6 @@
 # 1. Build in Unity
 
-**Date:** 2026-12-23. **Status:** proposed, needs Isaak's yes
+**Date:** 2026-12-23. **Status:** accepted
 
 The feel test ran in Unity, and the daylight look was chosen for it. The Unreal copy was written but never played side by side, so this rests on momentum and on C# suiting a Swift developer.
 
