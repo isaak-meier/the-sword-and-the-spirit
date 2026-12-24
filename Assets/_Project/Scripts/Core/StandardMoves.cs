@@ -16,6 +16,9 @@ static class StandardMoves
 # drop                   how far he sinks at the knees, in metres
 # grip                   left hand: 1 = on the sword, 0 = free, at lside, lup, lahead
 # elbowR, elbowL         swings an elbow out (+) or in (-), in degrees
+# wide, long             feet further apart than his footwork puts them, in metres: side to side, and front to back (left foot ahead)
+# fside, fahead          both feet moved under him, in metres: + is his right, + is forward
+# toes, knees            both turned out (+) or in (-), in degrees
 ";
     public const string Text = @"
 [idle]

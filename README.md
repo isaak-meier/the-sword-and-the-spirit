@@ -42,7 +42,7 @@ Every number that shapes the feel is in `Assets/StreamingAssets/feel.txt`. Open 
 
 ## Change an animation
 
-Press K while playing. Pick a move, then drag the dots on the swordsman: teal is his sword hand, gold the sword tip, pink his free left hand. The sliders on the right change the selected key pose. Drag a key along the timeline to change when it happens. Everything saves by itself to `Assets/StreamingAssets/moves.txt`, and both teams use it.
+Press K while playing. Pick a move, then drag the dots on the swordsman: teal is his sword hand, gold the sword tip, pink his free left hand, green his feet. A foot you drag stays on the ground and leaves the other where it is. The sliders on the right change the selected key pose. Drag a key along the timeline to change when it happens. Everything saves by itself to `Assets/StreamingAssets/moves.txt`, and both teams use it.
 
 Pick a sword at the bottom of the list on the left. That sets `sword` and `enemy_sword` in `feel.txt`.
 

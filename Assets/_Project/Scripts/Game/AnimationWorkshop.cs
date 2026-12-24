@@ -19,6 +19,11 @@ namespace SwordAndSpirit.Game
         {
             new Slider(KeyPart.LEAN, "Bend forward", -45f, 60f), new Slider(KeyPart.TWIST, "Turn chest", -80f, 80f), new Slider(KeyPart.HIPS, "Turn hips", -60f, 60f), new Slider(KeyPart.DROP, "Bend knees", 0f, 0.45f),
         };
+        static readonly Slider[] Legs =
+        {
+            new Slider(KeyPart.WIDE, "Stance: wider", -0.3f, 0.9f), new Slider(KeyPart.LONG, "Stance: longer", -0.9f, 0.9f), new Slider(KeyPart.FEETSIDE, "Feet: left / right", -0.4f, 0.4f), new Slider(KeyPart.FEETAHEAD, "Feet: back / forward", -0.5f, 0.5f),
+            new Slider(KeyPart.TOES, "Toes in / out", -40f, 70f), new Slider(KeyPart.KNEES, "Knees in / out", -40f, 70f),
+        };
         static readonly Slider[] Sword =
         {
             new Slider(KeyPart.SIDE, "Hand: left / right", -0.7f, 0.7f), new Slider(KeyPart.UP, "Hand: down / up", 0.4f, 2f), new Slider(KeyPart.AHEAD, "Hand: back / forward", -0.7f, 0.8f),
@@ -29,7 +34,7 @@ namespace SwordAndSpirit.Game
             new Slider(KeyPart.GRIP, "Holds the sword", 0f, 1f), new Slider(KeyPart.LSIDE, "Hand: left / right", -0.8f, 0.6f), new Slider(KeyPart.LUP, "Hand: down / up", 0.4f, 2f), new Slider(KeyPart.LAHEAD, "Hand: back / forward", -0.7f, 0.8f), new Slider(KeyPart.ELBOWL, "Elbow in / out", -90f, 90f),
         };
         static readonly float[] Speeds = { 1f, 0.5f, 0.25f, 0.1f };
-        static readonly Color Ink = new Color(0.05f, 0.04f, 0.11f, 0.92f), Teal = new Color(0.2f, 0.85f, 0.87f), Gold = new Color(1f, 0.82f, 0.25f), Pink = new Color(1f, 0.45f, 0.62f), Faint = new Color(1f, 1f, 1f, 0.14f);
+        static readonly Color Ink = new Color(0.05f, 0.04f, 0.11f, 0.92f), Teal = new Color(0.2f, 0.85f, 0.87f), Gold = new Color(1f, 0.82f, 0.25f), Pink = new Color(1f, 0.45f, 0.62f), Green = new Color(0.55f, 0.92f, 0.45f), Faint = new Color(1f, 1f, 1f, 0.14f);
         static readonly V Mark = Sim.Vec(0f, 0f, -7f);
 
         public bool Open { get; private set; }
@@ -71,7 +76,7 @@ namespace SwordAndSpirit.Game
             float at = Mathf.Min(seconds, Length - 0.0005f);
             if (stale) { stale = false; Figure.Preview(move, Timed ? Length - 0.0005f : 0f, Mark, trail); }
             Figure.Preview(move, Mathf.Max(0f, at), Mark, null);
-            Quaternion look = Quaternion.Euler(pitch, yaw, 0f); view.transform.SetPositionAndRotation(new Vector3(Mark.x, 0.86f, Mark.z) - look * Vector3.forward * distance, look); view.fieldOfView = 40f;
+            Quaternion look = Quaternion.Euler(pitch, yaw, 0f); view.transform.SetPositionAndRotation(new Vector3(Mark.x, 0.74f, Mark.z) - look * Vector3.forward * distance, look); view.fieldOfView = 40f;
         }
 
         MoveBook standard; MoveBook Standard => standard ?? (standard = MoveBook.Standard());
@@ -117,18 +122,27 @@ namespace SwordAndSpirit.Game
 
         void StartEdit() { Remember(); playing = false; key = KeyHere(); grabbed.Clear(); for (int i = 0; i < KeyPart.COUNT; i++) { grabbed[i] = Current.keys[key][i]; } original = false; }
 
-        void Set(int part, float value) { Current.keys[key][part] = part >= KeyPart.TURN && part <= KeyPart.HIPS || part >= KeyPart.ELBOWR ? Mathf.Round(value * 10f) / 10f : Mathf.Round(value * 1000f) / 1000f; Changed(); }
+        void Set(int part, float value) { Current.keys[key][part] = KeyPart.Degrees(part) ? Mathf.Round(value * 10f) / 10f : Mathf.Round(value * 1000f) / 1000f; Changed(); }
 
         // ---- The handles on the figure ----
+        // 0 = sword hand, 1 = sword tip, 2 = left hand, 3 = right foot, 4 = left foot
+        const int Grips = 5;
         Vector3 Handle(int which)
         {
+            if (which > 2) { V f = Figure.FootAt(which - 3); return new Vector3(f.x, f.y, f.z); }
             Bone b = Figure.bones[which == 0 ? Sim.B_FISTS : which == 1 ? Sim.B_BLADE : Sim.B_FISTS + 1]; V p = which == 1 ? b.b : b.a; return new Vector3(p.x, p.y, p.z);
         }
-        bool Has(int which) => Archer ? which != 1 : which != 2 || (Timed ? Current.Value(KeyPart.GRIP, Figure.MoveClock(move, Mathf.Min(seconds, Length))) : Current.keys[0][KeyPart.GRIP]) < 0.5f;
+        bool Has(int which) => which > 2 || (Archer ? which != 1 : which != 2 || (Timed ? Current.Value(KeyPart.GRIP, Figure.MoveClock(move, Mathf.Min(seconds, Length))) : Current.keys[0][KeyPart.GRIP]) < 0.5f);
 
         void Drag(Vector2 mouse)
         {
             Vector3 now = view.ViewportToWorldPoint(new Vector3(mouse.x / wide, 1f - mouse.y / 900f, grabDepth)), by = now - grabFrom;
+            if (held > 2) // a foot moves over the ground. The other one stays where it is
+            {
+                if (!OnGround(mouse, grabFrom.y, out Vector3 spot)) { return; } V f = Figure.DragToFeet(Sim.Vec(spot.x - grabFrom.x, 0f, spot.z - grabFrom.z)); float side = held == 3 ? 1f : -1f;
+                float sx = Mathf.Clamp(f.x, -0.8f, 0.8f), sz = Mathf.Clamp(f.z, -0.8f, 0.8f); Set(KeyPart.WIDE, Mathf.Clamp(grabbed[KeyPart.WIDE] + side * sx, -0.6f, 1.2f)); Set(KeyPart.FEETSIDE, Mathf.Clamp(grabbed[KeyPart.FEETSIDE] + sx * 0.5f, -0.6f, 0.6f));
+                Set(KeyPart.LONG, Mathf.Clamp(grabbed[KeyPart.LONG] - side * sz, -1.2f, 1.2f)); Set(KeyPart.FEETAHEAD, Mathf.Clamp(grabbed[KeyPart.FEETAHEAD] + sz * 0.5f, -0.6f, 0.6f)); return;
+            }
             if (held == 1)
             {
                 Vector3 hand = Handle(0), to = Handle(1) + by; grabFrom = now; Vector3 way = (to - hand).normalized;
@@ -140,6 +154,12 @@ namespace SwordAndSpirit.Game
             }
             V d = Figure.DragToPose(Sim.Vec(by.x, by.y, by.z)); int first = held == 0 ? KeyPart.SIDE : KeyPart.LSIDE;
             Set(first, Mathf.Clamp(grabbed[first] + d.x, -0.8f, 0.8f)); Set(first + 1, Mathf.Clamp(grabbed[first + 1] + d.y, 0.3f, 2.1f)); Set(first + 2, Mathf.Clamp(grabbed[first + 2] + d.z, -0.8f, 0.85f));
+        }
+
+        // The spot on a level surface under the mouse
+        bool OnGround(Vector2 mouse, float high, out Vector3 spot)
+        {
+            Vector3 eye = view.transform.position, way = view.ViewportToWorldPoint(new Vector3(mouse.x / wide, 1f - mouse.y / 900f, 1f)) - eye; spot = eye; if (way.y > -0.01f) { return false; } spot = eye + way * ((high - eye.y) / way.y); return (spot - eye).magnitude < 30f;
         }
 
         // ---- The screen ----
@@ -185,10 +205,10 @@ namespace SwordAndSpirit.Game
         void Handles()
         {
             if (Event.current.type != EventType.Repaint) { return; }
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < Grips; i++)
             {
                 if (!Has(i) || !OnScreen(Handle(i), out Vector2 at)) { continue; }
-                Spot(at, held == i ? 30f : 25f, new Color(0.06f, 0.05f, 0.12f, 0.85f)); Spot(at, held == i ? 24f : 18f, i == 0 ? Teal : i == 1 ? Gold : Pink);
+                Spot(at, held == i ? 30f : 25f, new Color(0.06f, 0.05f, 0.12f, 0.85f)); Spot(at, held == i ? 24f : 18f, i == 0 ? Teal : i == 1 ? Gold : i == 2 ? Pink : Green);
             }
         }
 
@@ -211,8 +231,8 @@ namespace SwordAndSpirit.Game
         void Sliders()
         {
             float x = wide - 330f, y = 10f; float[] now = Current.keys[Mathf.Clamp(key, 0, Current.keys.Count - 1)];
-            Fill(x, y, 320f, 640f, Ink); Say(x + 14f, y + 6f, 300f, Timed ? "Key pose " + (key + 1) + " of " + Current.keys.Count : "Pose", strong, Color.white); y += 34f;
-            y = Group("Body", Color.white, Body, now, x, y); y = Group("Sword hand", Teal, Sword, now, x, y); y = Group("Left hand", Pink, Left, now, x, y);
+            Fill(x, y, 320f, 716f, Ink); Say(x + 14f, y + 6f, 300f, Timed ? "Key pose " + (key + 1) + " of " + Current.keys.Count : "Pose", strong, Color.white); y += 34f;
+            y = Group("Body", Color.white, Body, now, x, y); y = Group("Sword hand", Teal, Sword, now, x, y); y = Group("Left hand", Pink, Left, now, x, y); y = Group("Legs", Green, Legs, now, x, y);
             if (Press(x + 14f, y + 6f, 142f, original ? "Showing original" : "Show original", original)) { original = !original; stale = true; }
             if (Press(x + 164f, y + 6f, 142f, "Reset this move", false)) { Move first = Standard.Find(Sim.MoveNames[move]); if (first != null) { Remember(); file.Book.Put(first.Copy()); key = 0; Changed(); Settle(); note = "Back to the original. Undo brings yours back"; } }
             if (Press(x + 14f, y + 38f, 142f, "Undo (Cmd Z)", false)) { Step(undo, redo); } if (Press(x + 164f, y + 38f, 142f, "Redo", false)) { Step(redo, undo); }
@@ -221,7 +241,7 @@ namespace SwordAndSpirit.Game
 
         float Group(string title, Color c, Slider[] sliders, float[] now, float x, float y)
         {
-            Say(x + 14f, y, 200f, title, strong, c); y += 25f;
+            Say(x + 14f, y, 200f, title, strong, c); y += 22f;
             foreach (Slider s in sliders)
             {
                 bool apart = s.part >= KeyPart.LSIDE && s.part <= KeyPart.LAHEAD && now[KeyPart.GRIP] > 0.99f; Color ink = apart ? new Color(1f, 1f, 1f, 0.35f) : new Color(1f, 1f, 1f, 0.92f);
@@ -232,9 +252,9 @@ namespace SwordAndSpirit.Game
                     if (slider != s.part) { slider = s.part; Remember(); playing = false; original = false; seconds = Timed ? Figure.MoveMoment(move, now[KeyPart.AT]) : 0f; } // sliders change the selected key, so show that one
                     Set(s.part, value);
                 }
-                y += 24f;
+                y += 21f;
             }
-            return y + 4f;
+            return y + 3f;
         }
 
         Rect Track => new Rect(210f, 800f, wide - 420f, 26f);
@@ -270,7 +290,7 @@ namespace SwordAndSpirit.Game
 
         void Mouse(Event e)
         {
-            Vector2 m = e.mousePosition; bool panel = m.x < 185f && m.y < 656f || m.x > wide - 332f && m.y < 652f || m.y > 738f && m.x > 188f && m.x < wide - 188f;
+            Vector2 m = e.mousePosition; bool panel = m.x < 185f && m.y < 656f || m.x > wide - 332f && m.y < 728f || m.y > 738f && m.x > 188f && m.x < wide - 188f;
             if (e.rawType == EventType.MouseUp) { held = -1; slider = -1; turning = scrubbing = sliding = false; Settle(); return; }
             if (e.type == EventType.ScrollWheel && !panel) { distance = Mathf.Clamp(distance * (1f + e.delta.y * 0.03f), 1.2f, 9f); e.Use(); return; }
             if (e.type == EventType.MouseDown)
@@ -283,10 +303,11 @@ namespace SwordAndSpirit.Game
                 if (panel) { return; }
                 if (e.button == 0)
                 {
-                    int best = -1; float near = 26f; for (int i = 0; i < 3; i++) { if (Has(i) && OnScreen(Handle(i), out Vector2 at) && (at - m).magnitude < near) { near = (at - m).magnitude; best = i; } }
+                    int best = -1; float near = 26f; for (int i = 0; i < Grips; i++) { if (Has(i) && OnScreen(Handle(i), out Vector2 at) && (at - m).magnitude < near) { near = (at - m).magnitude; best = i; } }
                     if (best >= 0)
                     {
-                        if (seconds > Length) { seconds = Length; } StartEdit(); held = best; grabDepth = view.WorldToViewportPoint(Handle(best)).z; grabFrom = view.ViewportToWorldPoint(new Vector3(m.x / wide, 1f - m.y / 900f, grabDepth)); e.Use(); return;
+                        if (seconds > Length) { seconds = Length; } Vector3 spot = Vector3.zero; if (best > 2 && !OnGround(m, Handle(best).y, out spot)) { note = "Look from a little higher up to move a foot"; e.Use(); return; }
+                        StartEdit(); held = best; grabDepth = view.WorldToViewportPoint(Handle(best)).z; grabFrom = view.ViewportToWorldPoint(new Vector3(m.x / wide, 1f - m.y / 900f, grabDepth)); if (best > 2) { grabFrom = spot; } e.Use(); return;
                     }
                 }
                 turning = true; e.Use(); return;

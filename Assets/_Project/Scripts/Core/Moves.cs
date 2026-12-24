@@ -15,7 +15,11 @@ public static class KeyPart
     public const int LEAN = 7; public const int TWIST = 8; public const int HIPS = 9; public const int DROP = 10; // body. Drop: metres lower than standing tall
     public const int GRIP = 11; public const int LSIDE = 12; public const int LUP = 13; public const int LAHEAD = 14; // left hand. Grip: 1 = on the sword, 0 = free, at the place given
     public const int ELBOWR = 15; public const int ELBOWL = 16;     // swings an elbow out (+) or in (-), degrees
-    public const int COUNT = 17;
+    public const int WIDE = 17; public const int LONG = 18;         // feet: metres further apart, side to side and front to back (left foot ahead), than his own footwork puts them
+    public const int FEETSIDE = 19; public const int FEETAHEAD = 20; // both feet moved under him: + is his right, + is forward
+    public const int TOES = 21; public const int KNEES = 22;        // both turned out (+) or in (-), degrees
+    public const int COUNT = 23; public const int FIRST = 17;       // files from before the legs have 17 numbers on a line; the rest are 0
+    public static bool Degrees(int part) { return (part >= TURN && part <= HIPS) || part == ELBOWR || part == ELBOWL || part == TOES || part == KNEES; }
 }
 
 public class Move
@@ -53,7 +57,7 @@ public class MoveBook
     public List<Move> moves = new List<Move>();
     public Move Find(string name) { foreach (Move m in moves) { if (m.name == name) { return m; } } return null; }
 
-    static readonly string[] Names = { "at", "side", "up", "ahead", "turn", "pitch", "roll", "lean", "twist", "hips", "drop", "grip", "lside", "lup", "lahead", "elbowR", "elbowL" };
+    static readonly string[] Names = { "at", "side", "up", "ahead", "turn", "pitch", "roll", "lean", "twist", "hips", "drop", "grip", "lside", "lup", "lahead", "elbowR", "elbowL", "wide", "long", "fside", "fahead", "toes", "knees" };
 
     // The moves this version of the game came with
     public static MoveBook Standard() { MoveBook b = new MoveBook(); b.Read(StandardMoves.Text); return b; }
@@ -66,7 +70,7 @@ public class MoveBook
         {
             number = number + 1; string line = raw; int note = line.IndexOf('#'); if (note >= 0) { line = line.Substring(0, note); } line = line.Trim(); if (line.Length == 0) { continue; }
             if (line[0] == '[') { int end = line.IndexOf(']'); if (end < 0) { bad = bad + " line " + number; now = null; continue; } now = new Move(); now.name = line.Substring(1, end - 1).Trim(); now.loop = line.IndexOf("loop", end) > 0; found.Add(now); continue; }
-            string[] parts = line.Split(new char[] { ' ', '\t' }, System.StringSplitOptions.RemoveEmptyEntries); float[] key = new float[KeyPart.COUNT]; bool fine = now != null && parts.Length == KeyPart.COUNT;
+            string[] parts = line.Split(new char[] { ' ', '\t' }, System.StringSplitOptions.RemoveEmptyEntries); float[] key = new float[KeyPart.COUNT]; bool fine = now != null && parts.Length >= KeyPart.FIRST && parts.Length <= KeyPart.COUNT;
             for (int i = 0; fine && i < parts.Length; i++) { fine = float.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out key[i]) && !float.IsNaN(key[i]) && !float.IsInfinity(key[i]); }
             if (fine) { now.keys.Add(key); } else { bad = bad + " line " + number; }
         }
@@ -82,7 +86,7 @@ public class MoveBook
         foreach (Move m in moves)
         {
             s.Append("\n[").Append(m.name).Append("]").Append(m.loop ? " loop" : "").Append("\n#"); for (int i = 0; i < Names.Length; i++) { s.Append(Names[i].PadLeft(i == 0 ? 5 : 8)); } s.Append('\n');
-            foreach (float[] k in m.keys) { for (int i = 0; i < KeyPart.COUNT; i++) { bool degrees = i >= KeyPart.TURN && i <= KeyPart.HIPS || i >= KeyPart.ELBOWR; s.Append(k[i].ToString(degrees ? "0.#" : "0.###", CultureInfo.InvariantCulture).PadLeft(i == 0 ? 6 : 8)); } s.Append('\n'); }
+            foreach (float[] k in m.keys) { for (int i = 0; i < KeyPart.COUNT; i++) { bool degrees = KeyPart.Degrees(i); s.Append(k[i].ToString(degrees ? "0.#" : "0.###", CultureInfo.InvariantCulture).PadLeft(i == 0 ? 6 : 8)); } s.Append('\n'); }
         }
         return s.ToString();
     }

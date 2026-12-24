@@ -9,6 +9,7 @@ public struct Pose
     public float lean; public float twist; public float hips; public float drop; // body, degrees and metres
     public float squash;                                                    // 1 = normal height
     public float elbowR; public float elbowL;
+    public float wide; public float split; public float feetSide; public float feetAhead; public float toes; public float knees; // legs, on top of the footwork
 }
 
 // One foot. at = the ball of the foot; down = degrees the toes point down.
@@ -144,12 +145,20 @@ public partial class Sim
             V ankle; V toe; V sole; PlaceFoot(body, i, out ankle, out toe, out sole); V d = Sub(ankle, Add(hip, Mul(side, Side(i) * 0.10f)));
             float room = 0.868f * 0.868f - d.x * d.x - d.z * d.z; float fits = room > 0.01f ? M.Sqrt(room) : 0.1f; sink = M.Max(sink, -d.y - fits);
         }
-        return Clamp(sink, 0.0f, 0.24f);
+        return Clamp(sink, 0.0f, 0.24f + M.Min(0.22f, 0.5f * (M.Abs(pose.wide) + M.Abs(pose.split)))); // a stance widened by hand may take him lower
     }
 
+    V[] nudge = { default, default }; float[] hop = { 0.0f, 0.0f };
     void Gather()
     {
-        body.footR = feet[0].at; body.footL = feet[1].at; body.yawR = feet[0].yaw; body.yawL = feet[1].yaw; body.downR = feet[0].down; body.downL = feet[1].down;
+        // The pose moves each foot from where the footwork has it, in the foot's own directions, so a foot on the ground stays put while he turns.
+        // A foot that has to travel lifts a little on the way instead of sliding.
+        for (int i = 0; i < 2; i++)
+        {
+            V to = Vec(Side(i) * pose.wide * 0.5f + pose.feetSide, 0.0f, -Side(i) * pose.split * 0.5f + pose.feetAhead); float moved = Len(Sub(to, nudge[i])) / TICK; nudge[i] = to;
+            hop[i] = Chase(hop[i], feet[i].planted && moved > 0.4f ? M.Min(0.05f, moved * 0.025f) : 0.0f, 26.0f); V at = Add(feet[i].at, Turn(to, feet[i].yaw)); at.y = at.y + hop[i]; if (i == 0) { body.footR = at; } else { body.footL = at; }
+        }
+        body.yawR = feet[0].yaw + pose.toes; body.yawL = feet[1].yaw - pose.toes; body.downR = feet[0].down; body.downL = feet[1].down;
     }
 
     // Walking and running. A planted foot does not move at all; the other swings to where the body is about to be.
@@ -318,6 +327,7 @@ public partial class Sim
         p.hand = Vec(m.Value(KeyPart.SIDE, at), m.Value(KeyPart.UP, at), m.Value(KeyPart.AHEAD, at)); p.turn = m.Value(KeyPart.TURN, at); p.pitch = m.Value(KeyPart.PITCH, at); p.roll = m.Value(KeyPart.ROLL, at);
         p.left = Vec(m.Value(KeyPart.LSIDE, at), m.Value(KeyPart.LUP, at), m.Value(KeyPart.LAHEAD, at)); p.grip = m.Value(KeyPart.GRIP, at);
         p.lean = m.Value(KeyPart.LEAN, at); p.twist = m.Value(KeyPart.TWIST, at); p.hips = m.Value(KeyPart.HIPS, at); p.drop = m.Value(KeyPart.DROP, at); p.elbowR = m.Value(KeyPart.ELBOWR, at); p.elbowL = m.Value(KeyPart.ELBOWL, at);
+        p.wide = m.Value(KeyPart.WIDE, at); p.split = m.Value(KeyPart.LONG, at); p.feetSide = m.Value(KeyPart.FEETSIDE, at); p.feetAhead = m.Value(KeyPart.FEETAHEAD, at); p.toes = m.Value(KeyPart.TOES, at); p.knees = m.Value(KeyPart.KNEES, at);
         return p;
     }
     Pose Hold(int i, float at) { return At(Named(i), at); }
@@ -327,6 +337,7 @@ public partial class Sim
     {
         Pose p = new Pose(); p.hand = Add(Mul(a.hand, ka), Mul(b.hand, kb)); p.left = Add(Mul(a.left, ka), Mul(b.left, kb)); p.turn = a.turn * ka + b.turn * kb; p.pitch = a.pitch * ka + b.pitch * kb; p.roll = a.roll * ka + b.roll * kb;
         p.grip = a.grip * ka + b.grip * kb; p.lean = a.lean * ka + b.lean * kb; p.twist = a.twist * ka + b.twist * kb; p.hips = a.hips * ka + b.hips * kb; p.drop = a.drop * ka + b.drop * kb; p.squash = a.squash * ka + b.squash * kb;
+        p.wide = a.wide * ka + b.wide * kb; p.split = a.split * ka + b.split * kb; p.feetSide = a.feetSide * ka + b.feetSide * kb; p.feetAhead = a.feetAhead * ka + b.feetAhead * kb; p.toes = a.toes * ka + b.toes * kb; p.knees = a.knees * ka + b.knees * kb;
         p.elbowR = a.elbowR * ka + b.elbowR * kb; p.elbowL = a.elbowL * ka + b.elbowL * kb; return p;
     }
     static Pose Mix(Pose a, Pose b, float k) { return Sum(a, 1.0f - k, b, k); }
@@ -504,7 +515,7 @@ public partial class Sim
 
         for (int i = 0; i < 2; i++)
         {
-            V top = Add(hip, Mul(hipR, Side(i) * 0.10f)); V foot = Within(top, ankle[i], 0.878f); V along = Turn(ahead, Wrap((i == 0 ? b.yawR : b.yawL) - figFace) * 0.5f + Side(i) * 9.0f);
+            V top = Add(hip, Mul(hipR, Side(i) * 0.10f)); V foot = Within(top, ankle[i], 0.878f); V along = Turn(ahead, Wrap((i == 0 ? b.yawR : b.yawL) - figFace) * 0.5f + Side(i) * (9.0f + p.knees));
             V knee = Bend(top, foot, Thigh, Shin, along); int n = B_LEGS + i * 3;
             bones[n] = Piece(top, knee, along, 0.17f); bones[n + 1] = Piece(knee, foot, along, 0.13f);
             V heel = Sub(foot, Add(Mul(toe[i], 0.08f), Mul(sole[i], 0.04f))); bones[n + 2] = Piece(heel, Add(heel, Mul(toe[i], 0.25f)), sole[i], 0.12f);

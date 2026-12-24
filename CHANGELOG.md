@@ -5,6 +5,7 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- Legs in the animation workshop: drag either foot, or set how wide and long the stance is, where the feet sit under him, and how far toes and knees turn out. Older `moves.txt` files still load
 - A bow, on 2. Click for a quick, loose shot, or hold right click to aim and left click to draw. A longer draw hits harder, and letting go the moment it reaches full draw is a perfect shot. All its numbers are in `feel.txt` under Bow
 - Arrows fall a little as they fly, stick in stone and the sandbag, and can hit swordsmen, mages and spirits. A guard stops one, a parry or a perfect shield sends it back
 - The computer guards, dodges or parries arrows it sees in time, and closes in faster on an archer

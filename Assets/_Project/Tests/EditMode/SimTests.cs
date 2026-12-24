@@ -266,6 +266,18 @@ namespace SwordAndSpirit.Tests
         }
 
         [Test]
+        public void TheStanceCanBeWidenedAndOldPoseFilesStillLoad()
+        {
+            float Apart(float wide, float at)
+            {
+                Sim sim = new Sim(); sim.Start(); string line = "0 0.1 1.03 0.42 -8 40 0 4 14 10 0.06 1 -0.3 1 0.2 0 0"; Assert.That(sim.moves.Read("[idle]\n" + line + (wide == 0f ? "" : " " + wide.ToString(System.Globalization.CultureInfo.InvariantCulture) + " 0 0 0 0 0")), Is.EqualTo(""));
+                foreach (float[] key in sim.moves.Find("cut 1").keys) { key[KeyPart.WIDE] = wide; } sim.Preview(at < 0f ? 0 : Sim.CUTS, System.Math.Max(0f, at), Sim.Vec(0f, 0f, 0f), null); return sim.FootAt(0).x - sim.FootAt(1).x;
+            }
+            Assert.That(Apart(0.4f, -1f) - Apart(0f, -1f), Is.EqualTo(0.4f).Within(0.03)); Assert.That(Apart(0.4f, 0.12f) - Apart(0f, 0.12f), Is.EqualTo(0.4f).Within(0.05));
+            MoveBook book = MoveBook.Standard(); string text = book.Write(); Assert.That(new MoveBook().Read(text), Is.EqualTo("")); // what the workshop saves can be read again
+        }
+
+        [Test]
         public void TheSwordCutsDownEnemySpirits()
         {
             Sim sim = Fight(6f); sim.foes[0] = new Foe { on = true, health = sim.foe_health, at = new V { x = 0f, y = 0f, z = -4.6f }, hurt = 9f, rest = 9f };

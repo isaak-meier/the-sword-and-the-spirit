@@ -59,6 +59,10 @@ public partial class Sim
 
     void PreviewTick() { prevX = x; prevY = y; prevZ = z; prevYaw = yaw; prevPose = pose; t = t + TICK; x = x + vx * TICK; z = z + vz * TICK; StepPose(TICK); StepMotion(TICK); }
 
+    // The same for a foot, which stays on the ground
+    public V DragToFeet(V d) { V o = Turn(d, -figFace); o.y = 0.0f; return o; }
+    public V FootAt(int side) { Bone b = bones[B_LEGS + side * 3 + 2]; return Mid(b.a, b.b, 0.45f); }
+
     // Turns a drag in the world into a change of a hand's place in the current pose
     public V DragToPose(V d) { return Tip(Turn(d, -figFace), -(pose.lean + figLean)); }
 }
