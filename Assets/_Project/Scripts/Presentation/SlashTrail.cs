@@ -35,7 +35,8 @@ namespace SwordAndSpirit.Presentation
         public void Draw(Sim sim, Vector3 eye, float dt)
         {
             float progress = sim.state == Sim.CUT ? sim.CutProgress() : -1f;
-            if (progress > 0f && progress < 1.05f) { age = 0f; Trace(sim, Mathf.Min(progress, 1f), eye); }
+            float path = progress > 0f ? sim.BladePath(progress * sim.Active(sim.cut)) : 0f;
+            if (progress > 0f && progress < 1.25f) { age = 0f; Trace(sim, path, eye); }
             else if (sim.freeze <= 0f) { age += dt; }
 
             view.enabled = age < FadeTime;
@@ -59,7 +60,7 @@ namespace SwordAndSpirit.Presentation
                     continue;
                 }
                 float at = now * (1f - k);
-                vertices[i * 2] = sim.CutPoint(at, Mathf.Lerp(0.42f, Tip - 0.03f, Mathf.Pow(k, 0.62f))).ToUnity();
+                vertices[i * 2] = sim.CutPoint(at, Mathf.Lerp(sim.cut == Sim.STRIKE3 ? 0.28f : 0.45f, Tip - 0.03f, Mathf.Pow(k, sim.cut == Sim.STRIKE3 ? 0.9f : 0.62f))).ToUnity();
                 vertices[i * 2 + 1] = sim.CutPoint(at, Tip).ToUnity();
             }
             mesh.vertices = vertices; mesh.RecalculateBounds();

@@ -21,7 +21,7 @@ controls  ->  Core.Sim  ->  Presentation
 
 ## The figure
 
-`Sim.BuildFigure` works out bones from timing, not from recorded animation. Changing a cut's speed never needs new art. `FighterView` puts models on those bones. When hand-made animation arrives, it replaces `BuildFigure` and `FighterView`; the rules stay as they are.
+`SimMotion.cs` works out the body from the fight's timing, not from recorded animation: where each foot plants, how weight shifts, and the path of every cut. Changing a cut's speed never needs new art. `FighterView` puts models on those bones. When hand-made animation arrives, it replaces `SimMotion` and `FighterView`; the rules stay as they are.
 
 ## Scenes and settings
 

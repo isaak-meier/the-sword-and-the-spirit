@@ -3,22 +3,25 @@ using UnityEngine;
 
 namespace SwordAndSpirit.Presentation
 {
-    /// <summary>A strip of cloth that drags behind its anchor: scarf tails and sash ends.</summary>
+    /// <summary>
+    /// A strip of cloth that trails from the body: scarf tails and sash ends.
+    /// Each segment turns toward where the air pushes it, later the further it is from the anchor. Nothing can build up speed, so it cannot go wild.
+    /// </summary>
     public class ClothRibbon
     {
-        const int Smooth = 4; // drawn steps between two simulated points
+        const int Smooth = 4;            // drawn steps between two points
+        const float Tick = 1f / 120f;    // cloth moves in fixed steps, so it looks the same at any frame rate
 
-        readonly Vector3[] points, before;
+        readonly Vector3[] points, before, along, spin, across;
         readonly float spacing, startWidth, endWidth, phase;
         readonly Mesh mesh;
         readonly Vector3[] vertices, normals;
-        Vector3 lastAnchor;
-        bool ready;
+        Vector3 lastAnchor, drift; float bank, clock; bool ready;
 
         public ClothRibbon(string name, ArtSet art, Transform parent, int count, float spacing, float startWidth, float endWidth, bool stripes, float phase)
         {
             this.spacing = spacing; this.startWidth = startWidth; this.endWidth = endWidth; this.phase = phase;
-            points = new Vector3[count]; before = new Vector3[count];
+            points = new Vector3[count]; before = new Vector3[count]; along = new Vector3[count]; spin = new Vector3[count]; across = new Vector3[count];
             int rows = (count - 1) * Smooth + 1;
             vertices = new Vector3[rows * 4]; normals = new Vector3[rows * 4];
             var lit = new Color[rows * 4]; var shadeRG = new Vector2[rows * 4]; var shadeB = new Vector2[rows * 4];
@@ -40,51 +43,80 @@ namespace SwordAndSpirit.Presentation
             Convert.Piece(name, mesh, art.prop, parent);
         }
 
-        public void Update(Vector3 anchor, Vector3 side, Vector3 front, float dt)
+        /// <param name="side">which way the cloth's width runs where it is attached</param>
+        /// <param name="outward">away from the body at the anchor; the cloth never crosses back through it</param>
+        public void Update(Vector3 anchor, Vector3 side, Vector3 outward, float dt)
         {
-            if (!ready || (anchor - lastAnchor).sqrMagnitude > 4f)
+            if (!ready || (anchor - lastAnchor).sqrMagnitude > 9f)
             {
-                for (int i = 0; i < points.Length; i++) { points[i] = before[i] = anchor - (front * 0.6f + Vector3.up * 0.8f).normalized * (spacing * i); }
+                Vector3 hang = (outward * 0.5f + Vector3.down).normalized; drift = Vector3.zero; lastAnchor = anchor;
+                for (int i = 0; i < points.Length; i++) { along[i] = hang; spin[i] = Vector3.zero; across[i] = side; points[i] = before[i] = anchor + hang * (spacing * i); }
                 ready = true;
             }
-            lastAnchor = anchor;
             if (dt > 0f)
             {
-                float step = Mathf.Min(dt, 1f / 30f), keep = Mathf.Exp(-3.2f * step), time = Time.time;
-                for (int i = 1; i < points.Length; i++)
-                {
-                    Vector3 velocity = (points[i] - before[i]) * keep;
-                    before[i] = points[i];
-                    float gust = 0.5f + 0.5f * Mathf.Sin(time * 1.3f + phase);
-                    Vector3 wind = new Vector3(2.6f + 1.8f * gust, 0.6f * Mathf.Sin(time * 5.1f + phase + i * 0.9f), 0.9f * Mathf.Sin(time * 3.7f + phase + i * 0.7f));
-                    points[i] += velocity + (Vector3.down * 5.5f + wind - front * 1.2f) * (step * step);
-                }
+                drift = Vector3.Lerp(drift, Vector3.ClampMagnitude((anchor - lastAnchor) / dt, 22f), 1f - Mathf.Exp(-14f * dt));
+                bank = Mathf.Min(bank + dt, 0.1f);
+                while (bank >= Tick) { Step(outward); bank -= Tick; }
             }
-            points[0] = anchor;
-            for (int pass = 0; pass < 3; pass++)
+            lastAnchor = anchor;
+            // The anchor moves every frame; the shape is blended between fixed steps and hung from it.
+            float blend = bank / Tick; Vector3 at = anchor;
+            for (int i = 0; i < points.Length; i++)
             {
-                for (int i = 1; i < points.Length; i++)
-                {
-                    points[i] = points[i - 1] + (points[i] - points[i - 1]).normalized * spacing;
-                    if (points[i].y < 0.04f) { points[i].y = 0.04f; }
-                }
+                if (i > 0) { at += Vector3.Slerp(before[i], along[i], blend) * spacing; at.y = Mathf.Max(at.y, 0.03f); }
+                points[i] = at;
             }
             Rebuild(side);
         }
 
+        void Step(Vector3 outward)
+        {
+            clock += Tick;
+            float speed = drift.magnitude, flutter = Mathf.Clamp01(speed / 9f), gust = 0.5f + 0.5f * Mathf.Sin(clock * 0.9f + phase);
+            Vector3 air = new Vector3(1.3f + 0.9f * gust, 0f, 0.35f) - drift; // a light breeze, plus the wind of his own movement
+            for (int i = 1; i < along.Length; i++)
+            {
+                float down = (float)i / along.Length; before[i] = along[i];
+                Vector3 want = Vector3.down * 4.6f + air + outward * (2.2f * (1f - down));
+                // Ripples run from the anchor to the tip, faster and wider in more wind
+                Vector3 flat = Vector3.Cross(want, Vector3.up); flat = flat.sqrMagnitude > 0.01f ? flat.normalized : Vector3.right;
+                Vector3 lift = Vector3.Cross(flat, want).normalized;
+                float wave = clock * (3.2f + 9f * flutter) - i * 0.95f + phase, size = want.magnitude * (0.10f + 0.12f * flutter) * (0.35f + down);
+                want += lift * (Mathf.Sin(wave) * size) + flat * (Mathf.Sin(wave * 0.73f + 1.7f) * size * 0.7f);
+                float inward = Vector3.Dot(want, outward); if (inward < 0f) { want -= outward * (inward * (1f - 0.5f * down)); }
+                want.Normalize();
+                Vector3 goal = Vector3.Slerp(want, along[i - 1], i == 1 ? 0f : 0.35f); // stiffness: follow the segment above
+                // A damped spring that settles without bouncing. Further down the strip it is softer, so the tip arrives last.
+                float pull = Mathf.Lerp(17f, 8.5f, down);
+                spin[i] += ((goal - along[i]) * (pull * pull) - spin[i] * (2f * pull)) * Tick;
+                along[i] = (along[i] + spin[i] * Tick).normalized;
+                spin[i] -= along[i] * Vector3.Dot(spin[i], along[i]);
+            }
+        }
+
         void Rebuild(Vector3 side)
         {
+            // Carry the width direction down the strip from the anchor, so it bends but never flips over.
+            Vector3 wide = side;
+            for (int i = 0; i < points.Length; i++)
+            {
+                Vector3 line = points[Mathf.Min(i + 1, points.Length - 1)] - points[Mathf.Max(i - 1, 0)];
+                Vector3 flat = Vector3.ProjectOnPlane(wide, line);
+                if (flat.sqrMagnitude < 0.02f) { flat = Vector3.ProjectOnPlane(across[i], line); }
+                wide = flat.normalized;
+                across[i] = wide;
+            }
             int rows = vertices.Length / 4;
             for (int r = 0; r < rows; r++)
             {
                 float at = r / (float)Smooth; int i = Mathf.Min((int)at, points.Length - 2); float f = at - i;
                 Vector3 p0 = points[Mathf.Max(i - 1, 0)], p1 = points[i], p2 = points[i + 1], p3 = points[Mathf.Min(i + 2, points.Length - 1)];
                 Vector3 centre = 0.5f * (2f * p1 + (p2 - p0) * f + (2f * p0 - 5f * p1 + 4f * p2 - p3) * (f * f) + (3f * p1 - p0 - 3f * p2 + p3) * (f * f * f));
-                Vector3 along = 0.5f * ((p2 - p0) + (2f * p0 - 5f * p1 + 4f * p2 - p3) * (2f * f) + (3f * p1 - p0 - 3f * p2 + p3) * (3f * f * f));
-                float twist = 22f * Mathf.Sin(at * 1.4f + phase + Time.time * 1.6f);
-                Vector3 across = Quaternion.AngleAxis(twist, along) * Vector3.ProjectOnPlane(side, along).normalized;
-                Vector3 face = Vector3.Cross(along, across).normalized;
-                Vector3 half = across * Mathf.Lerp(startWidth, endWidth, r / (rows - 1f));
+                Vector3 line = 0.5f * ((p2 - p0) + (2f * p0 - 5f * p1 + 4f * p2 - p3) * (2f * f) + (3f * p1 - p0 - 3f * p2 + p3) * (3f * f * f));
+                Vector3 half = Vector3.ProjectOnPlane(Vector3.Lerp(across[i], across[i + 1], f), line).normalized;
+                Vector3 face = Vector3.Cross(line, half).normalized;
+                half *= Mathf.Lerp(startWidth, endWidth, r / (rows - 1f));
                 vertices[r * 4] = vertices[r * 4 + 2] = centre - half; vertices[r * 4 + 1] = vertices[r * 4 + 3] = centre + half;
                 normals[r * 4] = normals[r * 4 + 1] = face; normals[r * 4 + 2] = normals[r * 4 + 3] = -face;
             }

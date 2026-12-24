@@ -43,6 +43,7 @@ namespace SwordAndSpirit.Presentation
             if ((events & Sim.EV_BIGHIT) != 0) { Burst(contact, push + Vector3.up * 0.3f, 26, 9f, art.spark, 1.25f); Puff(contact, push * 2f, 9, 0.42f); Puff(new Vector3(bag.x, 0.1f, bag.z), Vector3.zero, 10, 0.5f); }
             if ((events & Sim.EV_PARRY) != 0) { Burst(contact + toFighter * 0.35f, toFighter + Vector3.up * 0.4f, 30, 10f, art.parry, 1.5f); }
             if ((events & Sim.EV_BLOCK) != 0) { Burst(contact + toFighter * 0.35f, toFighter, 10, 5f, art.spark, 0.6f); }
+            if ((events & Sim.EV_STEP) != 0) { Puff(feet, new Vector3(-sim.vx, 0f, -sim.vz) * 0.08f, 2, 0.13f); }
             if ((events & Sim.EV_DASH) != 0) { Puff(feet, new Vector3(-sim.dashX, 0.15f, -sim.dashZ) * 2.4f, 9, 0.36f); }
             if ((events & Sim.EV_JUMP) != 0) { Puff(feet, Vector3.zero, 6, 0.28f); }
             if ((events & Sim.EV_LAND) != 0) { Puff(feet, Vector3.zero, 10, 0.34f); }

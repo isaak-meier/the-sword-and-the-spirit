@@ -8,9 +8,6 @@ namespace SwordAndSpirit.Presentation
     {
         const float TorsoLength = 0.5f; // metres the torso model was built at
 
-        // Positions in Sim.bones, in the order Sim.BuildFigure draws them.
-        const int Torso = 0, Head = 2, Blade = 11, RightUpperArm = 12, LeftUpperArm = 14, RightThigh = 16, LeftThigh = 19;
-
         Transform torso, head, sword;
         readonly Transform[] arms = new Transform[4], legs = new Transform[6];
         ClothRibbon scarfLong, scarfShort, sashLong, sashShort;
@@ -37,27 +34,25 @@ namespace SwordAndSpirit.Presentation
 
         public void Draw(Sim sim, float dt)
         {
-            Bone spine = sim.bones[Torso];
+            Bone spine = sim.bones[Sim.B_TORSO];
             Place(torso, spine);
             float length = (spine.b.ToUnity() - spine.a.ToUnity()).magnitude;
             torso.localScale = new Vector3(1f, 1f, length / TorsoLength);
-            Place(head, sim.bones[Head]);
+            Place(head, sim.bones[Sim.B_HEAD]);
             for (int side = 0; side < 2; side++)
             {
-                int arm = side == 0 ? RightUpperArm : LeftUpperArm, leg = side == 0 ? RightThigh : LeftThigh;
+                int arm = Sim.B_ARMS + side * 2, leg = Sim.B_LEGS + side * 3;
                 Place(arms[side * 2], sim.bones[arm]);
                 Place(arms[side * 2 + 1], sim.bones[arm + 1]);
                 for (int i = 0; i < 3; i++) { Place(legs[side * 3 + i], sim.bones[leg + i]); }
             }
 
-            Bone blade = sim.bones[Blade];
-            if (sim.state == Sim.CUT && sim.cut == Sim.TO_LEFT) { blade.up = Sim.Mul(blade.up, -1f); } // lead with the cutting edge
-            Place(sword, blade);
+            Place(sword, sim.bones[Sim.B_BLADE]);
 
             // Cloth hangs from the torso: x = his left, y = forward, z = up
             Vector3 left = torso.right, front = torso.up;
-            scarfLong.Update(torso.TransformPoint(0.03f, -0.115f, 0.545f), left, front, dt);
-            scarfShort.Update(torso.TransformPoint(-0.02f, -0.115f, 0.525f), left, front, dt);
+            scarfLong.Update(torso.TransformPoint(0.03f, -0.115f, 0.545f), left, -front, dt);
+            scarfShort.Update(torso.TransformPoint(-0.02f, -0.115f, 0.525f), left, -front, dt);
             sashLong.Update(torso.TransformPoint(0.12f, 0.055f, 0.045f), front, left, dt);
             sashShort.Update(torso.TransformPoint(0.135f, 0.02f, 0.045f), front, left, dt);
         }

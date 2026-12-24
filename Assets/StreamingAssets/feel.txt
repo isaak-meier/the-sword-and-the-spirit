@@ -14,6 +14,7 @@ swing_look = 0.4            # only when cut_angle is 1: how much the mouse turns
 
 # ---- Movement ----
 run_speed = 7.5             # top running speed, metres per second
+step_length = 1             # 1 = natural. Higher = longer, slower strides
 accel = 80                  # how hard you push off. Higher = snappier starts
 decel = 65                  # how hard you stop. Lower = icier
 air_accel = 28              # steering while airborne
@@ -29,11 +30,16 @@ dash_cooldown = 0.22        # seconds before the next dash
 dash_exit_speed = 9         # speed you come out with if you hold a direction
 input_buffer = 0.15         # seconds an early press is remembered
 
-# ---- Side cut ----
-side_windup = 0.13          # seconds before the blade moves
-side_active = 0.09          # seconds the blade is dangerous
-side_recovery = 0.24        # seconds to return to neutral
-side_cancel = 0.3           # share of recovery before the next cut can start
+# ---- Left-click combo ----
+strikes = 3                 # strikes in the combo, 1 to 3. 0 = plain left and right cuts
+strike_window = 0.35        # seconds after a strike in which the next click continues the combo
+strike_buffer = 0.4         # seconds an early click is remembered during a strike
+
+# ---- Strikes one and two ----
+side_windup = 0.10          # seconds before the blade moves
+side_active = 0.12          # seconds the blade is dangerous
+side_recovery = 0.30        # seconds to return to neutral
+side_cancel = 0.32          # share of recovery before the next cut can start
 side_lunge = 3.5            # forward speed during the cut
 side_reach = 2.1            # metres
 side_arc = 130              # dot only: degrees covered, centred on the dot
@@ -41,9 +47,21 @@ side_damage = 10            # also drives camera shake
 side_knock = 5              # how hard the bag flies
 side_freeze = 0.05          # seconds everything stops on hit
 
+# ---- Strike three ----
+third_windup = 0.21         # seconds before the blade moves
+third_active = 0.13         # seconds the blade is dangerous
+third_recovery = 0.46       # seconds to return to neutral
+third_cancel = 0.55         # share of recovery before the next cut can start
+third_lunge = 5.5           # forward speed during the cut
+third_reach = 2.3           # metres
+third_arc = 90              # dot only: degrees covered, centred on the dot
+third_damage = 22           # also drives camera shake
+third_knock = 9             # how hard the bag flies
+third_freeze = 0.09         # seconds everything stops on hit
+
 # ---- Overhead ----
 over_windup = 0.30          # seconds before the blade moves
-over_active = 0.08          # seconds the blade is dangerous
+over_active = 0.11          # seconds the blade is dangerous
 over_recovery = 0.36        # seconds to return to neutral
 over_cancel = 0.5           # share of recovery before the next cut can start
 over_lunge = 2.5            # forward speed during the cut
@@ -55,7 +73,7 @@ over_freeze = 0.10          # seconds everything stops on hit
 
 # ---- Thrust ----
 thrust_windup = 0.17        # seconds before the blade moves
-thrust_active = 0.08        # seconds the blade is dangerous
+thrust_active = 0.09        # seconds the blade is dangerous
 thrust_recovery = 0.28      # seconds to return to neutral
 thrust_cancel = 0.45        # share of recovery before the next cut can start
 thrust_lunge = 12           # forward speed during the cut
@@ -85,6 +103,7 @@ bag_warn = 0.5              # seconds of warning before it swings at you
 bag_every = 1.6             # seconds between its swings
 
 # ---- Sound ----
+step_volume = 0.35          # loudness of footsteps. 0 = off
 swing_volume = 0.8          # loudness of the sword swing. 0 = off
 swing_lead = 0.10           # seconds the swing sound starts before the blade moves. Raise it if the sound feels late
 

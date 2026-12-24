@@ -18,16 +18,6 @@ public static class M
     public static float Max(float a, float b) { return MathF.Max(a, b); }
     public static int Low(int a, int b) { return a < b ? a : b; }
 }
-public struct Pose
-{
-    public float hx; public float hy; public float hz;   // hand, relative to the body
-    public float yaw; public float pitch;                // blade direction, degrees
-    public float lean; public float twist;               // body, degrees
-    public float squash;                                 // 1 = normal height
-    public float roll;                                   // tilt of the whole swing, degrees. 0 = level
-    public float lift;                                   // aims the tilted swing up or down, degrees
-}
-
 public struct Controls
 {
     public float moveX; public float moveY;      // camera-relative stick, -1..1
@@ -42,14 +32,14 @@ public struct V
     public float x; public float y; public float z;
 }
 
-// One drawn piece: a box (0), cylinder (1) or ball (2) stretched from a to b.
+// One piece of the figure, stretched from a to b
 public struct Bone
 {
-    public V a; public V b; public V up;   // up = which way the "h" side faces
-    public float w; public float h; public int shape; public int colour;
+    public V a; public V b; public V up;   // up = which way its top side faces
+    public float w;                        // width
 }
 
-public class Sim
+public partial class Sim
 {
     // Defaults. feel.txt overrides these while the game runs.
     public float aim_dot = 2.0f; // 2 = the dot shows only while you hold guard, and cuts from guard go to it. 1 = always. 0 = never
@@ -73,18 +63,32 @@ public class Sim
     public float dash_cooldown = 0.22f; // seconds before the next dash
     public float dash_exit_speed = 9.0f; // speed you come out with if you hold a direction
     public float input_buffer = 0.15f; // seconds an early press is remembered
-    public float side_windup = 0.13f; // seconds before the blade moves
-    public float side_active = 0.09f; // seconds the blade is dangerous
-    public float side_recovery = 0.24f; // seconds to return to neutral
-    public float side_cancel = 0.3f; // share of recovery before the next cut can start
+    public float step_length = 1.0f; // 1 = natural. Higher = longer, slower strides
+    public float strikes = 3.0f; // strikes in the left-click combo, 1 to 3. 0 = plain left and right cuts
+    public float strike_window = 0.35f; // seconds after a strike in which the next click continues the combo
+    public float strike_buffer = 0.4f; // seconds an early click is remembered during a strike
+    public float side_windup = 0.10f; // seconds before the blade moves
+    public float side_active = 0.12f; // seconds the blade is dangerous
+    public float side_recovery = 0.30f; // seconds to return to neutral
+    public float side_cancel = 0.32f; // share of recovery before the next cut can start
     public float side_lunge = 3.5f; // forward speed during the cut
     public float side_reach = 2.1f; // metres
     public float side_arc = 130.0f; // dot only: degrees covered, centred on the dot
     public float side_damage = 10.0f; // also drives camera shake
     public float side_knock = 5.0f; // how hard the bag flies
     public float side_freeze = 0.05f; // seconds everything stops on hit
+    public float third_windup = 0.21f; // seconds before the blade moves
+    public float third_active = 0.13f; // seconds the blade is dangerous
+    public float third_recovery = 0.46f; // seconds to return to neutral
+    public float third_cancel = 0.55f; // share of recovery before the next cut can start
+    public float third_lunge = 5.5f; // forward speed during the cut
+    public float third_reach = 2.3f; // metres
+    public float third_arc = 90.0f; // dot only: degrees covered, centred on the dot
+    public float third_damage = 22.0f; // also drives camera shake
+    public float third_knock = 9.0f; // how hard the bag flies
+    public float third_freeze = 0.09f; // seconds everything stops on hit
     public float over_windup = 0.30f; // seconds before the blade moves
-    public float over_active = 0.08f; // seconds the blade is dangerous
+    public float over_active = 0.11f; // seconds the blade is dangerous
     public float over_recovery = 0.36f; // seconds to return to neutral
     public float over_cancel = 0.5f; // share of recovery before the next cut can start
     public float over_lunge = 2.5f; // forward speed during the cut
@@ -94,7 +98,7 @@ public class Sim
     public float over_knock = 3.5f; // how hard the bag flies
     public float over_freeze = 0.10f; // seconds everything stops on hit
     public float thrust_windup = 0.17f; // seconds before the blade moves
-    public float thrust_active = 0.08f; // seconds the blade is dangerous
+    public float thrust_active = 0.09f; // seconds the blade is dangerous
     public float thrust_recovery = 0.28f; // seconds to return to neutral
     public float thrust_cancel = 0.45f; // share of recovery before the next cut can start
     public float thrust_lunge = 12.0f; // forward speed during the cut
@@ -116,6 +120,7 @@ public class Sim
     public float bag_damp = 1.7f; // how fast it settles
     public float bag_warn = 0.5f; // seconds of warning before it swings at you
     public float bag_every = 1.6f; // seconds between its swings
+    public float step_volume = 0.35f; // loudness of footsteps. 0 = off
     public float swing_volume = 0.8f; // loudness of the sword swing. 0 = off
     public float swing_lead = 0.10f; // seconds the swing sound starts before the blade moves. Raise it if the sound feels late
     public float cam_distance = 4.0f; // metres behind you
@@ -152,6 +157,21 @@ public class Sim
         if (name == "dash_cooldown") { dash_cooldown = value; return true; }
         if (name == "dash_exit_speed") { dash_exit_speed = value; return true; }
         if (name == "input_buffer") { input_buffer = value; return true; }
+        if (name == "step_length") { step_length = value; return true; }
+        if (name == "strikes") { strikes = value; return true; }
+        if (name == "strike_window") { strike_window = value; return true; }
+        if (name == "strike_buffer") { strike_buffer = value; return true; }
+        if (name == "third_windup") { third_windup = value; return true; }
+        if (name == "third_active") { third_active = value; return true; }
+        if (name == "third_recovery") { third_recovery = value; return true; }
+        if (name == "third_cancel") { third_cancel = value; return true; }
+        if (name == "third_lunge") { third_lunge = value; return true; }
+        if (name == "third_reach") { third_reach = value; return true; }
+        if (name == "third_arc") { third_arc = value; return true; }
+        if (name == "third_damage") { third_damage = value; return true; }
+        if (name == "third_knock") { third_knock = value; return true; }
+        if (name == "third_freeze") { third_freeze = value; return true; }
+        if (name == "step_volume") { step_volume = value; return true; }
         if (name == "side_windup") { side_windup = value; return true; }
         if (name == "side_active") { side_active = value; return true; }
         if (name == "side_recovery") { side_recovery = value; return true; }
@@ -212,9 +232,10 @@ public class Sim
 
     public const int MOVE = 0; public const int CUT = 1; public const int DASH = 2; public const int STUN = 3;
     public const int TO_RIGHT = 1; public const int TO_LEFT = 2; public const int OVERHEAD = 3; public const int THRUST = 4;
+    public const int STRIKE1 = 5; public const int STRIKE2 = 6; public const int STRIKE3 = 7; // the left-click combo
     public const int EV_SWING = 1; public const int EV_HEAVY = 2; public const int EV_HIT = 4; public const int EV_BIGHIT = 8;
     public const int EV_PARRY = 16; public const int EV_BLOCK = 32; public const int EV_DASH = 64; public const int EV_JUMP = 128;
-    public const int EV_LAND = 256; public const int EV_HURT = 512; public const int EV_BREAK = 1024;
+    public const int EV_LAND = 256; public const int EV_HURT = 512; public const int EV_BREAK = 1024; public const int EV_STEP = 2048;
     public const float TICK = 1.0f / 120.0f;
     public const float BODY_R = 0.4f; public const float BAG_R = 0.38f; public const float ARENA_R = 15.0f;
     public const int PILLARS = 8; public const float PILLAR_R = 0.7f; public const float PILLAR_RING = 11.0f;
@@ -276,7 +297,7 @@ public class Sim
 
     public void Start()
     {
-        pose = IdlePose(); prevPose = pose; poseFrom = pose; guard = guard_max; fov = cam_fov; Camera(0.0f); Aim(); BuildArena(); BuildFigure(0.0f);
+        guard = guard_max; fov = cam_fov; StartMotion(); Camera(0.0f); Aim(); BuildFigure(0.0f);
     }
 
     // Call once per drawn frame. Runs the rules in fixed steps, whatever the frame rate.
@@ -338,7 +359,7 @@ public class Sim
 
         // Presses are remembered briefly, even while everything is frozen on a hit.
         if (c.light || c.heavy || c.thrust) { bufDot = dotLive; }
-        if (c.light) { bufCut = input_buffer; bufCutKind = PickSide(c); pressAge = 0.0f; bufFlick = 0.0f; ReadAngle(); }
+        if (c.light) { bufCut = input_buffer; if (InStrike()) { bufCut = M.Max(input_buffer, strike_buffer); } bufCutKind = PickSide(c); pressAge = 0.0f; bufFlick = 0.0f; ReadAngle(); }
         if (c.heavy) { bufCut = input_buffer; bufCutKind = OVERHEAD; }
         if (c.thrust) { bufCut = input_buffer; bufCutKind = THRUST; }
         // A swipe that starts just after the click still counts
@@ -367,6 +388,7 @@ public class Sim
         // How far past the earliest moment for the next cut this step landed. A queued cut starts with that time already on its clock.
         float over = 0.0f;
         if (state == CUT && drawn && Recovered()) { over = t - Windup(cut) - Active(cut) - Recovery(cut) * CancelAt(cut); if (over > dt) { over = 0.0f; } } landT = landT + dt;
+        if (InStrike()) { strikeAge = 0.0f; } else { strikeAge = strikeAge + dt; } if (state == STUN || state == DASH) { strike = 0; }
         comboT = comboT + dt; if (comboT > 1.4f) { combo = 0; }
         bool ground = y <= 0.0f && vy <= 0.0f;
         if (ground) { airT = 0.0f; airDash = false; jumping = false; } else { airT = airT + dt; }
@@ -472,20 +494,21 @@ public class Sim
         }
         StepBag(dt);
         StepPose(dt);
-        stride = stride + M.Sqrt(vx * vx + vz * vz) * dt * 2.3f;
+        StepHands();
+        StepMotion(dt);
     }
 
     // ---- Cuts ----
-    public float Windup(int k) { if (k == OVERHEAD) { return over_windup; } if (k == THRUST) { return thrust_windup; } return side_windup; }
-    public float Active(int k) { if (k == OVERHEAD) { return over_active; } if (k == THRUST) { return thrust_active; } return side_active; }
-    public float Recovery(int k) { if (k == OVERHEAD) { return over_recovery; } if (k == THRUST) { return thrust_recovery; } return side_recovery; }
-    public float CancelAt(int k) { if (k == OVERHEAD) { return over_cancel; } if (k == THRUST) { return thrust_cancel; } return side_cancel; }
-    public float Lunge(int k) { if (k == OVERHEAD) { return over_lunge; } if (k == THRUST) { return thrust_lunge; } return side_lunge; }
-    public float Reach(int k) { if (k == OVERHEAD) { return over_reach; } if (k == THRUST) { return thrust_reach; } return side_reach; }
-    public float Arc(int k) { if (k == OVERHEAD) { return over_arc; } if (k == THRUST) { return thrust_arc; } return side_arc; }
-    public float Damage(int k) { if (k == OVERHEAD) { return over_damage; } if (k == THRUST) { return thrust_damage; } return side_damage; }
-    public float Knock(int k) { if (k == OVERHEAD) { return over_knock; } if (k == THRUST) { return thrust_knock; } return side_knock; }
-    public float Freeze(int k) { if (k == OVERHEAD) { return over_freeze; } if (k == THRUST) { return thrust_freeze; } return side_freeze; }
+    public float Windup(int k) { if (k == STRIKE3) { return third_windup; } if (k == OVERHEAD) { return over_windup; } if (k == THRUST) { return thrust_windup; } return side_windup; }
+    public float Active(int k) { if (k == STRIKE3) { return third_active; } if (k == OVERHEAD) { return over_active; } if (k == THRUST) { return thrust_active; } return side_active; }
+    public float Recovery(int k) { if (k == STRIKE3) { return third_recovery; } if (k == OVERHEAD) { return over_recovery; } if (k == THRUST) { return thrust_recovery; } return side_recovery; }
+    public float CancelAt(int k) { if (k == STRIKE3) { return third_cancel; } if (k == OVERHEAD) { return over_cancel; } if (k == THRUST) { return thrust_cancel; } return side_cancel; }
+    public float Lunge(int k) { if (k == STRIKE3) { return third_lunge; } if (k == OVERHEAD) { return over_lunge; } if (k == THRUST) { return thrust_lunge; } return side_lunge; }
+    public float Reach(int k) { if (k == STRIKE3) { return third_reach; } if (k == OVERHEAD) { return over_reach; } if (k == THRUST) { return thrust_reach; } return side_reach; }
+    public float Arc(int k) { if (k == STRIKE3) { return third_arc; } if (k == OVERHEAD) { return over_arc; } if (k == THRUST) { return thrust_arc; } return side_arc; }
+    public float Damage(int k) { if (k == STRIKE3) { return third_damage; } if (k == OVERHEAD) { return over_damage; } if (k == THRUST) { return thrust_damage; } return side_damage; }
+    public float Knock(int k) { if (k == STRIKE3) { return third_knock; } if (k == OVERHEAD) { return over_knock; } if (k == THRUST) { return thrust_knock; } return side_knock; }
+    public float Freeze(int k) { if (k == STRIKE3) { return third_freeze; } if (k == OVERHEAD) { return over_freeze; } if (k == THRUST) { return thrust_freeze; } return side_freeze; }
 
     public bool Recovered() { return t >= Windup(cut) + Active(cut) + Recovery(cut) * CancelAt(cut); }
 
@@ -512,8 +535,19 @@ public class Sim
         cutRoll = angle; if (cut == TO_LEFT) { cutRoll = Wrap(angle - 180.0f); }
     }
 
+    // The left-click combo: three strikes, each starting where the last one ended
+    public int strike = 0; public float strikeAge = 9.0f;
+    public bool Combo() { return strikes > 0.5f && cut_angle < 0.5f; }
+    public bool InStrike() { return state == CUT && cut >= STRIKE1; }
+    public int NextStrike()
+    {
+        if (strikeAge > strike_window || (float)strike >= strikes || strike >= 3) { strike = 0; }
+        strike = strike + 1; return STRIKE1 + strike - 1;
+    }
+
     public int PickSide(Controls c)
     {
+        if (Combo()) { return 0; }
         if (bufDot && cut_angle > 0.5f)
         {
             if (flickX * flickX + flickY * flickY > 6.25f) { return SideOf(Deg(M.Atan2(flickY, flickX))); }
@@ -541,6 +575,8 @@ public class Sim
 
     public void StartCut(int kind, float wx, float wz, float mag)
     {
+        if (kind == 0 && Combo()) { kind = NextStrike(); } else { strike = 0; }
+        stepFoot = kind == STRIKE2 ? 1 : 0;
         if (kind == 0) { kind = TO_LEFT; if (lastSide == TO_LEFT) { kind = TO_RIGHT; } }
         if (kind == TO_LEFT || kind == TO_RIGHT) { lastSide = kind; }
         cut = kind; cutHit = false;
@@ -554,10 +590,10 @@ public class Sim
     // The swing sound swells before its loudest moment, so it starts early and peaks as the blade moves.
     public void SwingSound()
     {
-        float lead = swing_lead; if (cut == OVERHEAD) { lead = lead * 1.2f; } // the overhead plays deeper, so it swells slower
+        float lead = swing_lead; if (cut == OVERHEAD || cut == STRIKE3) { lead = lead * 1.2f; } // the overhead plays deeper, so it swells slower
         if (swung || t < Windup(cut) - lead) { return; }
         swung = true;
-        if (cut == OVERHEAD) { events = events | EV_HEAVY; } else { events = events | EV_SWING; }
+        if (cut == OVERHEAD || cut == STRIKE3) { events = events | EV_HEAVY; } else { events = events | EV_SWING; }
     }
 
     // Points the cut at the dot, up and down as well as left and right.
@@ -718,6 +754,7 @@ public class Sim
     {
         float p = (t - Windup(cut)) / Active(cut);
         if (p < 0.0f || p > 1.0f) { return; }
+        p = Whip(p);
         float bx = bagX - x; float bz = bagZ - z; float d = M.Sqrt(bx * bx + bz * bz);
         if (d - BAG_R > Reach(cut) || y > 2.1f) { return; }
         float rel = Wrap(Deg(M.Atan2(bx, bz)) - yaw);
@@ -725,27 +762,30 @@ public class Sim
         float edge = 90.0f; if (d > BAG_R + 0.02f) { edge = Deg(M.Atan2(BAG_R, M.Sqrt(d * d - BAG_R * BAG_R))); }
         float wide = Arc(cut) * 0.5f + edge;
         if (cutRoll != 0.0f) { wide = edge + Arc(cut) * 0.5f * (1.0f - 0.8f * M.Abs(M.Sin(Rad(cutRoll)))); }
-        if (!dotCut) { wide = 100.0f; if (cut == OVERHEAD) { wide = 30.0f; } if (cut == THRUST) { wide = 18.0f; } }
+        if (!dotCut) { wide = 100.0f; if (cut == OVERHEAD) { wide = 30.0f; } if (cut == STRIKE3) { wide = 60.0f; } if (cut == THRUST) { wide = 18.0f; } }
         if (M.Abs(rel) > wide) { return; }
         // A side cut lands when the blade reaches the bag, not when the swing starts.
         float across = rel * M.Cos(Rad(cutRoll)); // a steep cut meets the bag as it passes the middle
+        if (cut == STRIKE2 && Sweep(p) < rel) { return; }
+        if (cut == STRIKE1 && Sweep(p) > rel) { return; }
         if (cut == TO_RIGHT && Sweep(p) < across) { return; }
         if (cut == TO_LEFT && Sweep(p) > across) { return; }
-        if (cut == OVERHEAD && p < 0.55f) { return; }
+        if ((cut == OVERHEAD || cut == STRIKE3) && p < 0.55f) { return; }
         if (cut == THRUST && p < 0.3f) { return; }
         // Aim over or under the bag and you miss it. The overhead sweeps top to bottom, so height does not matter.
         float high = y + 1.25f + M.Sin(Rad(cutPitch)) / M.Cos(Rad(cutPitch)) * M.Max(0.0f, d - BAG_R);
-        if (dotCut && cut != OVERHEAD && (high < 0.25f || high > 2.1f)) { return; }
+        if (dotCut && cut != OVERHEAD && cut != STRIKE3 && (high < 0.25f || high > 2.1f)) { return; }
         cutHit = true; combo = combo + 1; comboT = 0.0f; totalDamage = totalDamage + Damage(cut);
         guard = M.Min(guard_max, guard + guard_on_hit);
         float fx = M.Sin(Rad(yaw)); float fz = M.Cos(Rad(yaw));
         float side = 0.0f; if (cut == TO_RIGHT) { side = 0.75f * M.Cos(Rad(cutRoll)); } if (cut == TO_LEFT) { side = -0.75f * M.Cos(Rad(cutRoll)); }
+        if (cut == STRIKE1) { side = -0.6f; } if (cut == STRIKE2) { side = 0.6f; } if (cut == STRIKE3) { side = -0.2f; }
         float k = Knock(cut);
         bagVX = bagVX * 0.3f + (fx + fz * side) * k; bagVZ = bagVZ * 0.3f + (fz - fx * side) * k;
-        bagSquash = 0.3f + 0.35f * M.Max(0.0f, -M.Sin(Rad(cutAngle))) * M.Abs(M.Sin(Rad(cutRoll))); if (cut == OVERHEAD) { bagSquash = 0.8f; }
+        bagSquash = 0.3f + 0.35f * M.Max(0.0f, -M.Sin(Rad(cutAngle))) * M.Abs(M.Sin(Rad(cutRoll))); if (cut == OVERHEAD || cut == STRIKE3) { bagSquash = 0.8f; }
         bagState = 0; bagT = 0.0f;
         freeze = Freeze(cut); AddShake(Damage(cut) / 28.0f);
-        if (cut == OVERHEAD) { events = events | EV_BIGHIT; } else { events = events | EV_HIT; }
+        if (cut == OVERHEAD || cut == STRIKE3) { events = events | EV_BIGHIT; } else { events = events | EV_HIT; }
         if (y > 0.0f && vy < 2.0f) { vy = 2.0f; }
     }
 
@@ -851,88 +891,6 @@ public class Sim
         }
     }
 
-    // ---- Animation (all poses are computed, so timing changes never need new art) ----
-    public void Enter(int s) { state = s; t = 0.0f; poseFrom = pose; }
-
-    public Pose MakePose(float hx, float hy, float hz, float by, float bp, float lean, float twist)
-    {
-        Pose p = new Pose(); p.hx = hx; p.hy = hy; p.hz = hz; p.yaw = by; p.pitch = bp; p.lean = lean; p.twist = twist; p.squash = 1.0f; p.roll = 0.0f; p.lift = 0.0f; return p;
-    }
-    public Pose Mix(Pose a, Pose b, float k)
-    {
-        Pose p = new Pose();
-        p.hx = a.hx + (b.hx - a.hx) * k; p.hy = a.hy + (b.hy - a.hy) * k; p.hz = a.hz + (b.hz - a.hz) * k;
-        p.yaw = a.yaw + (b.yaw - a.yaw) * k; p.pitch = a.pitch + (b.pitch - a.pitch) * k;
-        p.lean = a.lean + (b.lean - a.lean) * k; p.twist = a.twist + (b.twist - a.twist) * k; p.squash = a.squash + (b.squash - a.squash) * k; p.roll = a.roll + (b.roll - a.roll) * k; p.lift = a.lift + (b.lift - a.lift) * k;
-        return p;
-    }
-    public Pose IdlePose() { return MakePose(0.36f, 1.02f, 0.36f, -14.0f, 42.0f, 2.0f, 12.0f); }
-    public Pose RunPose() { return MakePose(0.50f, 0.92f, -0.22f, 155.0f, -6.0f, 14.0f, 18.0f); }
-    public Pose GuardPose() { return MakePose(-0.34f, 1.18f, 0.50f, 68.0f, 28.0f, -3.0f, -14.0f); }
-
-    // Where the blade is during a cut. p: 0 = drawn back, 1 = fully through.
-    // Sideways position of the blade within its swing. A cut toward the floor stops short so the tip stays above ground.
-    public float Sweep(float p)
-    {
-        float from = 120.0f; float to = 120.0f; float s = M.Sin(Rad(cutAngle)); float steep = M.Sqrt(M.Abs(M.Sin(Rad(cutRoll))));
-        if (steep > 0.01f) { if (s < 0.0f) { to = 120.0f - 96.0f * steep; } else { from = 120.0f - 96.0f * steep; } }
-        float a = -from + (from + to) * p;
-        if (cut == TO_LEFT) { return -a; }
-        return a;
-    }
-
-    public Pose CutPose(int k, float p)
-    {
-        if (k == OVERHEAD)
-        {
-            float low = Clamp(cutPitch - 35.0f, -65.0f, 25.0f); // finishes through the dot
-            float bp = 145.0f + (low - 145.0f) * p; float r = Rad(bp);
-            return MakePose(0.06f, 1.38f + M.Sin(r) * 0.45f, 0.10f + M.Cos(r) * 0.50f, 0.0f, bp, -12.0f + 34.0f * p, 0.0f);
-        }
-        if (k == THRUST)
-        {
-            if (!dotCut) { return MakePose(0.34f - 0.26f * p, 1.12f + 0.10f * p, -0.32f + 1.22f * p, 0.0f, 0.0f, -4.0f + 22.0f * p, 38.0f - 62.0f * p); }
-            float r = Rad(cutPitch); float push = -0.32f + 1.22f * p;
-            return MakePose(0.34f - 0.26f * p, 1.18f + 0.05f * p + M.Sin(r) * push, M.Cos(r) * push, 0.0f, cutPitch, -4.0f + 22.0f * p, 38.0f - 62.0f * p);
-        }
-        float a = 120.0f - 240.0f * p; float tilt = 10.0f - 16.0f * p;
-        if (k == TO_RIGHT) { a = -a; }
-        if (cutRoll != 0.0f)
-        {
-            a = Sweep(p); float tip = Rad(a); float rr = Rad(cutRoll); float down = -M.Sin(Rad(cutAngle));
-            float lift = Clamp(cutPitch, -18.0f, 40.0f); if (lift < 0.0f || down > 0.0f) { lift = lift * (1.0f - 0.9f * M.Sqrt(M.Abs(M.Sin(rr)))); }
-            V grip = LiftBy(Vec(M.Sin(tip) * M.Cos(rr) * 0.58f, M.Sin(tip) * M.Sin(rr) * 0.58f, M.Cos(tip) * 0.58f), lift);
-            Pose o = MakePose(grip.x, 1.18f + grip.y + 0.16f * p * M.Max(0.0f, down), grip.z + 0.05f, a, 0.0f, 4.0f + 6.0f * p + down * (-10.0f + 26.0f * p), a * 0.40f * M.Cos(rr));
-            o.roll = cutRoll; o.lift = lift; return o;
-        }
-        float ar = Rad(a);
-        float rise = cutPitch * M.Cos(ar); // tips the whole swing so its middle passes through the dot
-        return MakePose(M.Sin(ar) * 0.58f, 1.16f + M.Sin(Rad(rise)) * 0.5f, M.Cos(ar) * 0.58f + 0.05f, a, tilt + rise, 4.0f + 6.0f * p, a * 0.40f);
-    }
-
-    public void StepPose(float dt)
-    {
-        if (state == CUT)
-        {
-            float w = Windup(cut); float a = Active(cut); float r = Recovery(cut);
-            if (t < w) { float q = Clamp(t / (w * 0.7f), 0.0f, 1.0f); q = 1.0f - (1.0f - q) * (1.0f - q) * (1.0f - q);
-                if (Angled() && IsSide(cut)) { pose = Mix(pose, CutPose(cut, 0.0f), 1.0f - M.Exp(-42.0f * dt)); return; } // chases, so a late swipe can still bend it
-                pose = Mix(poseFrom, CutPose(cut, 0.0f), q); return; }
-            if (t < w + a) { pose = CutPose(cut, (t - w) / a); return; }
-            float e = Clamp(((t - w - a) / r - 0.35f) / 0.65f, 0.0f, 1.0f); e = e * e * (3.0f - 2.0f * e);
-            pose = Mix(CutPose(cut, 1.0f), IdlePose(), e);
-            return;
-        }
-        Pose goal = IdlePose(); float speed = M.Sqrt(vx * vx + vz * vz); float rate = 16.0f;
-        if (state == DASH) { goal = RunPose(); goal.lean = 30.0f; goal.squash = 0.86f; rate = 40.0f; }
-        else if (state == STUN) { goal.lean = -22.0f; goal.pitch = -20.0f; rate = 30.0f; }
-        else if (blocking) { goal = GuardPose(); rate = 45.0f; }
-        else { goal = Mix(goal, RunPose(), Clamp(speed / run_speed, 0.0f, 1.0f)); }
-        if (y > 0.0f && state == MOVE) { goal.squash = 1.0f + Clamp(vy * 0.018f, -0.05f, 0.16f); }
-        if (landT < 0.09f) { goal.squash = 0.78f; rate = 45.0f; }
-        pose = Mix(pose, goal, 1.0f - M.Exp(-rate * dt));
-    }
-
     // ---- Camera ----
     public void AddShake(float amount) { shake = M.Min(1.2f, shake + amount); }
 
@@ -951,234 +909,6 @@ public class Sim
         eyeRoll = M.Sin(shakeT * 71.0f) * s * 9.0f;
         float want = 0.0f; if (state == DASH) { want = cam_dash_zoom; }
         fovKick = fovKick + (want - fovKick) * (1.0f - M.Exp(-16.0f * dt)); fov = cam_fov + fovKick;
-    }
-
-    // ---- Drawing: the figure as a list of pieces. FighterView attaches models to them by position in the list. ----
-    public const int MAX_BONES = 96; public const int MAX_ARENA = 260; public const int TRAIL = 16;
-    public const int C_CLOTH = 0; public const int C_SKIN = 1; public const int C_STEEL = 2; public const int C_SCARF = 3; public const int C_HAIR = 4;
-    public const int C_CANVAS = 5; public const int C_STONE = 6; public const int C_STONE_DARK = 7; public const int C_STONE_LIGHT = 8; public const int C_WARN = 9; public const int C_TRAIL = 10;
-    public const int COLOURS = 11;
-    public Bone[] bones = new Bone[MAX_BONES]; public int boneCount = 0;
-    public Bone[] arena = new Bone[MAX_ARENA]; public int arenaCount = 0;
-    public V[] trailA = new V[TRAIL]; public V[] trailB = new V[TRAIL]; public float[] trailAge = new float[TRAIL]; public int trailCount = 0;
-    public V[] scarf = new V[5]; public bool scarfReady = false; public float stride = 0.0f; public float drawYaw = 0.0f;
-
-    // Red, green, blue of each colour, 0..1
-    public static float Colour(int c, int channel)
-    {
-        V v = Vec(0.10f, 0.11f, 0.20f);
-        if (c == C_SKIN) { v = Vec(0.95f, 0.74f, 0.60f); } if (c == C_STEEL) { v = Vec(0.86f, 0.92f, 0.98f); }
-        if (c == C_SCARF) { v = Vec(0.05f, 0.70f, 0.72f); } if (c == C_HAIR) { v = Vec(0.90f, 0.90f, 0.96f); }
-        if (c == C_CANVAS) { v = Vec(0.85f, 0.80f, 0.62f); } if (c == C_STONE) { v = Vec(0.50f, 0.25f, 0.17f); }
-        if (c == C_STONE_DARK) { v = Vec(0.32f, 0.14f, 0.10f); } if (c == C_STONE_LIGHT) { v = Vec(0.66f, 0.37f, 0.25f); }
-        if (c == C_WARN) { v = Vec(0.45f, 0.95f, 1.0f); } if (c == C_TRAIL) { v = Vec(1.0f, 1.0f, 1.0f); }
-        if (channel == 0) { return v.x; } if (channel == 1) { return v.y; } return v.z;
-    }
-
-    public static V Vec(float x, float y, float z) { V v = new V(); v.x = x; v.y = y; v.z = z; return v; }
-    public static V Add(V a, V b) { return Vec(a.x + b.x, a.y + b.y, a.z + b.z); }
-    public static V Sub(V a, V b) { return Vec(a.x - b.x, a.y - b.y, a.z - b.z); }
-    public static V Mul(V a, float k) { return Vec(a.x * k, a.y * k, a.z * k); }
-    public static V Mid(V a, V b, float k) { return Add(a, Mul(Sub(b, a), k)); }
-    public static float Len(V a) { return M.Sqrt(a.x * a.x + a.y * a.y + a.z * a.z); }
-    public static V Norm(V a) { float l = Len(a); if (l < 0.0001f) { return Vec(0.0f, 1.0f, 0.0f); } return Mul(a, 1.0f / l); }
-    public static float Dot(V a, V b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-    public static V Turn(V p, float deg) { float r = Rad(deg); return Vec(p.x * M.Cos(r) + p.z * M.Sin(r), p.y, -p.x * M.Sin(r) + p.z * M.Cos(r)); }
-    // Tips a point forward around the feet
-    public static V Tip(V p, float deg) { float r = Rad(deg); return Vec(p.x, p.y * M.Cos(r) - p.z * M.Sin(r), p.y * M.Sin(r) + p.z * M.Cos(r)); }
-
-    // Tilts a point around the forward axis: right goes toward up
-    public static V RollBy(V p, float deg) { if (deg == 0.0f) { return p; } float r = Rad(deg); return Vec(p.x * M.Cos(r) - p.y * M.Sin(r), p.x * M.Sin(r) + p.y * M.Cos(r), p.z); }
-
-    // Tilts a point around the sideways axis: forward goes toward up
-    public static V LiftBy(V p, float deg) { if (deg == 0.0f) { return p; } float r = Rad(deg); return Vec(p.x, p.y * M.Cos(r) + p.z * M.Sin(r), p.z * M.Cos(r) - p.y * M.Sin(r)); }
-
-    public static Bone Piece(V a, V b, V up, float w, float h, int shape, int colour)
-    {
-        Bone o = new Bone(); o.a = a; o.b = b; o.up = up; o.w = w; o.h = h; o.shape = shape; o.colour = colour; return o;
-    }
-    public void Draw(V a, V b, V up, float w, float h, int shape, int colour)
-    {
-        if (boneCount < MAX_BONES) { bones[boneCount] = Piece(a, b, up, w, h, shape, colour); boneCount = boneCount + 1; }
-    }
-    public void Build(V a, V b, V up, float w, float h, int shape, int colour)
-    {
-        if (arenaCount < MAX_ARENA) { arena[arenaCount] = Piece(a, b, up, w, h, shape, colour); arenaCount = arenaCount + 1; }
-    }
-
-    // Elbow or knee: the bend between two points, leaning toward hint
-    public static V Bend(V a, V b, float upper, float lower, V hint)
-    {
-        V d = Sub(b, a); float l = M.Max(0.05f, M.Min(Len(d), upper + lower - 0.001f)); V n = Norm(d);
-        float along = (upper * upper - lower * lower + l * l) / (2.0f * l);
-        float off = M.Sqrt(M.Max(0.0f, upper * upper - along * along));
-        V side = Norm(Sub(hint, Mul(n, Dot(hint, n))));
-        return Add(a, Add(Mul(n, along), Mul(side, off)));
-    }
-
-    public void BuildArena()
-    {
-        arenaCount = 0; V up = Vec(0.0f, 1.0f, 0.0f); V fwd = Vec(0.0f, 0.0f, 1.0f);
-        Build(Vec(0.0f, -0.5f, 0.0f), Vec(0.0f, 0.0f, 0.0f), fwd, 32.0f, 32.0f, 1, C_STONE);
-        // Paving joints. They also let your eye judge speed.
-        for (int ring = 1; ring <= 4; ring++)
-        {
-            float r = 3.4f * (float)ring; int n = 12 + ring * 6;
-            for (int i = 0; i < n; i++)
-            {
-                float a = 360.0f / (float)n * (float)i; float b = 360.0f / (float)n * (float)(i + 1);
-                Build(Turn(Vec(0.0f, 0.004f, r), a), Turn(Vec(0.0f, 0.004f, r), b), up, 0.05f, 0.012f, 0, C_STONE_DARK);
-                if (i % 2 == ring % 2) { Build(Turn(Vec(0.0f, 0.004f, r - 3.4f), a), Turn(Vec(0.0f, 0.004f, r), a), up, 0.05f, 0.012f, 0, C_STONE_DARK); }
-            }
-        }
-        for (int i = 0; i < PILLARS; i++)
-        {
-            float px = PillarX(i); float pz = PillarZ(i); float tall = 5.0f; if (i % 3 == 1) { tall = 3.1f; }
-            Build(Vec(px, 0.0f, pz), Vec(px, 0.45f, pz), fwd, 1.7f, 1.7f, 1, C_STONE_DARK);
-            Build(Vec(px, 0.45f, pz), Vec(px, tall, pz), fwd, 1.25f, 1.25f, 1, C_STONE_LIGHT);
-            if (tall > 4.0f) { Build(Vec(px, tall, pz), Vec(px, tall + 0.4f, pz), fwd, 1.8f, 1.8f, 0, C_STONE_DARK); }
-        }
-        for (int i = 0; i < 32; i++)
-        {
-            float tall = 1.3f; if (i % 4 == 0) { tall = 1.9f; }
-            V a = Turn(Vec(0.0f, tall * 0.5f, 15.4f), 11.25f * (float)i); V b = Turn(Vec(0.0f, tall * 0.5f, 15.4f), 11.25f * (float)(i + 1));
-            int col = C_STONE_LIGHT; if (i % 2 == 0) { col = C_STONE_DARK; }
-            Build(a, b, up, 0.8f, tall, 0, col);
-        }
-    }
-
-    public V At(V local, float lean, float squash, V foot, float face)
-    {
-        local.y = local.y * squash; return Add(foot, Turn(Tip(local, lean), face));
-    }
-
-    public void BuildFigure(float dt)
-    {
-        boneCount = 0; V up = Vec(0.0f, 1.0f, 0.0f);
-        Pose p = Mix(prevPose, pose, alpha);
-        V foot = Vec(prevX + (x - prevX) * alpha, prevY + (y - prevY) * alpha, prevZ + (z - prevZ) * alpha);
-        float face = prevYaw + Wrap(yaw - prevYaw) * alpha; drawYaw = face;
-        V ahead = Turn(Vec(0.0f, 0.0f, 1.0f), face); V right = Turn(Vec(1.0f, 0.0f, 0.0f), face);
-        float speed = M.Sqrt(vx * vx + vz * vz); float go = Clamp(speed / run_speed, 0.0f, 1.0f);
-        float drop = 0.05f + go * 0.05f; if (state == CUT) { drop = 0.13f; } if (blocking) { drop = 0.10f; }
-
-        // Torso and head
-        V hip = At(Vec(0.0f, 0.95f - drop, 0.0f), p.lean, p.squash, foot, face);
-        V neck = At(Vec(0.0f, 1.45f - drop, 0.0f), p.lean, p.squash, foot, face);
-        V chestF = Turn(ahead, p.twist); V chestR = Turn(right, p.twist);
-        Draw(hip, neck, chestF, 0.36f, 0.22f, 0, C_CLOTH);
-        Draw(Add(hip, Mul(up, -0.03f)), Add(hip, Mul(up, 0.06f)), chestF, 0.39f, 0.25f, 0, C_SCARF);
-        V headLow = Add(neck, Mul(up, 0.05f)); V headTop = Add(headLow, Add(Mul(up, 0.29f), Mul(ahead, 0.03f)));
-        Draw(headLow, headTop, ahead, 0.25f, 0.27f, 2, C_SKIN);
-        // Hair: spikes swept back
-        for (int i = 0; i < 5; i++)
-        {
-            float s = (float)i - 2.0f; V root = Add(headTop, Add(Mul(right, s * 0.035f), Add(Mul(up, -0.10f), Mul(ahead, -0.05f))));
-            V tip = Add(root, Add(Mul(right, s * 0.045f), Add(Mul(up, 0.20f - M.Abs(s) * 0.06f - go * 0.08f), Mul(ahead, -0.14f - go * 0.10f))));
-            Draw(root, tip, up, 0.07f, 0.08f, 0, C_HAIR);
-        }
-        Draw(Add(headTop, Add(Mul(up, -0.09f), Mul(ahead, -0.14f))), Add(headTop, Add(Mul(up, -0.02f), Mul(ahead, 0.09f))), up, 0.24f, 0.09f, 0, C_HAIR);
-
-        // Sword
-        V hand = At(Vec(p.hx, p.hy - drop * 0.6f, p.hz), p.lean, p.squash, foot, face);
-        float by = Rad(p.yaw); float bp = Rad(p.pitch);
-        V blade = Turn(LiftBy(RollBy(Vec(M.Sin(by) * M.Cos(bp), M.Sin(bp), M.Cos(by) * M.Cos(bp)), p.roll), p.lift), face);
-        V flat = up; if (M.Abs(blade.y) > 0.6f) { flat = ahead; } // the edge faces along the swing
-        if (state == CUT && (cut == TO_LEFT || cut == TO_RIGHT)) 
-        {
-            flat = Turn(Vec(blade.x, 0.0f, blade.z), 90.0f);
-            if (cutRoll != 0.0f) { flat = Turn(LiftBy(RollBy(Vec(M.Cos(by), 0.0f, -M.Sin(by)), p.roll), p.lift), face); }
-        }
-        V bladeA = Add(hand, Mul(blade, 0.16f)); V bladeB = Add(hand, Mul(blade, 1.28f));
-        Draw(Sub(hand, Mul(blade, 0.18f)), Add(hand, Mul(blade, 0.12f)), flat, 0.045f, 0.06f, 0, C_SCARF);
-        Draw(Add(hand, Mul(blade, 0.12f)), bladeA, flat, 0.09f, 0.20f, 0, C_STEEL);
-        Draw(bladeA, bladeB, flat, 0.022f, 0.085f, 0, C_STEEL);
-
-        // Arms: right hand leads, left joins the grip except at a run
-        V down = Add(Mul(up, -1.0f), Mul(ahead, -0.35f));
-        V rs = Add(neck, Add(Mul(chestR, 0.23f), Mul(up, -0.06f))); V ls = Add(neck, Add(Mul(chestR, -0.23f), Mul(up, -0.06f)));
-        V rh = Mid(rs, hand, M.Min(1.0f, 0.64f / M.Max(0.01f, Len(Sub(hand, rs))))); V re = Bend(rs, rh, 0.33f, 0.32f, Add(down, Mul(right, 0.6f)));
-        V grip = Sub(hand, Mul(blade, 0.13f)); float loose = 0.0f; if (state == MOVE && !blocking) { loose = go; } if (state == DASH || y > 0.05f) { loose = 1.0f; } if (state == CUT && cut == THRUST) { loose = 1.0f; }
-        V free = At(Vec(-0.36f, 1.02f - drop + M.Sin(stride) * 0.10f * go, -0.10f - M.Sin(stride) * 0.30f * go), p.lean, p.squash, foot, face);
-        V lt = Mid(grip, free, loose); V lh = Mid(ls, lt, M.Min(1.0f, 0.64f / M.Max(0.01f, Len(Sub(lt, ls))))); V le = Bend(ls, lh, 0.33f, 0.32f, Add(down, Mul(right, -0.6f)));
-        Draw(rs, re, ahead, 0.13f, 0.13f, 0, C_CLOTH); Draw(re, rh, ahead, 0.10f, 0.10f, 0, C_SKIN);
-        Draw(ls, le, ahead, 0.13f, 0.13f, 0, C_CLOTH); Draw(le, lh, ahead, 0.10f, 0.10f, 0, C_SKIN);
-
-        // Legs
-        V move = ahead; if (speed > 0.3f) { move = Vec(vx / speed, 0.0f, vz / speed); }
-        for (int i = 0; i < 2; i++)
-        {
-            float s = 1.0f; if (i == 1) { s = -1.0f; }
-            float ph = stride + (float)i * 3.14159f; V f = Add(foot, Mul(right, s * 0.13f));
-            if (y > 0.05f || state == DASH) { f = Add(f, Add(Mul(ahead, s * 0.26f - 0.08f), Mul(up, 0.22f + s * 0.10f))); }
-            else if (state == CUT || blocking || go < 0.12f)
-            {
-                float spread = 0.20f; if (state == CUT) { spread = 0.42f; }
-                f = Add(f, Mul(ahead, -s * spread)); f = Add(f, Mul(right, s * 0.05f));
-            }
-            else { f = Add(f, Add(Mul(move, M.Sin(ph) * 0.52f * go), Mul(up, M.Max(0.0f, M.Cos(ph)) * 0.34f * go))); }
-            f.y = f.y + 0.09f;
-            V top = Add(hip, Mul(right, s * 0.10f)); V reach = Sub(f, top); float len = Len(reach); if (len > 0.86f) { f = Add(top, Mul(reach, 0.86f / len)); }
-            V knee = Bend(top, f, 0.44f, 0.44f, Add(ahead, Mul(right, s * 0.15f)));
-            Draw(top, knee, ahead, 0.17f, 0.17f, 0, C_CLOTH); Draw(knee, f, ahead, 0.13f, 0.13f, 0, C_CLOTH);
-            Draw(Add(f, Add(Mul(ahead, -0.08f), Mul(up, -0.04f))), Add(f, Add(Mul(ahead, 0.17f), Mul(up, -0.05f))), up, 0.12f, 0.09f, 0, C_SCARF);
-        }
-
-        // Scarf: each point drags behind the last
-        V root2 = Add(neck, Mul(ahead, -0.12f));
-        if (!scarfReady) { for (int i = 0; i < 5; i++) { scarf[i] = Add(root2, Mul(ahead, -0.2f * (float)i)); } scarfReady = true; }
-        scarf[0] = root2;
-        for (int i = 1; i < 5; i++)
-        {
-            V want = Add(scarf[i], Vec(0.0f, -1.6f * dt, 0.0f)); V d = Sub(want, scarf[i - 1]); scarf[i] = Add(scarf[i - 1], Mul(Norm(d), 0.22f));
-            Draw(scarf[i - 1], scarf[i], up, 0.15f - (float)i * 0.02f, 0.03f, 0, C_SCARF);
-        }
-        Draw(Add(neck, Mul(up, -0.05f)), Add(neck, Mul(up, 0.06f)), ahead, 0.27f, 0.27f, 0, C_SCARF);
-
-        // Blade trail: a ribbon of the last few blade positions
-        for (int i = 0; i < trailCount; i++) { if (freeze <= 0.0f) { trailAge[i] = trailAge[i] + dt; } }
-        while (trailCount > 0 && trailAge[trailCount - 1] > 0.12f) { trailCount = trailCount - 1; }
-        bool sharp = state == CUT && t >= Windup(cut) - 0.01f && t < Windup(cut) + Active(cut) + 0.02f;
-        if (sharp && freeze <= 0.0f)
-        {
-            int last = M.Low(trailCount, TRAIL - 1);
-            for (int i = last; i > 0; i--) { trailA[i] = trailA[i - 1]; trailB[i] = trailB[i - 1]; trailAge[i] = trailAge[i - 1]; }
-            trailA[0] = bladeA; trailB[0] = bladeB; trailAge[0] = 0.0f; trailCount = M.Low(trailCount + 1, TRAIL);
-        }
-        for (int i = 1; i < trailCount; i++)
-        {
-            float k = 1.0f - trailAge[i] / 0.13f; if (k <= 0.0f || Len(Sub(trailB[i], trailB[i - 1])) > 2.6f) { continue; }
-            // Split each gap so fast swings still draw a curve
-            V da = Norm(Sub(trailB[i - 1], trailA[i - 1])); V db = Norm(Sub(trailB[i], trailA[i])); V ha = trailA[i - 1]; V hb = trailA[i];
-            V last = Add(ha, Mul(da, 0.85f));
-            for (int j = 1; j <= 3; j++)
-            {
-                float q = (float)j / 3.0f; V dir = Norm(Mid(da, db, q)); V next = Add(Mid(ha, hb, q), Mul(dir, 0.85f));
-                Draw(last, next, dir, 0.012f, 0.55f * k, 0, C_TRAIL); last = next;
-            }
-        }
-
-        // Sandbag on its rope
-        V bag = Vec(prevBagX + (bagX - prevBagX) * alpha, 1.15f, prevBagZ + (bagZ - prevBagZ) * alpha);
-        V hook = Vec(0.0f, 6.5f, 0.0f); V along = Norm(Sub(hook, bag)); float fat = 0.74f * (1.0f + bagSquash * 0.35f); float half = 0.72f * (1.0f - bagSquash * 0.25f);
-        int cloth = C_CANVAS; if (bagState == 1) { cloth = C_WARN; }
-        Draw(Sub(bag, Mul(along, half)), Add(bag, Mul(along, half)), Vec(0.0f, 0.0f, 1.0f), fat, fat, 1, cloth);
-        Draw(Add(bag, Mul(along, half * 0.45f)), Add(bag, Mul(along, half * 0.60f)), Vec(0.0f, 0.0f, 1.0f), fat + 0.03f, fat + 0.03f, 1, C_STONE_DARK);
-        Draw(Add(bag, Mul(along, half)), hook, Vec(0.0f, 0.0f, 1.0f), 0.05f, 0.05f, 1, C_STONE_DARK);
-    }
-
-    // How far through the dangerous part of the cut the drawn frame is. 0 = blade starts moving, 1 = fully through.
-    public float CutProgress() { return (t - TICK * (1.0f - alpha) - Windup(cut)) / Active(cut); }
-
-    // Where a point on the blade is at any moment of the current cut. along = metres from the hand toward the tip.
-    public V CutPoint(float p, float along)
-    {
-        Pose q = CutPose(cut, p);
-        V foot = Vec(prevX + (x - prevX) * alpha, prevY + (y - prevY) * alpha, prevZ + (z - prevZ) * alpha);
-        V hand = At(Vec(q.hx, q.hy - 0.078f, q.hz), q.lean, q.squash, foot, drawYaw);
-        float by = Rad(q.yaw); float bp = Rad(q.pitch);
-        V blade = Turn(LiftBy(RollBy(Vec(M.Sin(by) * M.Cos(bp), M.Sin(bp), M.Cos(by) * M.Cos(bp)), q.roll), q.lift), drawYaw);
-        return Add(hand, Mul(blade, along));
     }
 
     // ---- Sound: every effect is generated, so there are no files to import ----

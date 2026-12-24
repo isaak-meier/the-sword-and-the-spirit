@@ -78,6 +78,7 @@ namespace SwordAndSpirit.Game
             if ((events & Sim.EV_BLOCK) != 0) { Play(Block); }
             if ((events & Sim.EV_DASH) != 0) { Play(Dash); }
             if ((events & (Sim.EV_JUMP | Sim.EV_LAND)) != 0) { Play(Step); }
+            else if ((events & Sim.EV_STEP) != 0) { Play(Step, sim.step_volume); }
             if ((events & (Sim.EV_HURT | Sim.EV_BREAK)) != 0) { Play(Hurt); }
         }
 

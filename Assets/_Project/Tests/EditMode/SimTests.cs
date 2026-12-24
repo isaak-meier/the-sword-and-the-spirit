@@ -28,20 +28,59 @@ namespace SwordAndSpirit.Tests
         }
 
         [Test]
-        public void SideCutLandsOnTime()
+        public void FirstStrikeLandsOnTime()
         {
             var result = Play(Fight(1.8f), new Controls { light = true }, 1f);
             Assert.That(result.firstHit, Is.EqualTo(0.18f).Within(0.02f));
         }
 
         [Test]
-        public void OverheadIsSlowerThanThrustWhichIsSlowerThanASideCut()
+        public void OverheadIsSlowerThanThrustWhichIsSlowerThanAStrike()
         {
             float side = Play(Fight(1.8f), new Controls { light = true }, 1f).firstHit;
             float thrust = Play(Fight(1.8f), new Controls { thrust = true }, 1f).firstHit;
             float overhead = Play(Fight(1.8f), new Controls { heavy = true }, 1f).firstHit;
             Assert.That(side, Is.LessThan(thrust));
             Assert.That(thrust, Is.LessThan(overhead));
+        }
+
+        [Test]
+        public void ThreeClicksPlayThreeStrikesAndTheLastHitsHardest()
+        {
+            Assert.That(Strikes(3, 0.3f), Is.EqualTo("5 6 7"));
+            Assert.That(Strikes(4, 0.3f), Is.EqualTo("5 6 7 5"));
+            Assert.That(Strikes(2, 1.5f), Is.EqualTo("5 5")); // too slow: the combo starts over
+            var sim = new Sim();
+            Assert.That(sim.Damage(Sim.STRIKE1), Is.LessThan(sim.Damage(Sim.STRIKE3)));
+        }
+
+        // Clicks at a steady pace and lists the cuts that came out
+        static string Strikes(int clicks, float every)
+        {
+            Sim sim = Fight(6f); string played = ""; int was = Sim.MOVE; float before = 0f;
+            for (int i = 0; i < (int)((clicks * every + 1.5f) / Sim.TICK); i++)
+            {
+                bool click = i / (int)(every / Sim.TICK) < clicks && i % (int)(every / Sim.TICK) == 0;
+                sim.Step(new Controls { light = click });
+                if (sim.state == Sim.CUT && (was != Sim.CUT || sim.t < before)) { played += sim.cut + " "; }
+                was = sim.state; before = sim.t;
+            }
+            return played.Trim();
+        }
+
+        [Test]
+        public void PlantedFeetNeverSlide()
+        {
+            Sim sim = Fight(6f); int steps = 0;
+            for (int i = 0; i < 480; i++)
+            {
+                Foot right = sim.feet[0], left = sim.feet[1];
+                sim.Step(new Controls { moveX = i / 90 % 2 == 0 ? 1f : 0f, moveY = 1f });
+                if ((sim.TakeEvents() & Sim.EV_STEP) != 0) { steps++; }
+                if (right.planted && sim.feet[0].planted) { Assert.That(Sim.Len(Sim.Sub(sim.feet[0].at, right.at)), Is.LessThan(0.001)); }
+                if (left.planted && sim.feet[1].planted) { Assert.That(Sim.Len(Sim.Sub(sim.feet[1].at, left.at)), Is.LessThan(0.001)); }
+            }
+            Assert.That(8, Is.LessThan(steps)); // four seconds of running is at least eight footsteps
         }
 
         [Test]

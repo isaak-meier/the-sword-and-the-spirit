@@ -59,7 +59,7 @@ namespace SwordAndSpirit.Presentation
         public void Draw(Sim sim, Vector3 eye)
         {
             sky.position = eye;
-            Bone bag = sim.bones[sim.boneCount - 3], line = sim.bones[sim.boneCount - 1];
+            Bone bag = sim.bones[Sim.B_BAG], line = sim.bones[Sim.B_ROPE];
             Stretch(sandbag, bag.a.ToUnity(), bag.b.ToUnity(), bag.up.ToUnity());
             float fat = bag.w / BagWidth;
             sandbag.localScale = new Vector3(fat, fat, (bag.b.ToUnity() - bag.a.ToUnity()).magnitude / BagLength);
