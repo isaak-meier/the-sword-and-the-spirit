@@ -27,7 +27,6 @@ A 2v2 anime arena game. Each team has one sword fighter and one mage. The sword 
 | Mage: pick a spell | 1 star, 2 stone, 3 spirit, or scroll | D-pad left, right |
 | Mage: cast. Point a star at the other mage to throw it at her | Left click | RT |
 | Mage: shield | Hold right click. Raise it just before a hit to throw the attacker back | LB / L1 |
-| New round | R | D-pad down |
 | Practice with the sandbag, and back to the fight | P | Start |
 | Practice: enemy spirits on, off | R | D-pad down |
 | Practice: sandbag swings back | T | D-pad up |

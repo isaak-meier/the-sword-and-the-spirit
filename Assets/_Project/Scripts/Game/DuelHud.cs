@@ -53,7 +53,7 @@ namespace SwordAndSpirit.Game
 
         static string Extra(Sim sim, bool sword)
         {
-            if (sim.Fighting()) { return "    R: new round    P: practice"; }
+            if (sim.Fighting()) { return "    P: practice"; }
             return (sword ? "    T: sandbag fights " + (sim.bagFights ? "ON" : "OFF") : "") + "    R: enemy spirits " + (sim.foesOn ? "ON" : "OFF") + "    P: fight";
         }
 

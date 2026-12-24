@@ -408,7 +408,7 @@ public partial class Sim
         if (dt > 0.1f) { dt = 0.1f; }
         if (c.swap) { SwapTo(!mageMode); }
         if (Fighting() && matchOver && phaseT > 1.5f && (c.light || c.jump)) { NewRound(); c.light = false; c.jump = false; }
-        if (c.foes && Fighting()) { NewRound(); } else if (c.foes) { foesOn = !foesOn; foeT = foe_every; if (!foesOn) { for (int i = 0; i < foes.Length; i++) { foes[i].on = false; } } }
+        if (c.foes && !Fighting()) { foesOn = !foesOn; foeT = foe_every; if (!foesOn) { for (int i = 0; i < foes.Length; i++) { foes[i].on = false; } } }
         mageHeld = MageInput(c, dt); if (mageMode) { c = new Controls(); } // whoever you are not playing stands still
         bool draw = cut_angle > 1.5f && DotWanted(c);
         if (!draw) { drawing = false; }

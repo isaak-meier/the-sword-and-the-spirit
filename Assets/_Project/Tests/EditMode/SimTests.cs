@@ -318,6 +318,12 @@ namespace SwordAndSpirit.Tests
         }
 
         [Test]
+        public void TheSpiritKeyDoesNotRestartAMatch()
+        {
+            var (us, them) = Duel(6f); them.health = 50f; us.Frame(new Controls { foes = true }, Sim.TICK); Assert.That(them.health, Is.EqualTo(50f)); Assert.That(us.foesOn, Is.EqualTo(false));
+        }
+
+        [Test]
         public void PracticeStillHasTheSandbagAndNoEnemies()
         {
             var (us, them) = Duel(6f); us.EndMatch(); us.z = us.prevZ = -1.8f; Assert.That(us.Fighting(), Is.EqualTo(false));
