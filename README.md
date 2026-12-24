@@ -18,7 +18,7 @@ A 2v2 anime arena game. Each team has one sword fighter and one mage. The sword 
 | Three-strike combo. Pause and it starts over | Left click, three times | X / Square |
 | Overhead | E | Y / Triangle |
 | Thrust | Q | RB / R1 |
-| Stance: what your feet do when you swing | 1 attack (step in), 2 neutral (stay planted), 3 retreat (step back) | D-pad left, right |
+| Footwork: held as you swing | W steps in, nothing stays planted, S cuts forward while stepping back | Left stick |
 | Guard, parry | Hold right click. Raise it just before a hit to parry | LB / L1 |
 | Dash | Left Shift | B / Circle |
 | Jump | Space, tap for a short hop | A / Cross |

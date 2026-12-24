@@ -46,7 +46,7 @@ The upper body follows key poses from `Assets/StreamingAssets/moves.txt`. `Moves
 
 `SimMotion.cs` does the rest: it blends from whatever he was doing into the next move, plants the feet, shifts his weight and bends elbows and knees to fit. `FighterView` puts models on those bones. The rules never read any of it, and the test `NewPosesNeverChangeTheFight` keeps it that way.
 
-A stance decides what a cut does to his position: in, nowhere or back. `Sim.stance` is the one chosen; `footing` is the one the current cut started in, so changing stance mid-swing counts from the next cut. Each has its own footwork in `SimMotion.cs` (`CutFeet`, `PlantedFeet`, `RetreatFeet`). The computer always fights in attack stance.
+A stance decides what a cut does to his position: in, nowhere or back. `Sim.stance` follows the movement keys; `footing` is the one the current cut started in, so letting go mid-swing changes nothing until the next cut. Stepping back, he aims ahead of the camera and not the way he is walking. Each stance has its own footwork in `SimMotion.cs` (`CutFeet`, `PlantedFeet`, `RetreatFeet`). The computer always fights in attack stance.
 
 The swords come from `Tools/ModelGenerator`: hilts are sculpted in `parts.c`, blades are built from flat facets in `generate.py`. To add one, add it there, then to `ArtSet` and `TeamColours`.
 

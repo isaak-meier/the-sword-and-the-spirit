@@ -7,7 +7,7 @@ First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 ### Added
 - A soundtrack for practice mode. It loops in time, fades out for a match and picks up where it left off. `music_volume` sets how loud it is
 - Menu items in Unity that open `feel.txt` and `moves.txt`, under The Sword and The Spirit
-- Three stances for the swordsman on 1, 2 and 3: attack steps in with every swing, neutral keeps the feet planted, retreat steps back
+- Three stances for the swordsman, chosen by what you hold as you swing: W steps in, nothing keeps the feet planted, S cuts ahead of the camera while stepping back
 - Five swords to choose from, for you and for the enemy: round, slim, winged, crown and cross. They all swing the same
 - Animation workshop (K): pause on any of the swordsman's moves, scrub it in slow motion, and pose him by dragging his hands and the sword tip. Saves to `moves.txt`
 - A blocked cut rebounds: the blade springs back, and the attacker cannot attack again until it settles

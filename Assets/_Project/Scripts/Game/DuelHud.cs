@@ -35,30 +35,19 @@ namespace SwordAndSpirit.Game
             float bar = 300f * unit, y = h - 40f * unit;
             Bar(w, y, bar, unit, sim.guard / sim.guard_max, sim.blocking ? Color.white : Teal);
             if (sim.charging) { Bar(w, y - 20f * unit, bar, unit, sim.charge, sim.charge >= 1f && Mathf.Repeat(Time.time * 8f, 1f) > 0.5f ? Color.white : Gold); }
-            Stances(sim, w, h, unit);
             if (sim.combo > 1) { Label(w * 0.5f + 190f * unit, h - 48f * unit, sim.combo + " hits"); }
             if (sim.dotLive) { DrawAim(sim, w, h); }
             if (duel.FeelNote.Length > 0) { Label(16f * unit, h - 30f * unit, duel.FeelNote); }
             if (!help) { return; }
-            Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click x3 combo    E overhead    Q thrust    1 2 3: stance    Tab: play the mage",
+            Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click x3 combo    E overhead    Q thrust    Tab: play the mage",
                 "Right click guard    In guard: hold Space, let go to super jump" + Extra(sim, true));
-        }
-
-        static readonly string[] StanceNames = { "1  Attack", "2  Neutral", "3  Retreat" };
-        void Stances(Sim sim, float w, float h, float unit)
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                float x = w * 0.5f + (i - 1) * 104f * unit - 49f * unit, y = h - 102f * unit; bool taken = sim.stance == i; Box(x, y, 98f * unit, 28f * unit, taken ? Dark : new Color(0.08f, 0.07f, 0.16f, 0.35f)); if (taken) { Box(x, y + 25f * unit, 98f * unit, 3f * unit, Teal); }
-                Label(x + 10f * unit, y + 2f * unit, StanceNames[i]);
-            }
         }
 
         void Panel(float unit, Sim sim, string first, string second)
         {
             float y = sim.Fighting() ? 92f * unit : 14f * unit; string sharp = duel.PictureScale < sim.sharpness - 0.01f ? " at " + Mathf.RoundToInt(duel.PictureScale * 100f) + "% sharpness" : "";
             Box(8f * unit, y, 850f * unit, 74f * unit, new Color(0.08f, 0.07f, 0.16f, 0.6f));
-            Label(16f * unit, y + 4f * unit, Mathf.RoundToInt(1f / Mathf.Max(0.001f, smoothDt)) + " fps" + sharp + "      H hides this      K: animation workshop");
+            Label(16f * unit, y + 4f * unit, Mathf.RoundToInt(1f / Mathf.Max(0.001f, smoothDt)) + " fps" + sharp + "      H hides this      K: animation workshop" + (sim.mageMode ? "" : "      Swing with W: step in, S: step back"));
             Label(16f * unit, y + 26f * unit, first); Label(16f * unit, y + 48f * unit, second);
         }
 

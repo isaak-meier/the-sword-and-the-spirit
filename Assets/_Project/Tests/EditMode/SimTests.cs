@@ -373,11 +373,11 @@ namespace SwordAndSpirit.Tests
             var one = Play(plain, new Controls { light = true }, 1f); var two = Play(odd, new Controls { light = true }, 1f); Assert.That(two.firstHit, Is.EqualTo(one.firstHit)); Assert.That(odd.x, Is.EqualTo(plain.x)); Assert.That(odd.z, Is.EqualTo(plain.z));
         }
 
-        // How far forward a swing carries him in each stance, metres
-        static float Carried(int stance, Controls swing, bool running)
+        // How far a swing carries him toward where he was looking, with W held (1), nothing (0) or S (-1), metres. running = he was already running that way
+        static float Carried(float push, Controls swing, float before)
         {
-            Sim sim = Fight(9f); sim.Frame(new Controls { stance = stance + 1 }, Sim.TICK); for (int i = 0; i < 90; i++) { sim.Step(new Controls { moveY = running ? 1f : 0f }); }
-            float from = sim.z; swing.moveY = running ? 1f : 0f; sim.Step(swing); for (int i = 0; i < 90 && sim.state == Sim.CUT; i++) { sim.Step(new Controls { moveY = running ? 1f : 0f }); } return sim.z - from;
+            Sim sim = Fight(9f); for (int i = 0; i < 60; i++) { sim.Step(new Controls { moveY = before }); }
+            float from = sim.z; swing.moveY = push; sim.Step(swing); for (int i = 0; i < 90 && sim.state == Sim.CUT; i++) { sim.Step(new Controls { moveY = push }); } return sim.z - from;
         }
 
         [Test]
@@ -385,28 +385,37 @@ namespace SwordAndSpirit.Tests
         {
             foreach (var swing in new[] { new Controls { light = true }, new Controls { heavy = true }, new Controls { thrust = true } })
             {
-                Assert.That(0.15, Is.LessThan(Carried(Sim.ATTACK, swing, false))); Assert.That(Carried(Sim.NEUTRAL, swing, false), Is.EqualTo(0f));
-                float back = Carried(Sim.RETREAT, swing, false); Assert.That(back, Is.LessThan(-0.15)); Assert.That(-1.2, Is.LessThan(back));
+                Assert.That(0.15, Is.LessThan(Carried(1f, swing, 0f))); Assert.That(Carried(0f, swing, 0f), Is.EqualTo(0f));
+                float back = Carried(-1f, swing, 0f); Assert.That(back, Is.LessThan(-0.15)); Assert.That(-1.3, Is.LessThan(back));
             }
         }
 
         [Test]
         public void SwingingOnTheRunInNeutralPlantsHimAtOnce()
         {
-            Assert.That(Carried(Sim.NEUTRAL, new Controls { light = true }, true), Is.LessThan(0.45));
+            Assert.That(Carried(0f, new Controls { light = true }, 1f), Is.LessThan(0.45));
         }
 
         [Test]
         public void NeutralFeetStayPlantedThroughAWholeCombo()
         {
-            Sim sim = Fight(9f); sim.Frame(new Controls { stance = 2 }, Sim.TICK); for (int i = 0; i < 120; i++) { sim.Step(new Controls()); } V right = sim.feet[0].at, left = sim.feet[1].at;
+            Sim sim = Fight(9f); for (int i = 0; i < 120; i++) { sim.Step(new Controls()); } V right = sim.feet[0].at, left = sim.feet[1].at;
             for (int i = 0; i < 160; i++) { sim.Step(new Controls { light = i % 20 == 0 && i < 100 }); Assert.That(Sim.Len(Sim.Sub(sim.feet[0].at, right)) + Sim.Len(Sim.Sub(sim.feet[1].at, left)), Is.LessThan(0.001)); }
         }
 
         [Test]
         public void EveryStanceStillHits()
         {
-            for (int stance = 0; stance < 3; stance++) { Sim sim = Fight(1.8f); sim.Frame(new Controls { stance = stance + 1 }, Sim.TICK); Assert.That(Play(sim, new Controls { light = true }, 0.5f).events & Sim.EV_HIT, Is.Not.Zero); }
+            foreach (float push in new[] { 1f, 0f, -1f }) { Assert.That(Play(Fight(1.8f), new Controls { light = true, moveY = push }, 0.5f).events & Sim.EV_HIT, Is.Not.Zero); }
+        }
+
+        [Test]
+        public void RunningAwayHeSpinsAndCutsBehindHim()
+        {
+            // He runs from the bag toward the camera with S held, and swings. The cut faces the bag, and he keeps backing away.
+            Sim sim = Fight(1.0f); int i = 0; for (; i < 60 && sim.z > -1.6f; i++) { sim.Step(new Controls { moveY = -1f }); } float from = sim.z; int hits = 0;
+            sim.Step(new Controls { moveY = -1f, light = true }); for (i = 0; i < 60 && sim.state == Sim.CUT; i++) { hits |= sim.TakeEvents() & Sim.EV_HIT; if (sim.t >= sim.Windup(sim.cut)) { Assert.That(System.Math.Abs(Sim.Wrap(sim.yaw - sim.camYaw)), Is.LessThan(20.0)); } sim.Step(new Controls { moveY = -1f }); }
+            Assert.That(sim.z, Is.LessThan(from - 0.2f)); Assert.That(hits, Is.Not.Zero);
         }
 
         [Test]

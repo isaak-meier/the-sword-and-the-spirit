@@ -36,9 +36,9 @@ public partial class Sim
     public Bone[] bones = new Bone[BONES];
     public float drawYaw = 0.0f;
 
-    // ---- Stances ---- what the feet do in a cut: step in, stay planted, or step back
+    // ---- Stances ---- what the feet do in a cut: step in, stay planted, or step back. The movement keys choose.
     public const int ATTACK = 0; public const int NEUTRAL = 1; public const int RETREAT = 2;
-    public int stance = ATTACK; public int footing = ATTACK; // footing = the stance the current cut started in
+    public int stance = NEUTRAL; public int footing = ATTACK; // footing = the stance the current cut started in
 
     // ---- Footsteps ----
     public Foot[] feet = new Foot[2]; // 0 = right, 1 = left

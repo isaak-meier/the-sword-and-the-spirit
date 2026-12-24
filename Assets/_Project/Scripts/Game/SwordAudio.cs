@@ -17,7 +17,7 @@ namespace SwordAndSpirit.Game
         [SerializeField] AudioClip swing;
 
         readonly Dictionary<string, AudioClip[]> clips = new Dictionary<string, AudioClip[]>(); readonly Dictionary<string, int> last = new Dictionary<string, int>();
-        readonly List<Voice> voices = new List<Voice>(); AudioSource hum; Transform ear; float duck; int phase = -1; int stance; bool rebounding;
+        readonly List<Voice> voices = new List<Voice>(); AudioSource hum; Transform ear; float duck; int phase = -1; bool rebounding;
 
         public void Build(Transform listener)
         {
@@ -49,7 +49,6 @@ namespace SwordAndSpirit.Game
             if (Is(Sim.EV_BLOCK) && !Is(Sim.EV_BREAK)) { Play("block", body, sim.stopHeavy ? 1f : 0.85f, sim.stopHeavy ? 0.92f : 1f, true); }
             if (Is(Sim.EV_BREAK)) { Play("guard_break", body, 1f, 1f, true); }
             if (mine) { bool now = sim.state == Sim.REBOUND; if (now && !rebounding) { Play("rebound", body, 0.8f); } rebounding = now; } // your own sword jumping in your hands
-            if (mine && sim.stance != stance) { stance = sim.stance; Play("step", body, 1f, stance == Sim.ATTACK ? 1.1f : stance == Sim.NEUTRAL ? 0.95f : 0.8f); } // his feet shift
             if (Is(Sim.EV_HURT) && mine) { Play("hurt", body, 0.9f); }
             if (Is(Sim.EV_KO)) { Play("knockout", body, 1f, 1f, true); }
 
