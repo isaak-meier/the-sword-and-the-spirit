@@ -40,6 +40,8 @@ Every number that shapes the feel is in `Assets/StreamingAssets/feel.txt`. Chang
 
 Press K while playing. Pick a move, then drag the dots on the swordsman: teal is his sword hand, gold the sword tip, pink his free left hand. The sliders on the right change the selected key pose. Drag a key along the timeline to change when it happens. Everything saves by itself to `Assets/StreamingAssets/moves.txt`, and both teams use it.
 
+Pick a sword at the bottom of the list on the left. That sets `sword` and `enemy_sword` in `feel.txt`.
+
 Poses are for looks only. How fast a cut is, how far it reaches and how hard it hits are in `feel.txt`.
 
 ## Change a sound

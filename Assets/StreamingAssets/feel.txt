@@ -185,5 +185,7 @@ stick_sens = 220            # stick look speed, degrees per second
 flick_degrees = 1.5         # dot only: how far the dot must be moving to choose the side of a side cut
 
 # ---- Picture ----
+sword = 3                   # which sword you carry: 1 round, 2 slim, 3 winged, 4 crown, 5 cross. Looks only
+enemy_sword = 4             # the same for the enemy
 sharpness = 0.85            # how finely the picture is drawn before it is sharpened up to full size. 1 = every pixel, 0.6 = fastest
 smooth_fps = 1              # 1 = lowers the picture sharpness a little if the game drops below 60 frames a second. 0 = never

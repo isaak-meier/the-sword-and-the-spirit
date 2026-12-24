@@ -46,6 +46,8 @@ The upper body follows key poses from `Assets/StreamingAssets/moves.txt`. `Moves
 
 `SimMotion.cs` does the rest: it blends from whatever he was doing into the next move, plants the feet, shifts his weight and bends elbows and knees to fit. `FighterView` puts models on those bones. The rules never read any of it, and the test `NewPosesNeverChangeTheFight` keeps it that way.
 
+The swords come from `Tools/ModelGenerator`: hilts are sculpted in `parts.c`, blades are built from flat facets in `generate.py`. To add one, add it there, then to `ArtSet` and `TeamColours`.
+
 `AnimationWorkshop.cs` is the editor (K). It shows moves through `SimPreview.cs`, which runs the same code as the game. `StandardMoves.cs` is the built-in copy behind "Show original" and "Reset this move". To make the current moves the new original, copy the text of `moves.txt` into it.
 
 ## Hits, blocks and the rebound

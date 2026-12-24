@@ -12,10 +12,10 @@ import numpy as np,ctypes,struct,cv2,math
 out=os.path.join(here,'..','..','Assets','_Project','Art','')
 Lb=ctypes.CDLL(os.path.join(build,'parts.so'));Lb.init();F=lambda a:a.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
 # part number: name, smallest corner, largest corner, detail in metres, triangle limit
-PARTS={0:('Torso',(-.36,-.24,-.24),(.36,.24,.66),.0075,3600),1:('Head',(-.17,-.33,-.05),(.17,.17,.42),.0045,7000),2:('UpperArm',(-.1,-.1,-.1),(.1,.1,.4),.006,700),3:('Forearm',(-.09,-.09,-.07),(.09,.09,.40),.005,1100),4:('Thigh',(-.15,-.15,-.14),(.15,.15,.56),.0085,1000),5:('Shin',(-.13,-.13,-.12),(.13,.13,.53),.007,1200),6:('Boot',(-.09,-.07,-.05),(.09,.13,.30),.006,700),7:('Sword',(-.05,-.10,-.36),(.05,.14,1.26),.004,900),9:('Fist',(-.075,-.11,-.075),(.075,.075,.09),.0028,1500),8:('Sandbag',(-.42,-.42,-.05),(.42,.42,1.52),.014,2600),
+PARTS={0:('Torso',(-.36,-.24,-.24),(.36,.24,.66),.0075,3600),1:('Head',(-.17,-.33,-.05),(.17,.17,.42),.0045,7000),2:('UpperArm',(-.1,-.1,-.1),(.1,.1,.4),.006,700),3:('Forearm',(-.09,-.09,-.07),(.09,.09,.40),.005,1100),4:('Thigh',(-.15,-.15,-.14),(.15,.15,.56),.0085,1000),5:('Shin',(-.13,-.13,-.12),(.13,.13,.53),.007,1200),6:('Boot',(-.09,-.07,-.05),(.09,.13,.30),.006,700),9:('Fist',(-.075,-.11,-.075),(.075,.075,.09),.0028,1500),20:('SwordRound',(-.055,-.20,-.55),(.055,.20,.12),.0021,0),21:('SwordSlim',(-.055,-.20,-.55),(.055,.20,.12),.0021,0),22:('SwordWinged',(-.055,-.20,-.55),(.055,.20,.12),.0021,0),23:('SwordCrown',(-.055,-.20,-.55),(.055,.20,.12),.0021,0),24:('SwordCross',(-.055,-.20,-.55),(.055,.20,.12),.0021,0),8:('Sandbag',(-.42,-.42,-.05),(.42,.42,1.52),.014,2600),
 10:('PillarTallA',(-1.1,-.1,-1.1),(1.1,7.6,1.1),.045,3000),11:('PillarTallB',(-1.1,-.1,-1.1),(1.1,7.6,1.1),.045,3000),12:('PillarBrokenA',(-1.1,-.1,-1.1),(1.1,4.2,1.1),.04,2200),13:('PillarBrokenB',(-1.1,-.1,-1.1),(1.1,5.4,1.1),.04,2400),14:('WallTall',(-1.8,-.3,-.7),(1.8,2.3,.7),.04,900),15:('WallLow',(-1.8,-.3,-.7),(1.8,1.8,.7),.04,700),16:('Rubble',(-.45,-.4,-.4),(.45,.4,.4),.03,140)}
 MAGE={2:('MageHand',(-.085,-.045,-.085),(.055,.035,.185),.00125,8000),3:('MageSleeve',(-.12,-.15,-.72),(.12,.13,.02),.0027,30000),4:('SpellBook',(-.205,-.055,-.165),(.205,.055,.165),.0021,12000),5:('Spirit',(-.24,-.02,-.33),(.24,.56,.24),.0085,1600),6:('Mage',(-.55,-.12,-.55),(.55,1.80,.75),.0085,6500)}
-CRISP=('MageHand','MageSleeve','SpellBook','Mage','Spirit','Torso','Head','UpperArm','Forearm','Fist','Thigh','Shin','Boot','Sword','Sandbag') # colours get clean edges, so these need far fewer triangles
+CRISP=('MageHand','MageSleeve','SpellBook','Mage','Spirit','Torso','Head','UpperArm','Forearm','Fist','Thigh','Shin','Boot','SwordRound','SwordSlim','SwordWinged','SwordCrown','SwordCross','Sandbag') # colours get clean edges, so these need far fewer triangles
 def look(attr,k,p):
     p=np.ascontiguousarray(p,'f4');N=np.empty_like(p);A=np.empty((len(p),6),'f4');attr(k,len(p),F(p),F(N),F(A));return N,A
 def crisp(v,f,at,rounds=3):
@@ -42,10 +42,43 @@ if len(sys.argv)>1: JOBS=[j for j in JOBS if j[1][0] in sys.argv[1:]] # name mod
 for k,(n,a,b,s,most),grid,attr in JOBS:
     a=np.array(a,'f4');b=np.array(b,'f4');d=np.ceil((b-a)/s).astype(int)+1;g=np.empty(d,'f4');grid(k,F(a),ctypes.c_float(s),*map(int,d),F(g))
     v,f,_,_=marching_cubes(g,0,spacing=(s,)*3);v=(v+a).astype('f4')
-    if most and len(f)>most: v,f=fs.simplify(v,f.astype('i4'),target_count=most)
+    if n.startswith('Sword'): # straight-sided and thin: collapse only what makes no visible difference
+        v,f=fs.simplify(v,f.astype('i4'),target_count=5200,agg=3,lossless=False)
+    elif most and len(f)>most: v,f=fs.simplify(v,f.astype('i4'),target_count=most)
     v=np.ascontiguousarray(v,'f4');N=np.empty_like(v);A=np.empty((len(v),6),'f4');attr(k,len(v),F(v),F(N),F(A))
     if n in CRISP: v,N,A,f=crisp(v,f.astype('i8'),lambda p:look(attr,k,p))
     flip=(np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])*N[f].mean(1)).sum(1)<0;f=f.copy();f[flip]=f[flip][:,::-1];P[n]=(v,N,A,f.astype('u4'))
+# ---- Blades ---- straight, two edges, the same on both sides, made of flat facets
+ramp=lambda a,b,x:(lambda t:t*t*(3-2*t))(min(1,max(0,(x-a)/(b-a))))
+BLADES={ # half width at each height, tip, length of the point, half width of the groove, where the groove ends, thickness
+'SwordRound':(lambda z:.058-.013*z,1.20,.21,.013,.78,.015),
+'SwordSlim':(lambda z:.027 if z<.12 else .037-.008*z,1.21,.16,.008,.80,.013),
+'SwordWinged':(lambda z:.052-.020*ramp(0,.10,z) if z<.10 else .032+.038*ramp(.10,.285,z) if z<.285 else .070-.022*min(1,(z-.285)/.03)-.012*max(0,z-.315),1.24,.24,.012,.90,.015),
+'SwordCrown':(lambda z:.050 if z<.025 else .068-.034*z,1.21,.14,.014,.55,.015),
+'SwordCross':(lambda z:.043-.010*z,1.20,.14,.010,.76,.014)}
+def blade(n):
+    width,tip,point,groove,end,thick=BLADES[n];lit=np.array([242,247,255])/255;dark=np.array([157,178,224])/255
+    breaks={'SwordSlim':[.119,.121],'SwordWinged':[.10,.14,.18,.22,.255,.284,.286,.315],'SwordCrown':[.024,.026]}.get(n,[])
+    zs=sorted(set(list(np.linspace(-.04,.30,15))+list(np.linspace(.30,tip-point,8))+[end-.10,end,tip-point,tip-point*.5,tip-.004]+breaks));rows=[]
+    for z in zs:
+        w=width(max(z,0))*min(1,max(.02,(tip-z)/point)**.9);t=thick*min(1,w/.030);f=max(1e-5,groove*min(1,max(0,(end-z)/.10)));e=min(.012,w*.45);f=min(f,w*.4);k=t*(1-.62*min(1,f/groove))
+        rows.append([(-w,0),(-w+e,t*.62),(-f,t),(-f*.55,k),(f*.55,k),(f,t),(w-e,t*.62),(w,0)])
+    paint=[(1.0,1.22),(.90,1.0),(.66,.70),(.72,.76),(.66,.70),(.90,1.0),(1.0,1.22)];V=[];N=[];A=[]
+    for side in (1,-1):
+        for i in range(len(zs)-1):
+            for j in range(7):
+                a,b=rows[i][j],rows[i][j+1];c,d=rows[i+1][j],rows[i+1][j+1];q=[np.array([side*p[1],p[0],z]) for p,z in ((a,zs[i]),(b,zs[i]),(c,zs[i+1]),(d,zs[i+1]))]
+                L=np.minimum(lit*paint[j][0] if paint[j][0]<1 else np.ones(3),1);K=np.minimum(dark*paint[j][1],1)
+                for tri in ((0,1,2),(1,3,2)):
+                    P0,P1,P2=(q[x] for x in tri);m=np.cross(P1-P0,P2-P0);l=np.linalg.norm(m)
+                    if l<1e-9: continue
+                    m/=l
+                    if m[0]*side<0: P1,P2=P2,P1;m=-m
+                    V+=[P0,P1,P2];N+=[m]*3;A+=[np.concatenate([L,K])]*3
+    return np.array(V,'f4'),np.array(N,'f4'),np.array(A,'f4'),np.arange(len(V)).reshape(-1,3).astype('u4')
+for n in BLADES:
+    if n not in P: continue
+    v,N,A,T=P[n];v2,N2,A2,T2=blade(n);P[n]=(np.vstack([v,v2]),np.vstack([N,N2]),np.vstack([A,A2]),np.vstack([T,T2+len(v)]))
 C=lambda h:np.array([(h>>16)&255,(h>>8)&255,h&255],'f4')/255
 def save(n,v,N,A,T,uv=None,mask=None):
     k=len(v);d=np.zeros(k,np.dtype([('p','<f4',3),('n','<i2',3),('c','u1',6),('u','<u2',2),('m','u1')]))

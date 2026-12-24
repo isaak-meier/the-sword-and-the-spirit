@@ -13,6 +13,35 @@ static void hairInit(){
  gs(-.08,-.01,-.04,-.115,-.03,-.09,-.130,-.055,-.16,.040);gs(-.035,-.02,-.085,-.05,-.03,-.15,-.055,-.065,-.215,.044);gs(.03,-.02,-.085,.04,-.035,-.15,.045,-.075,-.215,.044);gs(.08,-.01,-.04,.115,-.025,-.09,.128,-.055,-.155,.040);
  gs(-.04,-.06,-.07,-.05,-.095,-.10,-.05,-.135,-.125,.034);gs(.02,-.06,-.075,.02,-.10,-.105,.025,-.145,-.13,.034);}
 static float ringBand(v3 q,float R,float rr,float sy){float tr=sqrtf(q.x*q.x*.95f+q.z*q.z*1.08f);return sqrtf((tr-R)*(tr-R)+q.y*q.y*sy)-rr;}
+// ---- Swords ---- Everything but the blade, which generate.py builds. z runs from the guard (0) toward the tip, y toward either edge, x through the flat.
+// A tapered stroke in the plane of the sword, bent through a middle point, h thick either side
+static float stroke(v3 l,float y0,float z0,float r0,float y1,float z1,float r1,float y2,float z2,float r2,float h){v3 q=V(0,fabsf(l.y),l.z);float px=y0,pz=z0,pr=r0,d=9;
+ for(int i=1;i<=9;i++){float t=i/9.f,u=1-t;float y=u*u*y0+2*u*t*y1+t*t*y2,z=u*u*z0+2*u*t*z1+t*t*z2,r=u*u*r0+2*u*t*r1+t*t*r2;d=mn(d,rc(q,V(0,px,pz),V(0,y,z),pr,r));px=y;pz=z;pr=r;}
+ float e=mn(.0055f,h*.5f);d+=e;float b=fabsf(l.x)-h+e;return len(V(mx(d,0),mx(b,0),0))+mn(mx(d,b),0)-e;}
+static float disc(v3 l,float z,float r,float h){float d=sqrtf(l.y*l.y+(l.z-z)*(l.z-z))-r,b=fabsf(l.x)-h;return len(V(mx(d,0),mx(b,0),0))+mn(mx(d,b),0)-.003f;}
+static float ring(v3 l,float y,float z,float R,float r){float q=sqrtf((l.y-y)*(l.y-y)+(l.z-z)*(l.z-z))-R;return sqrtf(q*q+l.x*l.x)-r;}
+static float gem(v3 l,float z,float ry,float rz,float h){float ax=fabsf(l.x);return (ax/h+fabsf(l.y)/ry+fabsf(l.z-z)/rz-1)/sqrtf(1/(h*h)+1/(ry*ry)+1/(rz*rz));}
+static float collar(v3 l,float z,float r,float h){float d=sqrtf(l.x*l.x+l.y*l.y)-r,b=fabsf(l.z-z)-h;return len(V(mx(d,0),mx(b,0),0))+mn(mx(d,b),0)-.003f;}
+static void swordPart(int k,v3 l,float*M){v3 m=V(l.x,fabsf(l.y),l.z);M[GRIP]=rc(l,V(0,0,-.355f),V(0,0,-.07f),k==21?.0165f:.0185f,k==21?.0185f:.0205f)+.0012f*sinf(l.z*230+l.y*90);float g=9;
+ if(k==20){ // round pommel, heavy stepped guard with a gem
+  g=stroke(l,0,-.052f,.030f,.07f,-.062f,.026f,.130f,-.040f,.020f,.016f);g=mn(g,stroke(l,.126f,-.045f,.019f,.146f,-.020f,.013f,.140f,.036f,.003f,.013f));g=smin(g,stroke(l,.058f,-.035f,.018f,.066f,-.005f,.010f,.058f,.030f,.003f,.013f),.008f);g=smin(g,disc(l,-.045f,.038f,.019f),.010f);
+  g=mn(g,mx(disc(l,-.405f,.047f,.016f),-disc(l,-.405f,.029f,.05f)));g=mn(g,collar(l,-.345f,.022f,.010f));M[TEAL]=mn(disc(l,-.405f,.027f,.012f),gem(l,-.045f,.036f,.036f,.036f));}
+ if(k==21){ // ring pommel, long grip, slim arms that curve toward the blade
+  g=stroke(l,0,-.048f,.017f,.085f,-.066f,.012f,.142f,.030f,.0085f,.010f);g=mn(g,ell(sub(m,V(0,.143f,.034f)),V(.013f,.013f,.017f)));g=smin(g,rc(l,V(0,0,-.075f),V(0,0,.010f),.024f,.015f),.010f);g=mn(g,stroke(l,.0f,-.02f,.018f,.022f,.02f,.010f,.012f,.085f,.002f,.013f));
+  g=mn(g,mn(collar(l,-.215f,.023f,.007f),mn(collar(l,-.232f,.020f,.004f),collar(l,-.350f,.020f,.008f))));g=mn(g,ring(l,0,-.400f,.029f,.0095f));g=mn(g,rc(l,V(0,0,-.44f),V(0,0,-.462f),.010f,.005f));M[TEAL]=ell(sub(l,V(0,0,-.400f)),V(.012f,.017f,.017f));}
+ if(k==22){ // winged guard, spearhead pommel, blade with a stepped collar
+  g=stroke(l,0,-.060f,.026f,.105f,-.088f,.024f,.172f,.004f,.002f,.013f);g=smin(g,stroke(l,.02f,-.045f,.020f,.090f,-.050f,.017f,.128f,.036f,.002f,.013f),.005f);g=smin(g,stroke(l,.012f,-.030f,.017f,.055f,-.020f,.012f,.078f,.052f,.002f,.012f),.005f);
+  g=smin(g,gem(l,-.040f,.046f,.075f,.030f)-.002f,.010f);g=mn(g,collar(l,-.352f,.023f,.008f));g=mn(g,gem(l,-.440f,.034f,.092f,.026f)-.002f);g=mn(g,stroke(l,.0f,-.375f,.012f,.030f,-.385f,.008f,.034f,-.352f,.002f,.009f));M[TEAL]=gem(l,-.040f,.024f,.040f,.042f);}
+ if(k==23){ // scrolled guard, crown pommel, broad blade
+  g=stroke(l,0,-.050f,.022f,.050f,-.070f,.016f,.085f,-.045f,.011f,.012f);
+  for(int i=0;i<2;i++){float cy=i?.050f:.112f,cz=i?.012f:-.036f,R=i?.019f:.034f,r=i?.0075f:.0105f;float an=atan2f(m.z-cz,m.y-cy);float open=i?2.4f:-2.5f;float da=fabsf(remainderf(an-open,6.28318f));float grow=ss(0,1.6f,da);float q=ring(m,cy,cz,R*(.72f+.28f*grow),r*(.45f+.55f*grow));if(da<.35f)q=mx(q,(.35f-da)*R);g=mn(g,q);}
+  g=mn(g,ell(sub(m,V(0,.112f,-.036f)),V(.012f,.011f,.011f)));g=mn(g,stroke(l,.140f,-.030f,.009f,.165f,-.040f,.006f,.168f,-.072f,.002f,.008f));g=smin(g,ell(sub(l,V(0,0,-.042f)),V(.026f,.034f,.040f)),.010f);
+  g=mn(g,mn(collar(l,-.345f,.024f,.007f),collar(l,-.378f,.019f,.012f)));g=mn(g,collar(l,-.398f,.028f,.006f));g=mn(g,stroke(l,.012f,-.402f,.012f,.044f,-.430f,.011f,.022f,-.482f,.002f,.011f));g=mn(g,rc(l,V(0,0,-.40f),V(0,0,-.497f),.013f,.002f));{v3 q=V(l.y,l.x,l.z);g=mn(g,stroke(q,.012f,-.402f,.012f,.040f,-.430f,.010f,.020f,-.476f,.002f,.010f));}
+  M[TEAL]=ell(sub(l,V(0,0,-.042f)),V(.031f,.017f,.022f));}
+ if(k==24){ // plain cross with flared ends
+  g=box(sub(l,V(0,0,-.045f)),V(.014f,.128f,.0125f),.005f);g=smin(g,box(sub(l,V(0,0,-.045f)),V(.019f,.030f,.022f),.007f),.012f);g=smin(g,ell(sub(m,V(0,.152f,-.045f)),V(.013f,.030f,.0115f)),.006f);g=smin(g,ell(sub(V(l.x,m.y,fabsf(l.z+.045f)),V(0,.130f,.014f)),V(.012f,.010f,.015f)),.006f);
+  g=mn(g,stroke(l,.0f,-.03f,.020f,.020f,.0f,.010f,.0f,.050f,.002f,.016f));g=mn(g,mn(collar(l,-.345f,.022f,.008f),mn(collar(l,-.19f,.0235f,.0045f),collar(l,-.09f,.0235f,.0045f))));g=mn(g,smin(ell(sub(l,V(0,0,-.395f)),V(.030f,.033f,.034f)),ell(sub(l,V(0,0,-.435f)),V(.012f,.012f,.014f)),.010f));M[TEAL]=ell(sub(V(fabsf(l.x),l.y,l.z),V(.026f,0,-.395f)),V(.009f,.015f,.016f));}
+ M[GOLD]=g;}
 static float part(int k,v3 l,float*M){for(int i=0;i<NM;i++)M[i]=9;v3 b=V(l.x,l.z,l.y); // x his left, y up, z forward
  if(k==0){ // torso, origin at the hips, neck at y=.5
   float t=rc(b,V(0,.02,-.005),V(0,.16,.0),.116,.106);t=smin(t,rc(b,V(0,.16,0),V(0,.335,.0),.104,.138),.05f);t=smin(t,rc(b,V(-.165,.425,-.01),V(.165,.425,-.01),.076,.076),.07f);
@@ -48,6 +77,7 @@ static float part(int k,v3 l,float*M){for(int i=0;i<NM;i++)M[i]=9;v3 b=V(l.x,l.z
   if(i<2){s=mn(s,box(sub(q,V(0,h+.2f,0)),V(R*1.5f,.22,R*1.5f),.03)+ro+ss(.6f,.78f,ns(mul(w,2.1f)))*.10f);s=mn(s,mx(oct-R*1.24f,fabsf(q.y-h+.12f)-.14f)+ro*.6f);}M[PILLAR]=s;}
  if(k==14||k==15){v3 q=l;float h=k==14?1.9f:1.35f;v3 w=add(q,V(k*5.f,0,2));float ro=(ns(mul(w,3.f))-.5f)*.10f+(ns(mul(w,8.f))-.5f)*.03f;float s=box(sub(q,V(0,h*.5f-.1f,0)),V(1.56,h*.5f+.1f,.42),.05)+ro;float c=q.y/.62f,g=fabsf(c-floorf(c)-.5f);float bx=q.x/1.1f+.5f*(((int)floorf(c))&1),g2=fabsf(bx-floorf(bx)-.5f);s+=.028f*mx(ss(.455f,.5f,g),ss(.475f,.5f,g2));s=mn(s,box(sub(q,V(0,h+.02f,0)),V(1.60,.11,.50),.03)+ro*.7f);M[WALL]=s;}
  if(k==16){v3 q=l;M[PILLAR]=box(V(q.x*.9f+q.y*.3f,q.y*.95f-q.x*.3f,q.z),V(.24,.17,.20),.03)+(ns(mul(q,7.f))-.5f)*.10f;}
+ if(k>=20&&k<=24)swordPart(k,l,M);
  float d=9;for(int i=1;i<NM;i++)d=mn(d,M[i]);return d;}
 void init(){SS=styles(2);setup();hairInit();}
 void grid(int k,float*o,float s,int nx,int ny,int nz,float*out){
@@ -55,14 +85,15 @@ void grid(int k,float*o,float s,int nx,int ny,int nz,float*out){
  for(int i=0;i<nx;i++)for(int j=0;j<ny;j++)for(int q=0;q<nz;q++){float M[NM];out[((size_t)i*ny+j)*nz+q]=part(k,V(o[0]+i*s,o[1]+j*s,o[2]+q*s),M);}}
 void attr(int k,int n,float*P,float*N,float*A){
  #pragma omp parallel for
- for(int i=0;i<n;i++){v3 p=V(P[i*3],P[i*3+1],P[i*3+2]);float M[NM],e=k>=10?.02f:.0025f;v3 g=V(part(k,add(p,V(e,0,0)),M)-part(k,sub(p,V(e,0,0)),M),part(k,add(p,V(0,e,0)),M)-part(k,sub(p,V(0,e,0)),M),part(k,add(p,V(0,0,e)),M)-part(k,sub(p,V(0,0,e)),M));g=nrm(g);N[i*3]=g.x;N[i*3+1]=g.y;N[i*3+2]=g.z;part(k,p,M);int m=1;for(int j=1;j<NM;j++)if(M[j]<M[m])m=j;v3 L=SS.col[m],K=SS.dk[m];v3 b=V(p.x,p.z,p.y);float rim=0;
+ for(int i=0;i<n;i++){v3 p=V(P[i*3],P[i*3+1],P[i*3+2]);float M[NM],e=k>=10&&k<20?.02f:k>=20?.0012f:.0025f;v3 g=V(part(k,add(p,V(e,0,0)),M)-part(k,sub(p,V(e,0,0)),M),part(k,add(p,V(0,e,0)),M)-part(k,sub(p,V(0,e,0)),M),part(k,add(p,V(0,0,e)),M)-part(k,sub(p,V(0,0,e)),M));g=nrm(g);N[i*3]=g.x;N[i*3+1]=g.y;N[i*3+2]=g.z;part(k,p,M);int m=1;for(int j=1;j<NM;j++)if(M[j]<M[m])m=j;v3 L=SS.col[m],K=SS.dk[m];v3 b=V(p.x,p.z,p.y);float rim=0;
   if(k==0&&m==TOP){float dd=dot(sub(b,V(0,.30,0)),nrm(V(.80,.60,0)));if(fabsf(dd)<.011f){L=SS.col[GOLD];K=SS.dk[GOLD];}else if(dd>0&&dd<.055f){L=mul(L,1.22f);K=mul(K,1.2f);}if(fabsf(b.y-.165f)<.005f){L=mul(L,.7f);K=mul(K,.7f);}if(b.z<-.02f){ // emblem on his back
     float x=b.x,y=b.y-.31f,r=sqrtf(x*x+y*y);if((r<.070f&&r>.054f)||(fabsf(x)<.0065f&&fabsf(y)<.115f)||(fabsf(y)<.006f&&fabsf(x)<.036f)){L=SS.col[HAIR];K=SS.dk[HAIR];}}}
   if(m==ARMOR){v3 q=sub(b,V(.205,.462,-.005));float yy=q.y*.88f-q.x*.47f;float e=fmodf(fabsf(yy-.02f)*29.4f+.2f,1.f);if(e<.22f){L=SS.col[GOLD];K=SS.dk[GOLD];}}
-  if(m==PANTS&&k>=4){float s=fabsf(sinf(p.z*21+p.x*16));if(s<.10f){L=mul(L,.8f);K=mul(K,.8f);}}
+  if(m==PANTS&&k>=4&&k<20){float s=fabsf(sinf(p.z*21+p.x*16));if(s<.10f){L=mul(L,.8f);K=mul(K,.8f);}}
   if(m==WRAP){if(sinf(p.z*(k==3?175:160)+p.x*(k==3?55:60))<-.80f)L=mix3(K,L,.35f);}
   if(k==6&&p.y<-.022f){L=mul(L,.55f);K=mul(K,.55f);}
   if(m==HAIR&&k==1){v3 h=V(p.x,p.z-.135f,p.y);float an=atan2f(h.x,-h.z+.02f);if(sinf(an*13+h.y*22)<-.80f)L=mix3(L,K,.55f);if(fabsf(h.y-.088f-.012f*sinf(an*17))<.009f)L=V(1,1,1),K=mul(K,1.15f);}
+  if(m==GRIP&&k>=20){float q=sinf(p.z*(k==22?150:115)+fabsf(p.y)*(k==22?150:0)+(k==22?0:p.x*70));if(q>.55f){L=mul(L,.62f);K=mul(K,.7f);}}
   if(m==STEEL){float x=p.z,y=-p.y+.050f*x*x;if(y>.010f){L=mul(L,.80f);K=mul(K,.80f);}else if(y<-.024f){L=V(1,1,1);K=mul(K,1.25f);}}
   if(m==TEAL&&k==0){float s=sinf(atan2f(b.z,b.x)*9+b.y*70);if(s<-.86f){L=mix3(L,K,.6f);}}
   if(k==8&&m==BANNER){L=C(0xE9CF9C);K=C(0x9C7480);float y=p.z-.72f,an=atan2f(p.y,p.x);if(fabsf(fmodf(an+6.2832f,1.5708f)-.785f)<.018f){L=mul(L,.72f);K=mul(K,.8f);}float X=fabsf(fmodf(an+6.2832f,3.14159f)-1.5708f)*.37f,Y=y-.22f,r=sqrtf(X*X+Y*Y);if((r<.13f&&r>.105f)||r<.032f){L=C(0xC4574A);K=C(0x7E3048);}}

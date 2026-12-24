@@ -7,7 +7,10 @@ namespace SwordAndSpirit.Presentation
     public class ArtSet : ScriptableObject
     {
         [Header("Fighter")]
-        public Mesh torso, head, upperArm, forearm, fist, thigh, shin, boot, sword;
+        public Mesh torso, head, upperArm, forearm, fist, thigh, shin, boot;
+        public Mesh swordRound, swordSlim, swordWinged, swordCrown, swordCross;
+        public static readonly string[] SwordNames = { "Round", "Slim", "Winged", "Crown", "Cross" };
+        public Mesh Sword(int which) { switch (which) { case 1: return swordRound; case 2: return swordSlim; case 4: return swordCrown; case 5: return swordCross; default: return swordWinged; } } // 1 to 5
 
         [Header("Arena")]
         public Mesh sandbag, rope, banner, wallTall, wallLow, rubble;

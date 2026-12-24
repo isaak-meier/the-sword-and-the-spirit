@@ -113,7 +113,7 @@ namespace SwordAndSpirit.Editor
             art.effects = new Material(Shader.Find("SwordAndSpirit/Painted Effects")); art.effects.SetTexture("_Noise", noise); Save(art.effects, Materials + "Effects.mat");
 
             art.torso = Model("Torso"); art.head = Model("Head"); art.upperArm = Model("UpperArm"); art.forearm = Model("Forearm");
-            art.thigh = Model("Thigh"); art.shin = Model("Shin"); art.boot = Model("Boot"); art.sword = Model("Sword");
+            art.thigh = Model("Thigh"); art.shin = Model("Shin"); art.boot = Model("Boot"); // the rest are found by name, in FillModels
             art.sandbag = Model("Sandbag"); art.rope = Model("Rope"); art.banner = Model("Banner");
             art.wallTall = Model("WallTall"); art.wallLow = Model("WallLow"); art.rubble = Model("Rubble");
             Mesh a = Model("PillarTallA"), b = Model("PillarTallB"), c = Model("PillarBrokenA"), d = Model("PillarBrokenB");

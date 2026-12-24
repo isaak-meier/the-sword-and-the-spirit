@@ -10,14 +10,15 @@ namespace SwordAndSpirit.Presentation
 
         Transform torso, head, sword; Material skin, chest, steel;
         readonly Transform[] arms = new Transform[4], fists = new Transform[2], legs = new Transform[6];
+        ArtSet art; int carried; MeshFilter blade;
         ClothRibbon scarfLong, scarfShort, sashLong, sashShort;
 
         public void Build(ArtSet art)
         {
-            skin = new Material(art.character); steel = new Material(art.character); chest = new Material(art.character); // his own copies, so he can flash without anyone else doing so
+            this.art = art; skin = new Material(art.character); steel = new Material(art.character); chest = new Material(art.character); // his own copies, so he can flash without anyone else doing so
             torso = Convert.Piece("Torso", art.torso, chest, transform);
             head = Convert.Piece("Head", art.head, skin, transform);
-            sword = Convert.Piece("Sword", art.sword, steel, transform);
+            sword = Convert.Piece("Sword", art.Sword(3), steel, transform); blade = sword.GetComponent<MeshFilter>(); carried = 3;
             for (int side = 0; side < 2; side++)
             {
                 string label = side == 0 ? "Right " : "Left ";
@@ -33,6 +34,9 @@ namespace SwordAndSpirit.Presentation
             sashLong = new ClothRibbon("Sash, long tail", art, transform, 5, 0.12f, 0.035f, 0.06f, false, 3.1f);
             sashShort = new ClothRibbon("Sash, short tail", art, transform, 4, 0.11f, 0.035f, 0.055f, false, 4.4f);
         }
+
+        /// <summary>Hands him another sword, 1 to 5. They all swing the same.</summary>
+        public void Carry(int which) { which = Mathf.Clamp(which, 1, ArtSet.SwordNames.Length); if (which == carried) { return; } carried = which; blade.sharedMesh = art.Sword(which); }
 
         public void Draw(Sim sim, float dt)
         {

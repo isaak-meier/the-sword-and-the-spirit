@@ -26,6 +26,18 @@ namespace SwordAndSpirit.Game
             Reload();
         }
 
+        /// <summary>Changes one number in the file and leaves everything else in it, notes included, as it is.</summary>
+        public void Save(string name, string value)
+        {
+            try
+            {
+                string text = File.ReadAllText(path); var line = new System.Text.RegularExpressions.Regex("(?m)^(" + name + @"[ \t]*=[ \t]*)[^#\r\n]*?([ \t]*(#.*)?\r?)$");
+                text = line.IsMatch(text) ? line.Replace(text, m => m.Groups[1].Value + value + m.Groups[2].Value, 1) : text.TrimEnd() + "\n" + name + " = " + value + "\n";
+                File.WriteAllText(path, text); loaded = default; Reload();
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Note = "Could not save feel.txt: " + e.Message; }
+        }
+
         public void Reload()
         {
             try

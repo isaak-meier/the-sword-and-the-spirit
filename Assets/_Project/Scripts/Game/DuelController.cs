@@ -79,7 +79,7 @@ namespace SwordAndSpirit.Game
             float dt = Time.unscaledDeltaTime;
             feel.Tick(dt);
             picture.Tick(dt, Sim.sharpness, Sim.smooth_fps > 0.5f);
-            if (AnimationWorkshop.Pressed()) { if (workshop.Open) { workshop.End(); } else { workshop.Begin(moves, new Sim(), feel.Text, view); } Stage(workshop.Open); }
+            if (AnimationWorkshop.Pressed()) { if (workshop.Open) { workshop.End(); } else { workshop.Begin(moves, feel, new Sim(), view); } Stage(workshop.Open); }
             if (staged) { if (workshop.Open) { Pose(dt); return; } Stage(false); }
             moves.Tick(dt);
             if (PlayerControls.PracticePressed()) { if (Sim.Fighting()) { Sim.EndMatch(); } else { Sim.StartMatch(enemy); } }
@@ -89,7 +89,7 @@ namespace SwordAndSpirit.Game
             eye.SetPositionAndRotation(new Vector3(Sim.eyeX, Sim.eyeY, Sim.eyeZ), Quaternion.Euler(Sim.lookPitch, Sim.lookYaw, Sim.eyeRoll));
             view.fieldOfView = Sim.fov;
             arena.Draw(Sim, eye.position);
-            Show(ours, Sim, eye, dt);
+            ours.fighter.Carry((int)Sim.sword); theirs.fighter.Carry((int)Sim.enemy_sword); Show(ours, Sim, eye, dt);
             bool fighting = Sim.Fighting(); if (theirs.root.gameObject.activeSelf != fighting) { theirs.root.gameObject.SetActive(fighting); }
             if (fighting) { Show(theirs, enemy, eye, dt); }
             effects.Draw(Sim, eye, dt);
@@ -105,7 +105,7 @@ namespace SwordAndSpirit.Game
         void Pose(float dt)
         {
             workshop.Tick(dt); Transform eye = view.transform; arena.Draw(workshop.Figure, eye.position);
-            ours.fighter.Draw(workshop.Figure, dt); ours.slash.Draw(workshop.Figure, eye.position, dt);
+            ours.fighter.Carry(workshop.Carried); ours.fighter.Draw(workshop.Figure, dt); ours.slash.Draw(workshop.Figure, eye.position, dt);
         }
 
         void Show(TeamView team, Sim sim, Transform eye, float dt)

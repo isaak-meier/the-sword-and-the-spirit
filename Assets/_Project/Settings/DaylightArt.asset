@@ -20,7 +20,11 @@ MonoBehaviour:
   thigh: {fileID: -8670151273213183110, guid: 9f34f6e03b2c34f4e8784df83dd88941, type: 3}
   shin: {fileID: -8670151273213183110, guid: 8e59eab7987bd4a7a979836497db2459, type: 3}
   boot: {fileID: -8670151273213183110, guid: 41d9742cc977a4bea80d14e1de7c9dbf, type: 3}
-  sword: {fileID: -8670151273213183110, guid: 3253dc0e9dc1948498918297be225d1d, type: 3}
+  swordRound: {fileID: -8670151273213183110, guid: 92881e4ac381a4b3582be59ffef59100, type: 3}
+  swordSlim: {fileID: -8670151273213183110, guid: 7f800e855ef544d8586a607265caa8cb, type: 3}
+  swordWinged: {fileID: -8670151273213183110, guid: 51f2c7dfc092748aeaab8e9368a1324b, type: 3}
+  swordCrown: {fileID: -8670151273213183110, guid: 5893cfa0e8f8041539c03b3cea5e6c0f, type: 3}
+  swordCross: {fileID: -8670151273213183110, guid: be75f5306695345bc95825d0965dab4e, type: 3}
   sandbag: {fileID: -8670151273213183110, guid: cffa771f517af48c39964ec1b507eb6f, type: 3}
   rope: {fileID: -8670151273213183110, guid: 4a996c4a74b7c49b6a2c2fa3bfd7b36a, type: 3}
   banner: {fileID: -8670151273213183110, guid: 53102acf8208b45e988572a2655e6d93, type: 3}

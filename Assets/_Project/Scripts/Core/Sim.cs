@@ -111,6 +111,8 @@ public partial class Sim
     public float foe_damage = 8.0f; // spirit: damage per bite, in a match
     public float partner_helps = 1.0f; // 1 = the computer plays your partner. 0 = your partner stands still
     public float partner_skill = 0.45f; // how good your partner is, 0 to 1
+    public float sword = 3.0f;       // which sword you carry: 1 round, 2 slim, 3 winged, 4 crown, 5 cross. Looks only
+    public float enemy_sword = 4.0f; // the same for the enemy
     public float sharpness = 0.85f; // how finely the picture is drawn before it is sharpened up to full size. 1 = every pixel, 0.6 = fastest
     public float smooth_fps = 1.0f; // 1 = lowers the picture sharpness a little if the game drops below 60 frames a second. 0 = never
     public float rebound_time = 0.5f; // a cut into a raised guard bounces off: seconds before you can attack again
@@ -262,6 +264,8 @@ public partial class Sim
         if (name == "foe_damage") { foe_damage = value; return true; }
         if (name == "partner_helps") { partner_helps = value; return true; }
         if (name == "partner_skill") { partner_skill = value; return true; }
+        if (name == "sword") { sword = value; return true; }
+        if (name == "enemy_sword") { enemy_sword = value; return true; }
         if (name == "sharpness") { sharpness = value; return true; }
         if (name == "smooth_fps") { smooth_fps = value; return true; }
         if (name == "rebound_time") { rebound_time = value; return true; }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SwordAndSpirit.Core;
+using SwordAndSpirit.Presentation;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -34,12 +35,16 @@ namespace SwordAndSpirit.Game
         public bool Open { get; private set; }
         public Sim Figure { get; private set; }
 
+        /// <summary>The sword to show: yours, or the enemy's while you are choosing that one.</summary>
+        public int Carried => Mathf.Clamp((int)(enemySword ? Figure.enemy_sword : Figure.sword), 1, ArtSet.SwordNames.Length);
+        bool enemySword; FeelTuning feel;
+
         MoveFile file; int move = Sim.CUTS, key; float seconds, speed = 0.25f; bool playing = true, original, dirty, stale = true;
         float yaw = 205f, pitch = 8f, distance = 4.1f; Camera view; string note = "";
         int held = -1, slider = -1; bool turning, scrubbing, sliding; float grabDepth; Vector3 grabFrom; // what the mouse is holding
         readonly List<V> trail = new List<V>(); readonly List<Move> undo = new List<Move>(), redo = new List<Move>();
         readonly Dictionary<int, float> grabbed = new Dictionary<int, float>();
-        GUIStyle small, strong, button; Texture2D disc; float wide;
+        GUIStyle small, strong, centred, button; Texture2D disc; float wide;
 
         Move Current => file.Book.Find(Sim.MoveNames[move]);
         float Length => Figure.MoveSeconds(move);
@@ -47,9 +52,9 @@ namespace SwordAndSpirit.Game
 
         public static bool Pressed() => Keyboard.current != null && Keyboard.current.kKey.wasPressedThisFrame;
 
-        internal void Begin(MoveFile file, Sim tuning, string feel, Camera view)
+        internal void Begin(MoveFile file, FeelTuning feel, Sim tuning, Camera view)
         {
-            this.file = file; this.view = view; Figure = tuning; FeelFile.Apply(Figure, feel); Figure.moves = file.Book; Figure.Start();
+            this.file = file; this.feel = feel; this.view = view; enemySword = false; Figure = tuning; FeelFile.Apply(Figure, feel.Text); Figure.moves = file.Book; Figure.Start();
             Open = true; stale = true; held = -1; slider = -1; turning = scrubbing = sliding = false; Select(move); PlayerControls.CaptureMouse(false);
         }
 
@@ -149,7 +154,7 @@ namespace SwordAndSpirit.Game
 
         void MakeStyles()
         {
-            small = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleLeft }; strong = new GUIStyle(small) { fontSize = 16, fontStyle = FontStyle.Bold }; button = new GUIStyle(GUI.skin.button) { fontSize = 14 };
+            small = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleLeft }; centred = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter }; strong = new GUIStyle(small) { fontSize = 16, fontStyle = FontStyle.Bold }; button = new GUIStyle(GUI.skin.button) { fontSize = 14 };
             disc = new Texture2D(32, 32, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
             for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) { float r = Mathf.Sqrt((x - 15.5f) * (x - 15.5f) + (y - 15.5f) * (y - 15.5f)); disc.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(15.5f - r))); }
             disc.Apply();
@@ -189,9 +194,18 @@ namespace SwordAndSpirit.Game
 
         void Moves()
         {
-            Fill(10f, 10f, 170f, 470f, Ink); Say(22f, 16f, 150f, "Moves", strong, Color.white);
+            Fill(10f, 10f, 170f, 584f, Ink); Say(22f, 16f, 150f, "Moves", strong, Color.white);
             for (int i = 0; i < Titles.Length; i++) { if (Press(20f, 46f + i * 29f, 150f, Titles[i], i == move)) { Settle(); key = 0; Select(i); playing = true; } }
-            if (Press(20f, 436f, 150f, "Back to the fight (K)", false)) { End(); }
+            Say(22f, 428f, 150f, "Sword", strong, Color.white); if (Press(20f, 456f, 72f, "Yours", !enemySword)) { enemySword = false; } if (Press(98f, 456f, 72f, "Enemy", enemySword)) { enemySword = true; }
+            if (Press(20f, 487f, 28f, "<", false)) { Choose(-1); } if (Press(142f, 487f, 28f, ">", false)) { Choose(1); }
+            GUI.Label(new Rect(48f, 488f, 94f, 24f), ArtSet.SwordNames[Carried - 1], centred);
+            if (Press(20f, 556f, 150f, "Back to the fight (K)", false)) { End(); }
+        }
+
+        void Choose(int step)
+        {
+            int count = ArtSet.SwordNames.Length, next = (Carried - 1 + step + count) % count + 1; if (enemySword) { Figure.enemy_sword = next; } else { Figure.sword = next; }
+            feel.Save(enemySword ? "enemy_sword" : "sword", next.ToString()); note = "Saved";
         }
 
         void Sliders()
@@ -253,7 +267,7 @@ namespace SwordAndSpirit.Game
 
         void Mouse(Event e)
         {
-            Vector2 m = e.mousePosition; bool panel = m.x < 185f && m.y < 485f || m.x > wide - 332f && m.y < 652f || m.y > 738f && m.x > 188f && m.x < wide - 188f;
+            Vector2 m = e.mousePosition; bool panel = m.x < 185f && m.y < 598f || m.x > wide - 332f && m.y < 652f || m.y > 738f && m.x > 188f && m.x < wide - 188f;
             if (e.rawType == EventType.MouseUp) { held = -1; slider = -1; turning = scrubbing = sliding = false; Settle(); return; }
             if (e.type == EventType.ScrollWheel && !panel) { distance = Mathf.Clamp(distance * (1f + e.delta.y * 0.03f), 1.2f, 9f); e.Use(); return; }
             if (e.type == EventType.MouseDown)

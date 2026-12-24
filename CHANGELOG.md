@@ -5,6 +5,7 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- Five swords to choose from, for you and for the enemy: round, slim, winged, crown and cross. They all swing the same
 - Animation workshop (K): pause on any of the swordsman's moves, scrub it in slow motion, and pose him by dragging his hands and the sword tip. Saves to `moves.txt`
 - A blocked cut rebounds: the blade springs back, and the attacker cannot attack again until it settles
 - Damage numbers over whoever is hit: yellow for damage you deal, red for damage you take
@@ -33,6 +34,7 @@ First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 - Tests for cut timing, reach, parrying and repeatability
 
 ### Fixed
+- The sword was upside down: its blade curved toward the wrong side. The new swords are straight and the same on both sides
 - Play showed an empty screen when Unity had opened a blank scene, as it can after a crash. Play now always starts the game
 - The game ran at about 50 frames a second on an M1 MacBook Air. Models carry about a tenth of the triangles with the same look, the floor shader does less work, and the picture is drawn at 85% and sharpened up
 - R no longer restarts a match
