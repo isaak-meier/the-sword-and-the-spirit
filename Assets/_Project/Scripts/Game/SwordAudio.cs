@@ -17,7 +17,7 @@ namespace SwordAndSpirit.Game
         [SerializeField] AudioClip swing;
 
         readonly Dictionary<string, AudioClip[]> clips = new Dictionary<string, AudioClip[]>(); readonly Dictionary<string, int> last = new Dictionary<string, int>();
-        readonly List<Voice> voices = new List<Voice>(); AudioSource hum; Transform ear; float duck; int phase = -1; bool rebounding;
+        readonly List<Voice> voices = new List<Voice>(); AudioSource hum; Transform ear; float duck, loud = 0.8f; int phase = -1; bool rebounding;
 
         public void Build(Transform listener)
         {
@@ -37,6 +37,7 @@ namespace SwordAndSpirit.Game
         /// <param name="mine">false for the other team, which is a little quieter</param>
         public void React(Sim sim, int events, bool mine)
         {
+            if (mine) { loud = Mathf.Max(0f, sim.sound_volume); }
             Vector3 body = new Vector3(sim.x, sim.y + 1f, sim.z), mage = new Vector3(sim.mageX, sim.mageY, sim.mageZ), hit = sim.hitSpot.ToWorld(), foe = sim.foeSpot.ToWorld(); float team = mine ? 1f : 0.75f;
             bool Is(int what) => (events & what) != 0;
 
@@ -81,7 +82,7 @@ namespace SwordAndSpirit.Game
 
             if (sim.Fighting() && sim.phase != phase && sim.phase != Sim.OVER) { Play(sim.phase == Sim.READY ? "round" : "fight", ear.position, 0.8f); }
             phase = sim.Fighting() ? sim.phase : -1;
-            if (sim.charging && !hum.isPlaying && sim.charge < 0.9f && clips.TryGetValue("charge", out AudioClip[] rising)) { hum.clip = rising[0]; hum.volume = 0.7f; hum.Play(); }
+            if (sim.charging && !hum.isPlaying && sim.charge < 0.9f && clips.TryGetValue("charge", out AudioClip[] rising)) { hum.clip = rising[0]; hum.Play(); } hum.volume = 0.7f * loud;
             if (!sim.charging && hum.isPlaying) { hum.Stop(); }
             Mix();
         }
@@ -115,10 +116,10 @@ namespace SwordAndSpirit.Game
 
         void Play(string kind, Vector3 at, float volume, float pitch = 1f, bool big = false)
         {
-            if (volume <= 0f || !clips.TryGetValue(kind, out AudioClip[] takes)) { return; }
+            if (volume * loud <= 0f || !clips.TryGetValue(kind, out AudioClip[] takes)) { return; }
             last.TryGetValue(kind, out int before); int take = takes.Length < 2 ? 0 : (before + Random.Range(1, takes.Length)) % takes.Length; last[kind] = take; // never the same one twice in a row
             Voice voice = Free(); Vector3 away = at - ear.position; float far = away.magnitude;
-            voice.volume = volume / (1f + Mathf.Max(0f, far - 6f) * 0.030f); voice.big = big; if (big) { duck = 1f; }
+            voice.volume = loud * volume / (1f + Mathf.Max(0f, far - 6f) * 0.030f); voice.big = big; if (big) { duck = 1f; }
             voice.source.clip = takes[take]; voice.source.pitch = pitch * Random.Range(0.97f, 1.03f); voice.source.panStereo = far < 1f ? 0f : Mathf.Clamp(Vector3.Dot(away / far, ear.right), -1f, 1f) * 0.55f * Mathf.Clamp01(far / 5f);
             voice.source.volume = voice.volume; voice.source.Play();
         }

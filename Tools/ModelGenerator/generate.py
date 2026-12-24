@@ -1,4 +1,4 @@
-"""Makes the .partmesh models, the face and the daylight sky.
+"""Makes the .partmesh models, the face and the daylight sky. The mage's spell book has its own two scripts: spellbook.py and spellpages.py.
 
     pip install numpy scikit-image fast-simplification opencv-python-headless
     python3 generate.py            (needs gcc or clang with OpenMP; tested on Linux)
@@ -14,8 +14,8 @@ Lb=ctypes.CDLL(os.path.join(build,'parts.so'));Lb.init();F=lambda a:a.ctypes.dat
 # part number: name, smallest corner, largest corner, detail in metres, triangle limit
 PARTS={0:('Torso',(-.36,-.24,-.24),(.36,.24,.66),.0075,3600),1:('Head',(-.17,-.33,-.05),(.17,.17,.42),.0045,7000),2:('UpperArm',(-.1,-.1,-.1),(.1,.1,.4),.006,700),3:('Forearm',(-.09,-.09,-.07),(.09,.09,.40),.005,1100),4:('Thigh',(-.15,-.15,-.14),(.15,.15,.56),.0085,1000),5:('Shin',(-.13,-.13,-.12),(.13,.13,.53),.007,1200),6:('Boot',(-.09,-.07,-.05),(.09,.13,.30),.006,700),9:('Fist',(-.075,-.11,-.075),(.075,.075,.09),.0028,1500),20:('SwordRound',(-.055,-.20,-.55),(.055,.20,.12),.0021,0),21:('SwordSlim',(-.055,-.20,-.55),(.055,.20,.12),.0021,0),22:('SwordWinged',(-.055,-.20,-.55),(.055,.20,.12),.0021,0),23:('SwordCrown',(-.055,-.20,-.55),(.055,.20,.12),.0021,0),24:('SwordCross',(-.055,-.20,-.55),(.055,.20,.12),.0021,0),8:('Sandbag',(-.42,-.42,-.05),(.42,.42,1.52),.014,2600),
 10:('PillarTallA',(-1.1,-.1,-1.1),(1.1,7.6,1.1),.045,3000),11:('PillarTallB',(-1.1,-.1,-1.1),(1.1,7.6,1.1),.045,3000),12:('PillarBrokenA',(-1.1,-.1,-1.1),(1.1,4.2,1.1),.04,2200),13:('PillarBrokenB',(-1.1,-.1,-1.1),(1.1,5.4,1.1),.04,2400),14:('WallTall',(-1.8,-.3,-.7),(1.8,2.3,.7),.04,900),15:('WallLow',(-1.8,-.3,-.7),(1.8,1.8,.7),.04,700),16:('Rubble',(-.45,-.4,-.4),(.45,.4,.4),.03,140)}
-MAGE={2:('MageHand',(-.085,-.045,-.085),(.055,.035,.185),.00125,8000),3:('MageSleeve',(-.12,-.15,-.72),(.12,.13,.02),.0027,30000),4:('SpellBook',(-.205,-.055,-.165),(.205,.055,.165),.0021,12000),5:('Spirit',(-.24,-.02,-.33),(.24,.56,.24),.0085,1600),6:('Mage',(-.55,-.12,-.55),(.55,1.80,.75),.0085,6500)}
-CRISP=('MageHand','MageSleeve','SpellBook','Mage','Spirit','Torso','Head','UpperArm','Forearm','Fist','Thigh','Shin','Boot','SwordRound','SwordSlim','SwordWinged','SwordCrown','SwordCross','Sandbag') # colours get clean edges, so these need far fewer triangles
+MAGE={2:('MageHand',(-.085,-.045,-.085),(.055,.035,.185),.00125,8000),3:('MageSleeve',(-.12,-.15,-.72),(.12,.13,.02),.0027,30000),5:('Spirit',(-.24,-.02,-.33),(.24,.56,.24),.0085,1600),6:('Mage',(-.55,-.12,-.55),(.55,1.80,.75),.0085,6500)}
+CRISP=('MageHand','MageSleeve','Mage','Spirit','Torso','Head','UpperArm','Forearm','Fist','Thigh','Shin','Boot','SwordRound','SwordSlim','SwordWinged','SwordCrown','SwordCross','Sandbag') # colours get clean edges, so these need far fewer triangles
 def look(attr,k,p):
     p=np.ascontiguousarray(p,'f4');N=np.empty_like(p);A=np.empty((len(p),6),'f4');attr(k,len(p),F(p),F(N),F(A));return N,A
 def crisp(v,f,at,rounds=3):

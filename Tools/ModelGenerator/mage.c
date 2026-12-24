@@ -1,4 +1,4 @@
-// The mage: her hands, sleeves and spell book, a spirit, and the whole figure as seen from the arena.
+// The mage: her hands and sleeves, a spirit, and the whole figure as seen from the arena.
 #include "parts.c"
 enum{ROBE,TRIM,SKINM,INNER,LEATHER,PAGE,HAIRM,SOUL,EYE,NP};
 static const int PAL[NP][2]={{0x6B4BC0,0x372A7E},{0xFFD070,0xC27B50},{0xF0B78E,0xB06A78},{0x3A2A78,0x241B55},{0x7A2F4E,0x451C44},{0xFFF6E0,0xC9B2CF},{0x33254F,0x1B1438},{0xBFFFE6,0x62C7CF},{0x1A1433,0x1A1433}};
@@ -22,11 +22,6 @@ static float mpart(int k,v3 l,float*M){for(int i=0;i<NP;i++)M[i]=9;
   float t=cl(-l.z/.70f,0,1),o=cl(-l.z/.16f,0,1);float R=.046f+.036f*(1-o)*(1-o)+.022f*t;v3 q=V(l.x,l.y+.020f*(1-o)*(1-o),l.z);float a=atan2f(q.y,q.x),r=sqrtf(q.x*q.x*1.08f+q.y*q.y*(q.y<0?1-.36f*(1-o):1.05f));
   R+=.0035f*sinf(a*5+t*9)*(1-t)+.0032f*sinf(l.z*46+a*1.5f)*ss(0,.25f,-l.z);float lip=l.z-.010f*sinf(a+1.2f);
   float sh=mx(fabsf(r-R)-.0032f,mx(lip,-l.z-.70f));M[ROBE]=mx(sh,lip+.013f);M[TRIM]=mx(mx(fabsf(r-R)-.0046f,lip),-lip-.0145f);M[INNER]=mx(mx(fabsf(r-R+.0046f)-.0024f,lip+.003f),-l.z-.66f);}
- if(k==4){ // open book lying on its back: x across, z up the page, y out of the page
-  float ax=fabsf(l.x);float s=.16f,c=.987f;v3 q=V(ax*c+l.y*s-.0f,l.y*c-ax*s,l.z); // halves tilt toward the reader
-  float cov=slab(sub(q,V(.093,-.022,0)),V(.090,.0042,.128),.004);cov=mn(cov,cap3(l,V(0,-.026,-.124),V(0,-.026,.124),.0135,.0135));M[LEATHER]=cov;
-  float curve=.022f*sqrtf(cl(1-ax/.175f,0,1))*ss(0,.022f,ax)+.004f;float pg=mx(mx(q.y-(-.016f+curve),-(q.y+.0185f)),mx(q.x-.170f,fabsf(l.z)-.117f));M[PAGE]=mx(pg*.8f,-ax*.4f-.0005f);
-  float g=9;for(int i=-1;i<2;i+=2){v3 w=sub(q,V(.170,-.022,.115f*i));g=mn(g,mx(slab(w,V(.022,.0062,.022),.004),-(w.x+w.z*i+.004f)*.7f));}M[TRIM]=g;M[TRIM]=mn(M[TRIM],mx(fabsf(ax-.0f)-.003f,mx(fabsf(l.z+.128f)-.028f,fabsf(l.y+.012f)-.0012f)));}
  if(k==5){ // spirit: a round little ghost with two ears and a curl of a tail
   float w=.012f*sinf(atan2f(l.z,l.x)*5)*ss(.16f,.0f,l.y);float d=smin(ell(sub(l,V(0,.25,0)),V(.175,.17,.165)),cap3(l,V(0,.17,0),V(0,.05,-.02),.150,.105),.06f)+w;for(int i=-1;i<2;i+=2)d=smin(d,cap3(l,V(.085f*i,.35,-.01),V(.125f*i,.50,-.05),.050,.012),.03f);d=smin(d,cap3(l,V(0,.10,-.12),V(.05,.20,-.27),.05,.010),.04f);M[SOUL]=mx(d,-l.y);
   for(int i=-1;i<2;i+=2){v3 q=sub(l,V(.066f*i,.265,.150));M[EYE]=mn(M[EYE],ell(q,V(.021,.036,.020)));}}
@@ -50,8 +45,6 @@ void mattr(int k,int n,float*P,float*N,float*A){
  for(int i=0;i<n;i++){v3 p=V(P[i*3],P[i*3+1],P[i*3+2]);float M[NP],e=k>=5?.004f:k==2?.0005f:.0008f;v3 g=V(mpart(k,add(p,V(e,0,0)),M)-mpart(k,sub(p,V(e,0,0)),M),mpart(k,add(p,V(0,e,0)),M)-mpart(k,sub(p,V(0,e,0)),M),mpart(k,add(p,V(0,0,e)),M)-mpart(k,sub(p,V(0,0,e)),M));g=nrm(g);N[i*3]=g.x;N[i*3+1]=g.y;N[i*3+2]=g.z;mpart(k,p,M);int m=0;for(int j=1;j<NP;j++)if(M[j]<M[m])m=j;v3 L=C(PAL[m][0]),K=C(PAL[m][1]);
   if(k==2&&m==PAGE){L=C(0xFFD3C4);K=C(0xC98A93);}
 if(k==3&&m==ROBE){float a=atan2f(p.y,p.x),lip=p.z-.010f*sinf(a+1.2f);if(lip<-.026f&&lip>-.0315f){L=C(0xFFD070);K=C(0xC27B50);}else if(lip>-.026f){L=mul(L,1.22f);K=mul(K,1.25f);}}
-  if(k==4&&m==PAGE&&g.y>.55f){float ax=fabsf(p.x)-.092f,z=p.z;float rr=sqrtf(ax*ax+(z-.0f)*(z-.0f));if(p.x>0){float an=fmodf(z/.0115f+20,1.f);if(fabsf(z)<.092f&&fabsf(ax)<.058f-.022f*(ns(V(floorf(z/.0115f)*3.7f,2,1))>.62f)&&an<.34f){L=C(0xB08A9A);K=C(0x80607F);}}else if((rr<.056f&&rr>.0515f)||(rr<.044f&&rr>.041f)||(rr<.052f&&fabsf(sinf(atan2f(z,ax)*3))*rr<.0022f)){L=C(0xA0628C);K=C(0x70447A);}}
-  if(k==4&&m==PAGE&&g.y<=.55f&&sinf(p.y*1300)>.1f){L=mul(L,.86f);K=mul(K,.86f);}
   if(k==5&&m==SOUL){float y=p.y;if(y<.12f){L=mix3(L,V(1,1,1),.4f);}if(fabsf(p.x)<.115f&&fabsf(p.x)>.08f&&fabsf(y-.205f)<.018f&&p.z>.09f){L=C(0xFFB3B8);K=C(0xC77FA6);}}
   if(k==6&&m==ROBE){float an=atan2f(p.z,p.x),hem=.06f+.07f*sinf(an*3+1)+.05f*sinf(an*5);if(p.y<1.0f&&((p.y-hem<.05f&&p.y-hem>.022f))){L=C(0xFFD070);K=C(0xC27B50);}else if(p.y<1.0f&&fabsf(p.x)<.035f&&p.z>0){L=C(0xF4ECFF);K=C(0xA99BD8);}else if(p.y<1.0f&&fabsf(fabsf(p.x)-.045f)<.010f&&p.z>0){L=C(0xFFD070);K=C(0xC27B50);}}
   float*a=A+i*6;a[0]=mn(L.x,1);a[1]=mn(L.y,1);a[2]=mn(L.z,1);a[3]=mn(K.x,1);a[4]=mn(K.y,1);a[5]=mn(K.z,1);}}

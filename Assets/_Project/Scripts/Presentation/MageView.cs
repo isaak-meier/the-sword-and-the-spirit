@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using SwordAndSpirit.Core;
 using UnityEngine;
 
@@ -7,8 +6,6 @@ namespace SwordAndSpirit.Presentation
     /// <summary>The mage. Through her eyes: a spell book in the left hand, a casting right hand. From the ground: a figure floating in the sky.</summary>
     public class MageView : MonoBehaviour
     {
-        const int PageSteps = 9;
-
         static readonly HandPose Ward = new HandPose(0.09f, -0.13f, 0.50f, -70f, -10f, 2f, 0.00f, 0.00f, 0.00f, 0.02f, 0.02f); // palm out
         static readonly HandPose Rest = new HandPose(0.27f, -0.235f, 0.44f, -14f, -14f, 12f, 0.10f, 0.48f, 0.58f, 0.62f, 0.55f); // pointing, relaxed
 
@@ -41,8 +38,8 @@ namespace SwordAndSpirit.Presentation
             },
         };
 
-        Transform eyes, book, page, figure, leftSleeve, rightSleeve; HandRig left, right; GlowSheet glow; ArtSet art;
-        Mesh pageMesh; readonly Vector3[] pagePoints = new Vector3[(PageSteps + 1) * 4], pageNormals = new Vector3[(PageSteps + 1) * 4];
+        Transform eyes, book, figure, leftSleeve, rightSleeve; HandRig left, right; GlowSheet glow; ArtSet art;
+        SpellBookView spells;
         Vector3 lag; float lastYaw, lastPitch, figureYaw, raised; int turnedFrom;
 
         /// <param name="hands">false for a mage nobody here looks through the eyes of</param>
@@ -54,8 +51,7 @@ namespace SwordAndSpirit.Presentation
 
             // Left: the book lies open on her palm, thumb and little finger holding the pages
             book = new GameObject("Book").transform; book.SetParent(eyes, false);
-            NoShadow(Convert.Piece("Spell book", art.spellBook, art.prop, book));
-            page = Convert.Piece("Turning page", MakePage(), art.prop, book); NoShadow(page);
+            spells = new SpellBookView(art, book);
             left = new HandRig("Left hand", art, book, true);
             left.Set(Reading);
             leftSleeve = Sleeve();
@@ -99,7 +95,7 @@ namespace SwordAndSpirit.Presentation
             float turnAge = sim.spellT, flip = Mathf.Clamp01(turnAge / 0.38f), cast = Mathf.Clamp01(1f - Mathf.Abs(sim.castT - 0.22f) / 0.45f);
             book.localPosition = new Vector3(-0.27f, -0.175f + 0.015f * cast, 0.56f) + sway * 0.8f; book.localScale = Vector3.one * 0.86f;
             book.localRotation = Quaternion.Euler(-40f - 4f * cast, 14f, 5f + 1.5f * Mathf.Sin(time * 0.8f));
-            TurnPage(flip, sim.spell >= turnedFrom); if (flip >= 1f) { turnedFrom = sim.spell; }
+            spells.Draw(turnedFrom, sim.spell, flip, cast * cast, time, dt); if (flip >= 1f) { turnedFrom = sim.spell; }
 
             HandPose pose = Gesture(sim.castKind, sim.castT); pose.at += sway;
             if (flip < 1f && sim.castT > 0.7f) { pose = HandPose.Mix(pose, new HandPose(-0.02f, -0.17f, 0.46f, -20f, -46f, 20f, 0.15f, 0.40f, 0.55f, 0.6f, 0.45f), Mathf.Sin(flip * Mathf.PI)); } // she turns the page herself
@@ -110,10 +106,10 @@ namespace SwordAndSpirit.Presentation
 
             // The drawing on the page glows in the colour of the spell, and so does the hand that casts it
             Color colour = art.spells[sim.spell], casting = art.spells[sim.castKind];
-            Vector3 mark = book.TransformPoint(new Vector3(-0.094f, 0.018f, 0f));
+            SpellBookView.Circle(out Vector3 mark, out Vector3 across, out Vector3 along);
             if (raised > 0.02f) { DrawWard(sim, view, sway, time); }
             float ready = sim.ready[sim.spell] <= 0f ? 1f : 0.45f;
-            glow.Flat(mark, book.right * 0.057f + book.up * -0.009f, book.forward * 0.057f, colour, Mathf.Clamp01(flip * 2f - 1f) * (0.55f * ready + 0.45f * cast), Glow.MagicCircle, time * 0.5f);
+            glow.Flat(book.TransformPoint(mark), book.TransformVector(across), book.TransformVector(along), colour, Mathf.Clamp01(flip * 2f - 1f) * (0.55f * ready + 0.45f * cast), Glow.MagicCircle, time * 0.5f);
             if (sim.castT < 0.75f)
             {
                 float light = Mathf.Clamp01(sim.castT / 0.1f) * Mathf.Clamp01((0.75f - sim.castT) / 0.35f);
@@ -152,32 +148,6 @@ namespace SwordAndSpirit.Presentation
                 from = key.pose; since = key.time;
             }
             return Rest;
-        }
-
-        // ---- A single page that lifts, bends and falls on the other side ----
-        Mesh MakePage()
-        {
-            int rows = PageSteps + 1; var lit = new Color[rows * 4]; var rg = new Vector2[rows * 4]; var b = new Vector2[rows * 4]; var triangles = new List<int>();
-            for (int i = 0; i < lit.Length; i++) { lit[i] = new Color32(0xFF, 0xF6, 0xE0, 255); rg[i] = new Vector2(0.80f, 0.71f); b[i] = new Vector2(0.82f, 0f); }
-            for (int i = 0; i < PageSteps; i++) { int v = i * 4; triangles.AddRange(new[] { v, v + 1, v + 4, v + 4, v + 1, v + 5, v + 2, v + 6, v + 3, v + 6, v + 7, v + 3 }); }
-            pageMesh = new Mesh { name = "Page" }; pageMesh.MarkDynamic(); pageMesh.vertices = pagePoints; pageMesh.normals = pageNormals; pageMesh.colors = lit;
-            pageMesh.SetUVs(0, new Vector2[rows * 4]); pageMesh.SetUVs(1, rg); pageMesh.SetUVs(2, b); pageMesh.SetTriangles(triangles, 0);
-            return pageMesh;
-        }
-
-        void TurnPage(float k, bool forward)
-        {
-            bool moving = k > 0f && k < 1f; if (page.gameObject.activeSelf != moving) { page.gameObject.SetActive(moving); }
-            if (!moving) { return; }
-            float s = Mathf.SmoothStep(0f, 1f, k), angle = Mathf.Lerp(12f, 168f, forward ? s : 1f - s), bend = Mathf.Sin(s * Mathf.PI) * (forward ? -42f : 42f), step = 0.166f / PageSteps;
-            Vector3 at = new Vector3(0f, 0.004f, 0f);
-            for (int i = 0; i <= PageSteps; i++)
-            {
-                float a = (angle + bend * (i / (float)PageSteps)) * Mathf.Deg2Rad; var way = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f); var face = new Vector3(-way.y, way.x, 0f);
-                for (int j = 0; j < 4; j++) { pagePoints[i * 4 + j] = at + Vector3.forward * (j % 2 == 0 ? -0.115f : 0.115f) + face * (j < 2 ? 0.0006f : -0.0006f); pageNormals[i * 4 + j] = j < 2 ? face : -face; }
-                at += way * step;
-            }
-            pageMesh.vertices = pagePoints; pageMesh.normals = pageNormals; pageMesh.RecalculateBounds();
         }
 
         // ---- Seen from the arena ----

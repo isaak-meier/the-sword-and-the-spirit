@@ -204,6 +204,7 @@ public partial class Sim
     public float bag_damp = 1.7f; // how fast it settles
     public float bag_warn = 0.5f; // seconds of warning before it swings at you
     public float bag_every = 1.6f; // seconds between its swings
+    public float sound_volume = 0.8f; // loudness of every sound effect together. The music has its own numbers
     public float step_volume = 0.35f; // loudness of footsteps. 0 = off
     public float music_volume = 0.35f; // loudness of the practice music. 0 = off
     public float battle_volume = 0.3f; // loudness of the battle music. 0 = off
@@ -338,6 +339,7 @@ public partial class Sim
         if (name == "third_damage") { third_damage = value; return true; }
         if (name == "third_knock") { third_knock = value; return true; }
         if (name == "third_freeze") { third_freeze = value; return true; }
+        if (name == "sound_volume") { sound_volume = value; return true; }
         if (name == "step_volume") { step_volume = value; return true; }
         if (name == "side_windup") { side_windup = value; return true; }
         if (name == "side_active") { side_active = value; return true; }

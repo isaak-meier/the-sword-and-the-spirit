@@ -56,7 +56,7 @@ Poses are for looks only. How fast a cut is, how far it reaches and how hard it 
 
 ## Change a sound
 
-Every sound is a file in `Assets/_Project/Audio/Resources/Sounds`, named after what it is for: `block_1`, `star_cast_1`, `hit_heavy_2`. Replace a file and keep its name. To add another version of a sound, add the next number, such as `block_4`: the game picks between them. The sword swing is `Assets/_Project/Audio/SwordSwing.wav`.
+Every sound is a file in `Assets/_Project/Audio/Resources/Sounds`, named after what it is for: `block_1`, `star_cast_1`, `hit_heavy_2`. Replace a file and keep its name. To add another version of a sound, add the next number, such as `block_4`: the game picks between them. The sword swing is `Assets/_Project/Audio/SwordSwing.wav`. `sound_volume` in `feel.txt` turns all of them up or down together.
 
 ## Find your way around
 
@@ -69,5 +69,6 @@ Every sound is a file in `Assets/_Project/Audio/Resources/Sounds`, named after w
 | `Docs` | [How it works](Docs/ARCHITECTURE.md), [how we work](Docs/WORKFLOW.md), [the look](Docs/ART_DIRECTION.md), [decisions](Docs/decisions) |
 | `Tools/SoundMaker` | Makes the current sounds from code and the recordings in `sources` |
 | `Tools/ModelGenerator` | Makes the current models and sky |
+| `Tools/ModelGenerator/spellpages.py` | Draws and writes the pages of the mage's spell book. Change her handwriting, words and drawings here |
 
 The original grey-box prototype, in Unity and Unreal, is in the history under the tag `prototype-greybox`.

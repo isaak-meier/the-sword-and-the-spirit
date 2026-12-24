@@ -191,6 +191,7 @@ hit_numbers = 1             # 1 = damage numbers float up from whoever is hit. 0
 hit_words = 1               # 1 = shows Block, Parry and Guard break where they happen. 0 = never
 
 # ---- Sound ----
+sound_volume = 0.8          # loudness of all sound effects together. 1 = as recorded, 0 = off. The music has its own numbers below
 step_volume = 0.35          # loudness of footsteps. 0 = off
 swing_volume = 0.8          # loudness of the sword swing. 0 = off
 music_volume = 0.35         # loudness of the practice music. 0 = off

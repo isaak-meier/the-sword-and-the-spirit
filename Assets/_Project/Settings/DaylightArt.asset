@@ -44,7 +44,9 @@ MonoBehaviour:
   mageSleeve: {fileID: -8670151273213183110, guid: f71835530c1f6484396093aba9beda4c, type: 3}
   mageHand: {fileID: -8670151273213183110, guid: c4a86e56b96fb46fba76e737ec65f81f, type: 3}
   spellBook: {fileID: -8670151273213183110, guid: 8f1f15ff27ce34f6eb0d1e3484846976, type: 3}
+  spellPage: {fileID: -8670151273213183110, guid: 0b5eb709c015c4a0894cb1dee5f30be9, type: 3}
   spirit: {fileID: -8670151273213183110, guid: 0d1671c69b28f4affb07f69cdb639915, type: 3}
+  spellPages: {fileID: 2800000, guid: 15cd8a05dba0e45c58f3b32db6aab12b, type: 3}
   character: {fileID: 2100000, guid: 94e6ff79faa40449086a90a0ef51c792, type: 2}
   prop: {fileID: 2100000, guid: e3ded696d06e7466cb95bc1004022b28, type: 2}
   stone: {fileID: 2100000, guid: a20c7bf2d0a7344eca3c776401aa1610, type: 2}

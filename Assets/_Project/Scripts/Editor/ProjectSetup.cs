@@ -25,7 +25,7 @@ namespace SwordAndSpirit.Editor
             EditorApplication.delayCall += () => { if (!File.Exists(ScenePath)) { Build(); } };
         }
 
-        // New models added to the ArtSet class find their files by name: "spellBook" loads SpellBook.partmesh.
+        // New models and pictures added to the ArtSet class find their files by name: "spellBook" loads SpellBook.partmesh, "spellPages" loads SpellPages.png.
         [InitializeOnLoadMethod]
         static void FillNewModels() { if (!Application.isBatchMode) { EditorApplication.delayCall += FillModels; } }
 
@@ -35,9 +35,9 @@ namespace SwordAndSpirit.Editor
             var data = new SerializedObject(art); bool changed = false;
             foreach (System.Reflection.FieldInfo field in typeof(ArtSet).GetFields())
             {
-                if (field.FieldType != typeof(Mesh)) { continue; }
+                if (field.FieldType != typeof(Mesh) && field.FieldType != typeof(Texture2D)) { continue; }
                 SerializedProperty slot = data.FindProperty(field.Name); if (slot.objectReferenceValue != null) { continue; }
-                slot.objectReferenceValue = Model(char.ToUpperInvariant(field.Name[0]) + field.Name.Substring(1)); changed = true;
+                string file = char.ToUpperInvariant(field.Name[0]) + field.Name.Substring(1); slot.objectReferenceValue = field.FieldType == typeof(Mesh) ? Model(file) : (Object)AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "Art/Textures/" + file + ".png"); changed = true;
             }
             if (!changed) { return; }
             data.ApplyModifiedPropertiesWithoutUndo(); AssetDatabase.SaveAssets();

@@ -59,7 +59,10 @@ def cut(v,big):
     y=mix((slice_,3.0),(crunch,1.7,.006),(drive(punch,2.2),1.0 if not big else 1.25,.004),(high(noise(.006),3000)*dec(.006,500),.8),(modes(.25,[2900*v,4300*v,5700*v],[24,30,40],[.10,.07,.05]),1))
     if big: y=mix((y,1),(low(noise(.5),420)*dec(.5,9),1.6,.01),(crackle(.4,60,900,5000,5),1.2,.03))
     return drive(room(y,.35 if not big else .8,.10 if not big else .22),1.5)
-save('hit',[cut(v,False) for v in V],.92); save('hit_heavy',[cut(v,True) for v in V],-14)
+# Isaak's recording of a blade going through flesh is what you hear; the cut above only puts some weight under it. It swells for a moment first, so it starts late: on the bite.
+S=src('slice')[n(.065):]; S[:n(.004)]*=np.linspace(0,1,n(.004)); S=S/np.abs(S).max()
+def bite(v,big): y=cut(v,big); return mix((pitch(S,v*(.84 if big else 1.)),1.),(y/np.abs(y).max(),.55 if big else .30))
+save('hit',[bite(v,False) for v in V],-11); save('hit_heavy',[bite(v,True) for v in V],-11.5)
 
 A,B=trim(src('clash_a')),trim(src('clash_b')); A/=np.abs(A).max(); B/=np.abs(B).max()
 def guard(c,v,weight=1.): # Isaak's clashes, with a thud underneath so the block has weight

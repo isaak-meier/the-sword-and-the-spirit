@@ -5,6 +5,9 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- A new spell book for the mage: worn leather and gold, a thick block of ragged pages, and loose sheets that stir when she casts. Every spell has its own two handwritten pages, and she turns to them
+- `sound_volume` sets how loud all sound effects are together. They are 20% quieter than before
+- A new sound for sword hits, from a recording. The old one was far louder than the rest and distorted
 - A perfect shot is a beam of white light: dead straight, no drop, and it strikes the moment he lets go
 - The mages' stones stay until someone cuts them down. Each mage can have `stone_most` (10) standing, and one more sends her oldest back into the ground. Raised close together, they line up side by side. `stone_life` can still give them a time limit
 - The arm that holds the bow can be posed until its elbow locks
