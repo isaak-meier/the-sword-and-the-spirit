@@ -8,11 +8,11 @@ static class StandardMoves
 # You can also edit by hand and save while the game runs: changes show within a quarter of a second.
 #
 # at     when. For cuts: 0 = button, 1 = the blade turns dangerous, 2 = it stops, 3 = back to rest. The real seconds are in feel.txt.
-#        For the bow: 0 = string at rest, 1 = full draw, 2 = just after letting go.
+#        For the bow: 0 = string at rest, 1 = full draw, 2 = the follow-through is over (bow_follow in feel.txt).
 #        For walk and run: 0 = right foot lands, 0.5 = left foot lands.
 # side, up, ahead        sword hand, in metres. side: + is his right. up: from the ground
 # turn, pitch, roll      where the blade points, in degrees. turn: 0 ahead, 90 right, 180 behind. pitch: 90 straight up. roll: spins the edge
-#                        With the bow in hand: where its upper tip points. Aiming decides that by itself
+#                        With the bow in hand: where its upper tip points. In bow aim: added to the aim, as swing right, tip forward, lean right
 # lean, twist, hips      body, in degrees: bend forward, turn the chest right, turn the hips right
 # drop                   how far he sinks at the knees, in metres
 # grip                   left hand: 1 = on the sword, 0 = free, at lside, lup, lahead
@@ -20,6 +20,9 @@ static class StandardMoves
 # wide, long             feet further apart than his footwork puts them, in metres: side to side, and front to back (left foot ahead)
 # fside, fahead          both feet moved under him, in metres: + is his right, + is forward
 # toes, knees            both turned out (+) or in (-), in degrees
+# bend, sback            the bow: limbs bent further (1 = as at full draw), and string further back, in metres
+# onstr, arrow           1 = his free hand holds the string; 1 = an arrow lies on it. Shooting does both by itself
+# slide                  the bow moved up through his hand, in metres
 ";
     public const string Text = @"
 [idle]
@@ -120,7 +123,8 @@ static class StandardMoves
 #   at    side      up   ahead    turn   pitch    roll    lean   twist    hips    drop    grip   lside     lup  lahead  elbowR  elbowL
      0    0.07     1.4    0.56       0       0       0       2      36      26    0.07       0    0.02    1.42     0.8       0       0
      1    0.11    1.47    0.02       0       0       0       0      62      36    0.09       0    0.02    1.45    0.88      10       0
-     2     0.3    1.42   -0.24       0       0       0      -2      70      38    0.08       0       0    1.43    0.88      10       0
+   1.2    0.28    1.44   -0.22       6      14       4      -2      69      38    0.08       0       0    1.43    0.88      10       0
+     2    0.32     1.3    -0.2      14      36      10       1      58      33    0.07       0   -0.06    1.24    0.82       8       0
 
 [bow walk] loop
 #   at    side      up   ahead    turn   pitch    roll    lean   twist    hips    drop    grip   lside     lup  lahead  elbowR  elbowL

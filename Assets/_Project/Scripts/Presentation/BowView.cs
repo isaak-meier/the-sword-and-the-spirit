@@ -28,9 +28,9 @@ namespace SwordAndSpirit.Presentation
             bool held = sim.weapon == Sim.BOW; Vector3 at, along, up;
             if (held) { at = sim.bowGrip.ToUnity(); along = sim.bowAhead.ToUnity(); up = sim.bowUp.ToUnity(); }
             else { at = back.TransformPoint(-0.02f, -0.185f, 0.30f); along = back.TransformDirection(new Vector3(0f, -1f, 0f)); up = back.TransformDirection(new Vector3(-0.55f, 0f, 0.84f)); }
-            Vector3 nock = held ? sim.nock.ToUnity() : at - along * 0.12f; float back_ = Mathf.Max(0.17f, Vector3.Dot(at - nock, along)); Bend(Mathf.Clamp01((back_ - 0.17f) / 0.58f)); bow.SetPositionAndRotation(at, Quaternion.LookRotation(along, up));
+            Vector3 nock = held ? sim.nock.ToUnity() : at - along * 0.12f; Bend(held ? sim.BowBent() : 0f); bow.SetPositionAndRotation(at, Quaternion.LookRotation(along, up));
             Vector3 tip = Curve(1f, bent, out _); for (int i = 0; i < 2; i++) { Vector3 end = bow.TransformPoint(0f, i == 0 ? tip.y : -tip.y, tip.z); cord[i].SetPositionAndRotation(end, Quaternion.LookRotation(nock - end, along)); cord[i].localScale = new Vector3(1f, 1f, (nock - end).magnitude); }
-            bool ready = held && sim.strung > 0.55f; if (nocked.gameObject.activeSelf != ready) { nocked.gameObject.SetActive(ready); }
+            bool ready = held && (sim.strung > 0.55f || sim.bowArrow > 0.5f); if (nocked.gameObject.activeSelf != ready) { nocked.gameObject.SetActive(ready); }
             Vector3 rest = at + up * 0.03f, way = (rest - nock).normalized; if (ready) { nocked.SetPositionAndRotation(nock, Quaternion.LookRotation(way, up)); }
             glow.Begin(eye); Shine(sim, ready, nock, way); for (int i = 0; i < flying.Length; i++) { Fly(sim, i); } glow.End();
         }

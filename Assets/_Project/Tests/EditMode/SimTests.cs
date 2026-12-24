@@ -301,6 +301,16 @@ namespace SwordAndSpirit.Tests
         }
 
         [Test]
+        public void TheBowCanBePosedAndFollowsThrough()
+        {
+            Sim sim = new Sim(); sim.Start(); V place = Sim.Vec(0f, 0f, 0f); sim.Preview(Sim.BOW_AIM, sim.bow_full * 0.98f, place, null); float upright = sim.bowUp.y, high = sim.bowGrip.y;
+            sim.Preview(Sim.BOW_AIM, sim.bow_full + sim.bow_follow * 0.95f, place, null); Assert.That(sim.bowUp.y, Is.LessThan(upright - 0.1)); Assert.That(sim.bowGrip.y, Is.LessThan(high - 0.1)); // after the shot it tips and sinks
+            foreach (float[] key in sim.moves.Find("bow run").keys) { key[KeyPart.ARROW] = 1f; key[KeyPart.BEND] = 0.5f; } sim.Preview(Sim.BOW_RUN, 0.1f, place, null); Assert.That(sim.bowArrow, Is.EqualTo(1f).Within(0.001)); Assert.That(sim.bowBend, Is.EqualTo(0.5f).Within(0.001));
+            string saved = sim.moves.Write(); MoveBook again = MoveBook.Standard(); Assert.That(again.Read(saved), Is.EqualTo("")); Assert.That(again.Find("bow run").keys[0][KeyPart.BEND], Is.EqualTo(0.5f));
+            foreach (float[] key in sim.moves.Find("bow aim").keys) { key[KeyPart.PITCH] = 0f; } again.Read(sim.moves.Write()); Assert.That(again.Find("bow aim").keys[2][KeyPart.PITCH], Is.EqualTo(0f)); // a follow-through he takes out stays out
+        }
+
+        [Test]
         public void TheSwordCutsDownEnemySpirits()
         {
             Sim sim = Fight(6f); sim.foes[0] = new Foe { on = true, health = sim.foe_health, at = new V { x = 0f, y = 0f, z = -4.6f }, hurt = 9f, rest = 9f };

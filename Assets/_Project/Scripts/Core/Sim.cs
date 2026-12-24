@@ -94,6 +94,7 @@ public partial class Sim
     public float bow_speed = 62.0f; // bow: how fast an arrow flies at full draw, metres per second. Weak shots are slower
     public float bow_drop = 9.0f; // bow: how much arrows fall. The dot allows for it. 0 = dead straight
     public float bow_reload = 0.32f; // bow: seconds after an aimed shot before the next draw can start
+    public float bow_follow = 0.35f; // bow: seconds the follow-through takes after letting go. Looks only
     public float bow_quick = 5.0f; // bow: damage of a quick shot, fired without aiming
     public float bow_quick_every = 0.38f; // bow: seconds between quick shots
     public float bow_spread = 6.0f; // bow: how far a quick shot can stray, degrees
@@ -269,6 +270,7 @@ public partial class Sim
         if (name == "bow_speed") { bow_speed = value; return true; }
         if (name == "bow_drop") { bow_drop = value; return true; }
         if (name == "bow_reload") { bow_reload = value; return true; }
+        if (name == "bow_follow") { bow_follow = value; return true; }
         if (name == "bow_quick") { bow_quick = value; return true; }
         if (name == "bow_quick_every") { bow_quick_every = value; return true; }
         if (name == "bow_spread") { bow_spread = value; return true; }

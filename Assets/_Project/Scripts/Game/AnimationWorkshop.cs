@@ -37,6 +37,9 @@ namespace SwordAndSpirit.Game
         // With the bow: the free hand, how the bow points, and the hand that holds it
         static readonly Slider[] Free = { Sword[0], Sword[1], Sword[2], Sword[6] };
         static readonly Slider[] Bow = { new Slider(KeyPart.TURN, "Turn", -200f, 200f), new Slider(KeyPart.PITCH, "Tilt up", -90f, 200f), new Slider(KeyPart.ROLL, "Spin", -180f, 180f) };
+        static readonly Slider[] Aimed = { new Slider(KeyPart.PITCH, "Tip: back / forward", -90f, 90f), new Slider(KeyPart.ROLL, "Lean: left / right", -90f, 90f), new Slider(KeyPart.TURN, "Swing: left / right", -90f, 90f) };
+        static readonly Slider[] Limbs = { new Slider(KeyPart.BEND, "Bend the limbs", -0.4f, 1f), new Slider(KeyPart.STRINGBACK, "String: further back", -0.1f, 0.5f), new Slider(KeyPart.SLIDE, "Slide in his hand", -0.4f, 0.4f) };
+        static readonly Slider[] Carried_ = { new Slider(KeyPart.ONSTRING, "Hand on the string", 0f, 1f), new Slider(KeyPart.ARROW, "Arrow on the string", 0f, 1f) };
         static readonly Slider[] Holding = { Left[1], Left[2], Left[3], Left[4] };
         static readonly float[] Speeds = { 1f, 0.5f, 0.25f, 0.1f };
         static readonly Color Ink = new Color(0.05f, 0.04f, 0.11f, 0.92f), Teal = new Color(0.2f, 0.85f, 0.87f), Gold = new Color(1f, 0.82f, 0.25f), Pink = new Color(1f, 0.45f, 0.62f), Green = new Color(0.55f, 0.92f, 0.45f), Faint = new Color(1f, 1f, 1f, 0.14f);
@@ -51,7 +54,7 @@ namespace SwordAndSpirit.Game
 
         MoveFile file; int move = Sim.CUTS, key; float seconds, speed = 0.25f; bool playing = true, original, dirty, stale = true;
         float yaw = 205f, pitch = 8f, distance = 4.1f; Camera view; string note = "";
-        int held = -1, slider = -1; bool turning, scrubbing, sliding; float grabDepth; Vector3 grabFrom; // what the mouse is holding
+        int held = -1, slider = -1; bool turning, scrubbing, sliding; float grabDepth; Vector3 grabFrom; Vector2 grabBeside; bool grabFar; // what the mouse is holding
         readonly List<V> trail = new List<V>(); readonly List<Move> undo = new List<Move>(), redo = new List<Move>();
         readonly Dictionary<int, float> grabbed = new Dictionary<int, float>();
         GUIStyle small, strong, centred, button; Texture2D disc; float wide;
@@ -138,7 +141,15 @@ namespace SwordAndSpirit.Game
             if (which == 1 && Archer) { V tip = Figure.BowTip(); return new Vector3(tip.x, tip.y, tip.z); }
             Bone b = Figure.bones[which == 0 ? Sim.B_FISTS : which == 1 ? Sim.B_BLADE : Sim.B_FISTS + 1]; V p = which == 1 ? b.b : b.a; return new Vector3(p.x, p.y, p.z);
         }
-        bool Has(int which) => which > 2 || (Archer ? which != 1 || move != Sim.BOW_AIM : which != 2 || (Timed ? Current.Value(KeyPart.GRIP, Figure.MoveClock(move, Mathf.Min(seconds, Length))) : Current.keys[0][KeyPart.GRIP]) < 0.5f);
+        bool Has(int which) => which > 2 || (Archer ? true : which != 2 || (Timed ? Current.Value(KeyPart.GRIP, Figure.MoveClock(move, Mathf.Min(seconds, Length))) : Current.keys[0][KeyPart.GRIP]) < 0.5f);
+
+        // The upper tip stays under the pointer: it can be anywhere on a ball around his hand, so look where the pointer meets that ball. Which side of the ball, nearer or further, is the side it was picked up on.
+        Vector3 BowWay(Vector3 hand, Vector2 mouse)
+        {
+            Vector3 tip = Handle(1) - hand; V l = Figure.BowLimb(); float r = tip.magnitude; Vector3 eye = view.transform.position, look = (view.ViewportToWorldPoint(new Vector3(mouse.x / wide, 1f - mouse.y / 900f, 1f)) - eye).normalized;
+            Vector3 off = eye + look * Vector3.Dot(hand - eye, look) - hand; float room = r * r - off.sqrMagnitude;
+            Vector3 want = room <= 0f ? off : off + look * (Mathf.Sqrt(room) * (grabFar ? 1f : -1f)); return (Quaternion.FromToRotation(tip, want) * (new Vector3(l.x, l.y, l.z) - hand)).normalized; // the limbs curve, so the dot isn't straight up the bow
+        }
 
         void Drag(Vector2 mouse)
         {
@@ -151,7 +162,8 @@ namespace SwordAndSpirit.Game
             }
             if (held == 1)
             {
-                Vector3 hand = Handle(Archer ? 2 : 0), to = Handle(1) + by; if (Archer) { V limb = Figure.BowLimb(); to = new Vector3(limb.x, limb.y, limb.z) + by; } grabFrom = now; Vector3 way = (to - hand).normalized;
+                Vector3 hand = Handle(Archer ? 2 : 0), way = Archer ? BowWay(hand, mouse + grabBeside) : (Handle(1) + by - hand).normalized; grabFrom = now;
+                if (move == Sim.BOW_AIM) { Figure.TurnBowTo(Sim.Vec(way.x, way.y, way.z), Current.keys[key][KeyPart.TURN], out float tip, out float lean); Set(KeyPart.PITCH, Mathf.Clamp(tip, -88f, 88f)); if (Mathf.Abs(tip) < 80f) { Set(KeyPart.ROLL, lean); } return; }
                 float up = Mathf.Asin(Mathf.Clamp(way.y, -1f, 1f)) * Mathf.Rad2Deg, round = Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg, turn = Current.keys[key][KeyPart.TURN], tilt = Current.keys[key][KeyPart.PITCH];
                 // The same direction can be written as "turned round and tipped over the top". Keep whichever is closer to what is there now.
                 float a = turn + Mathf.DeltaAngle(turn, round), b = turn + Mathf.DeltaAngle(turn, round + 180f), over = up >= 0f ? 180f - up : -180f - up;
@@ -239,12 +251,24 @@ namespace SwordAndSpirit.Game
         {
             float x = wide - 330f, y = 10f; float[] now = Current.keys[Mathf.Clamp(key, 0, Current.keys.Count - 1)];
             Fill(x, y, 320f, 716f, Ink); Say(x + 14f, y + 6f, 300f, Timed ? "Key pose " + (key + 1) + " of " + Current.keys.Count : "Pose", strong, Color.white); y += 34f;
-            y = Group("Body", Color.white, Body, now, x, y); if (Archer) { y = Group("Right hand", Teal, Free, now, x, y); if (move != Sim.BOW_AIM) { y = Group("Bow", Gold, Bow, now, x, y); } y = Group("Bow hand", Pink, Holding, now, x, y); }
-            else { y = Group("Sword hand", Teal, Sword, now, x, y); y = Group("Left hand", Pink, Left, now, x, y); } y = Group("Legs", Green, Legs, now, x, y);
+            if (Archer)
+            {
+                if (Press(x + 14f, y, 142f, "Him", !onBow)) { onBow = false; } if (Press(x + 164f, y, 142f, "The bow", onBow)) { onBow = true; } y += 34f;
+                if (onBow) { y = Group(move == Sim.BOW_AIM ? "Turn it from the aim" : "Which way it points", Gold, move == Sim.BOW_AIM ? Aimed : Bow, now, x, y); y = Group("Limbs and string", Gold, Limbs, now, x, y); if (move != Sim.BOW_AIM) { y = Group("While he carries it", Gold, Carried_, now, x, y); } y = Group("Hand that holds it", Pink, Holding, now, x, y); y = Buttons(x, y); return; }
+            }
+            y = Group("Body", Color.white, Body, now, x, y); if (Archer) { y = Group("Right hand", Teal, Free, now, x, y); y = Group("Bow hand", Pink, Holding, now, x, y); }
+            else { y = Group("Sword hand", Teal, Sword, now, x, y); y = Group("Left hand", Pink, Left, now, x, y); } y = Group("Legs", Green, Legs, now, x, y); Buttons(x, y);
+        }
+
+        bool onBow = true;
+
+        float Buttons(float x, float y)
+        {
             if (Press(x + 14f, y + 6f, 142f, original ? "Showing original" : "Show original", original)) { original = !original; stale = true; }
             if (Press(x + 164f, y + 6f, 142f, "Reset this move", false)) { Move first = Standard.Find(Sim.MoveNames[move]); if (first != null) { Remember(); file.Book.Put(first.Copy()); key = 0; Changed(); Settle(); note = "Back to the original. Undo brings yours back"; } }
             if (Press(x + 14f, y + 38f, 142f, "Undo (Cmd Z)", false)) { Step(undo, redo); } if (Press(x + 164f, y + 38f, 142f, "Redo", false)) { Step(redo, undo); }
             Say(x + 14f, y + 66f, 300f, file.Note.Length > 0 ? file.Note : note, small, file.Note.Length > 0 ? Gold : new Color(1f, 1f, 1f, 0.7f));
+            return y;
         }
 
         float Group(string title, Color c, Slider[] sliders, float[] now, float x, float y)
@@ -280,7 +304,7 @@ namespace SwordAndSpirit.Game
             if (Sim.IsCut(move)) { x += 118f; Say(x - 18f, y, 60f, "Feet", small, Color.white); x += 26f; for (int i = 0; i < 3; i++) { if (Press(x, y, 74f, i == 0 ? "Step in" : i == 1 ? "Planted" : "Step back", Figure.stance == i)) { Figure.stance = i; stale = true; } x += 79f; } }
 
             Fill(t.x, t.y, t.width, t.height, Faint);
-            if (move == Sim.BOW_AIM) { float full = t.x + t.width * Figure.MoveMoment(move, 1f) / Length; Fill(full, t.y, t.x + t.width - full, t.height, new Color(1f, 0.82f, 0.25f, 0.35f)); Say(t.x + 4f, t.y + 27f, 120f, "drawing", small, new Color(1f, 1f, 1f, 0.6f)); Say(full, t.y + 27f, 120f, "let go", small, Gold); }
+            if (move == Sim.BOW_AIM) { float full = t.x + t.width * Figure.MoveMoment(move, 1f) / Length; Fill(full, t.y, t.x + t.width - full, t.height, new Color(1f, 0.82f, 0.25f, 0.35f)); Say(t.x + 4f, t.y + 27f, 120f, "drawing", small, new Color(1f, 1f, 1f, 0.6f)); Say(full, t.y + 27f, 220f, "let go, and follow through", small, Gold); }
             else if (Sim.IsCut(move))
             {
                 float a = t.x + t.width * Figure.MoveMoment(move, 1f) / Length, b = t.x + t.width * Figure.MoveMoment(move, 2f) / Length;
@@ -315,7 +339,7 @@ namespace SwordAndSpirit.Game
                     if (best >= 0)
                     {
                         if (seconds > Length) { seconds = Length; } Vector3 spot = Vector3.zero; if (best > 2 && !OnGround(m, Handle(best).y, out spot)) { note = "Look from a little higher up to move a foot"; e.Use(); return; }
-                        StartEdit(); held = best; grabDepth = view.WorldToViewportPoint(Handle(best)).z; grabFrom = view.ViewportToWorldPoint(new Vector3(m.x / wide, 1f - m.y / 900f, grabDepth)); if (best > 2) { grabFrom = spot; } e.Use(); return;
+                        StartEdit(); held = best; if (Archer) { if (best == 1) { onBow = true; } else if (best != 2) { onBow = false; } } if (best == 1 && Archer && OnScreen(Handle(1), out Vector2 dot)) { grabBeside = dot - m; grabFar = Vector3.Dot(Handle(1) - Handle(2), Handle(2) - view.transform.position) > 0f; } grabDepth = view.WorldToViewportPoint(Handle(best)).z; grabFrom = view.ViewportToWorldPoint(new Vector3(m.x / wide, 1f - m.y / 900f, grabDepth)); if (best > 2) { grabFrom = spot; } e.Use(); return;
                     }
                 }
                 turning = true; e.Use(); return;

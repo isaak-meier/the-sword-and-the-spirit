@@ -18,7 +18,11 @@ public static class KeyPart
     public const int WIDE = 17; public const int LONG = 18;         // feet: metres further apart, side to side and front to back (left foot ahead), than his own footwork puts them
     public const int FEETSIDE = 19; public const int FEETAHEAD = 20; // both feet moved under him: + is his right, + is forward
     public const int TOES = 21; public const int KNEES = 22;        // both turned out (+) or in (-), degrees
-    public const int COUNT = 23; public const int FIRST = 17;       // files from before the legs have 17 numbers on a line; the rest are 0
+    // The bow itself, on top of what drawing and shooting do to it. Turn, pitch and roll point it; while he aims they are added to the aim: swing right, tip forward, lean right
+    public const int BEND = 23; public const int STRINGBACK = 24;   // limbs bent further, 1 = as at full draw. String further back, metres
+    public const int ONSTRING = 25; public const int ARROW = 26;    // 1 = his free hand holds the string. More than a half = an arrow lies on it
+    public const int SLIDE = 27;                                    // the bow moved up through his hand, metres
+    public const int COUNT = 28; public const int FIRST = 17;       // files from before the legs have 17 numbers on a line, from before the bow 23; the rest are 0
     public static bool Degrees(int part) { return (part >= TURN && part <= HIPS) || part == ELBOWR || part == ELBOWL || part == TOES || part == KNEES; }
 }
 
@@ -57,7 +61,7 @@ public class MoveBook
     public List<Move> moves = new List<Move>();
     public Move Find(string name) { foreach (Move m in moves) { if (m.name == name) { return m; } } return null; }
 
-    static readonly string[] Names = { "at", "side", "up", "ahead", "turn", "pitch", "roll", "lean", "twist", "hips", "drop", "grip", "lside", "lup", "lahead", "elbowR", "elbowL", "wide", "long", "fside", "fahead", "toes", "knees" };
+    static readonly string[] Names = { "at", "side", "up", "ahead", "turn", "pitch", "roll", "lean", "twist", "hips", "drop", "grip", "lside", "lup", "lahead", "elbowR", "elbowL", "wide", "long", "fside", "fahead", "toes", "knees", "bend", "sback", "onstr", "arrow", "slide" };
 
     // The moves this version of the game came with
     public static MoveBook Standard() { MoveBook b = new MoveBook(); b.Read(StandardMoves.Text); return b; }
@@ -65,20 +69,27 @@ public class MoveBook
     // Takes over every move that can be read, and leaves the others as they were. Returns the lines it could not read.
     public string Read(string text)
     {
-        string bad = ""; Move now = null; List<Move> found = new List<Move>(); int number = 0;
+        string bad = ""; int longest = 0; Move now = null; List<Move> found = new List<Move>(); int number = 0;
         foreach (string raw in text.Split('\n'))
         {
             number = number + 1; string line = raw; int note = line.IndexOf('#'); if (note >= 0) { line = line.Substring(0, note); } line = line.Trim(); if (line.Length == 0) { continue; }
             if (line[0] == '[') { int end = line.IndexOf(']'); if (end < 0) { bad = bad + " line " + number; now = null; continue; } now = new Move(); now.name = line.Substring(1, end - 1).Trim(); now.loop = line.IndexOf("loop", end) > 0; found.Add(now); continue; }
             string[] parts = line.Split(new char[] { ' ', '\t' }, System.StringSplitOptions.RemoveEmptyEntries); float[] key = new float[KeyPart.COUNT]; bool fine = now != null && parts.Length >= KeyPart.FIRST && parts.Length <= KeyPart.COUNT;
             for (int i = 0; fine && i < parts.Length; i++) { fine = float.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out key[i]) && !float.IsNaN(key[i]) && !float.IsInfinity(key[i]); }
-            if (fine) { now.keys.Add(key); } else { bad = bad + " line " + number; }
+            if (fine) { now.keys.Add(key); longest = System.Math.Max(longest, parts.Length); } else { bad = bad + " line " + number; }
         }
         // Files from before the bow had moves of its own hold numbers for it that nothing used. How he holds it at rest comes from the standard pose.
         bool older = true; foreach (Move m in found) { if (m.name == "bow walk") { older = false; } }
         if (older) { Move first = Find("bow"); foreach (Move m in found) { if (m.name != "bow" || first == null) { continue; } foreach (float[] k in m.keys) { k[KeyPart.TURN] = first.keys[0][KeyPart.TURN]; k[KeyPart.PITCH] = first.keys[0][KeyPart.PITCH]; k[KeyPart.ROLL] = first.keys[0][KeyPart.ROLL]; } } }
+        // Before the bow could be posed while shooting, it stayed upright after the shot. Such a file gets the standard follow-through; hands and body stay as they were.
+        if (longest <= KeyPart.BEND) { foreach (Move m in found) { if (m.name == "bow aim") { foreach (float[] k in m.keys) { FollowThrough(k); } } } }
         foreach (Move m in found) { if (m.keys.Count == 0) { continue; } m.Sort(); Put(m); }
         return bad.Trim();
+    }
+
+    static void FollowThrough(float[] key)
+    {
+        float u = System.MathF.Min(1.0f, System.MathF.Max(0.0f, (key[KeyPart.AT] - 1.0f) / 0.9f)); u = u * (2.0f - u); key[KeyPart.TURN] = System.MathF.Round(14.0f * u); key[KeyPart.PITCH] = System.MathF.Round(36.0f * u); key[KeyPart.ROLL] = System.MathF.Round(10.0f * u);
     }
 
     public void Put(Move m) { for (int i = 0; i < moves.Count; i++) { if (moves[i].name == m.name) { moves[i] = m; return; } } moves.Add(m); }

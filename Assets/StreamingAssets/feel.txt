@@ -110,6 +110,7 @@ bow_damage = 22             # damage at full draw
 bow_speed = 62              # how fast an arrow flies at full draw, metres per second. Weak shots are slower
 bow_drop = 9                # how much arrows fall. The dot allows for it. 0 = dead straight
 bow_reload = 0.32           # seconds after an aimed shot before the next draw can start
+bow_follow = 0.35           # seconds the follow-through takes after letting go. Looks only: the poses are under Shoot in the workshop
 bow_quick = 5               # damage of a quick shot, fired without aiming
 bow_quick_every = 0.38      # seconds between quick shots
 bow_spread = 6              # how far a quick shot can stray, degrees

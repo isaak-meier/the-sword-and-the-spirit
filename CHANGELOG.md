@@ -5,6 +5,7 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- The bow can be animated: a tab of its own in the workshop turns and tips it at any point in a shot, bends the limbs, pulls the string, and lays a hand or an arrow on the string while he carries it. After a shot it now turns, tips forward and sinks. `bow_follow` sets how long that takes. Older `moves.txt` files load and gain the follow-through
 - Legs in the animation workshop: drag either foot, or set how wide and long the stance is, where the feet sit under him, and how far toes and knees turn out. Older `moves.txt` files still load
 - A bow, on 2. Click for a quick, loose shot, or hold right click to aim and left click to draw. A longer draw hits harder, and letting go the moment it reaches full draw is a perfect shot. All its numbers are in `feel.txt` under Bow
 - Arrows fall a little as they fly, stick in stone and the sandbag, and can hit swordsmen, mages and spirits. A guard stops one, a parry or a perfect shield sends it back

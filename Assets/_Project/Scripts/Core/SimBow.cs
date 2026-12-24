@@ -30,7 +30,7 @@ public partial class Sim
     // 0 = string at rest, 1 = full draw
     public float Drawn() { return pulling ? Clamp(pullT / bow_full, 0.0f, 1.0f) : 0.0f; }
     public bool Sweet() { return pulling && pullT >= bow_full && pullT <= bow_full + bow_perfect; }
-    bool BowUp() { return weapon == BOW && state == MOVE && !charging && !fallen && (aiming || snapT > 0.0f || looseT < 0.28f); }
+    bool BowUp() { return weapon == BOW && state == MOVE && !charging && !fallen && (aiming || snapT > 0.0f || looseT < bow_follow); }
 
     void ResetBow() { aiming = false; pulling = false; pullT = 0.0f; looseT = 9.0f; snapT = 0.0f; bowCd = 0.0f; bufShot = 0.0f; noteCount = 0; for (int i = 0; i < arrows.Length; i++) { arrows[i].on = false; } }
 
@@ -89,7 +89,7 @@ public partial class Sim
     }
     void Nearer(V spot, V chest, V look, ref float best) { float k = Dot(Norm(Sub(spot, chest)), look); if (k > best) { best = k; quickAt = spot; } }
 
-    V BowSpot() { return snapT > 0.0f || (looseT < 0.28f && !aiming) ? quickAt : bowTarget; }
+    V BowSpot() { return snapT > 0.0f || (looseT < bow_follow && !aiming) ? quickAt : bowTarget; }
     float BowYaw() { V s = BowSpot(); float dx = s.x - x; float dz = s.z - z; if (dx * dx + dz * dz < 1.0f) { return camYaw; } return Deg(M.Atan2(dx, dz)); }
     float BowPitch() { V s = BowSpot(); float dx = s.x - x; float dz = s.z - z; return Clamp(Deg(M.Atan2(s.y - (y + 1.42f), M.Max(1.0f, M.Sqrt(dx * dx + dz * dz)))), -60.0f, 75.0f); }
 
@@ -216,14 +216,23 @@ public partial class Sim
 
     // ---- How he holds it ----
     // The bow comes up with his arms and tips with his aim
-    void StepBowPose(float dt) { raiseWas = raise; raise = Chase(raise, BowUp() ? 1.0f : 0.0f, 26.0f); bowTilt = Chase(bowTilt, BowUp() ? BowPitch() : 0.0f, 24.0f); strung = weapon == BOW && BowUp() && (aiming || snapT > 0.0f) && (pulling || snapT > 0.0f || bowCd <= 0.05f) ? Chase(strung, 1.0f, 30.0f) : 0.0f; }
+    void StepBowPose(float dt) { raiseWas = raise; raise = Chase(raise, BowUp() ? 1.0f : 0.0f, 26.0f); bowTilt = Chase(bowTilt, BowUp() ? BowPitch() : 0.0f, 24.0f); strung = weapon == BOW && BowUp() && (aiming || snapT > 0.0f) && (pulling || snapT > 0.0f || (bowCd <= 0.05f && looseT > bow_follow)) ? Chase(strung, 1.0f, 30.0f) : 0.0f; }
 
     Pose BowPose()
     {
-        float at = pulling ? BowClock(pullT) : looseT < 0.28f ? 1.0f + Clamp(looseT / 0.09f, 0.0f, 1.0f) : snapT > 0.0f ? 0.45f : 0.0f; Pose p = Tilted(Hold(BOW_AIM, at)); p.turn = 0.0f; p.pitch = 90.0f; p.roll = 0.0f; p.grip = 0.0f; return p; // aiming decides how the bow points
+        float at = pulling ? BowClock(pullT) : looseT < bow_follow ? 1.0f + looseT / bow_follow : snapT > 0.0f ? 0.45f : 0.0f; Pose p = Tilted(Hold(BOW_AIM, at)); p.swing = p.turn; p.tip = p.pitch; p.cant = p.roll; p.turn = 0.0f; p.pitch = 90.0f; p.roll = 0.0f; p.grip = 0.0f; return p; // aiming decides how the bow points, and the pose turns it from there
     }
     // Quick at first, then heavy: the last hand's width is the hardest
     public float BowClock(float seconds) { float u = Clamp(seconds / bow_full, 0.0f, 1.0f); return 1.0f - (1.0f - u) * (1.0f - u); }
+
+    V bowX, bowY, bowZ; public float bowBend = 0.0f, bowArrow = 0.0f; // the bow's own directions before the pose turns it
+    static V Spun(V a, float t) { return Vec(a.x * M.Cos(t) + a.z * M.Sin(t), a.y, a.z * M.Cos(t) - a.x * M.Sin(t)); }
+    V FromBow(V a) { return Add(Add(Mul(bowX, a.x), Mul(bowY, a.y)), Mul(bowZ, a.z)); }
+    // For the workshop: how far to tip and lean the bow so that its upper end points this way, at the swing it has
+    public void TurnBowTo(V way, float swing, out float tip, out float lean)
+    {
+        V a = Spun(Vec(Dot(way, bowX), Dot(way, bowY), Dot(way, bowZ)), -Rad(swing)); tip = Deg(M.Atan2(a.z, M.Sqrt(a.x * a.x + a.y * a.y))); lean = Deg(M.Atan2(a.x, a.y));
+    }
 
     // It falls with him, and stays in his hand
     void DropBow(float k)
@@ -231,7 +240,10 @@ public partial class Sim
         bowGrip = Fell(bowGrip, k); nock = Fell(nock, k); bowUp = Turn(Tip(Turn(bowUp, -figFace), -86.0f * k), figFace); bowAhead = Turn(Tip(Turn(bowAhead, -figFace), -86.0f * k), figFace);
     }
     public V BowLimb() { return Add(bowGrip, Mul(bowUp, 0.68f)); }                 // straight up the bow from his hand
-    public V BowTip() { return Add(BowLimb(), Mul(bowAhead, -0.18f)); }            // where the upper tip really is, since the limbs curve back
+    // How far the limbs are bent: by the string, and by the pose on top of that. 0 = at rest, 1 = full draw
+    public float BowBent() { float back = M.Max(STRING, Dot(Sub(bowGrip, nock), bowAhead) - 0.275f * bowBend); return Clamp(Clamp((back - STRING) / 0.58f, 0.0f, 1.0f) + bowBend, -0.4f, 1.5f); }
+    // Where the upper tip really is: the limbs curve back, and come down and further back as they bend. The same curve as in BowView
+    public V BowTip() { float b = BowBent(); return Add(bowGrip, Add(Mul(bowUp, 0.68f * (1.0f - 0.13f * b)), Mul(bowAhead, -0.18f - 0.275f * b))); }
 
     // Bends the whole archer up or down, partly from the hips, the rest at the shoulders
     Pose Tilted(Pose p)
@@ -241,12 +253,17 @@ public partial class Sim
     static V Raised(V p, float a) { float h = p.y - 1.40f; return Vec(p.x, 1.40f + h * M.Cos(a) + p.z * M.Sin(a), p.z * M.Cos(a) - h * M.Sin(a)); }
 
     // Where the bow is, once the hands are known. limb and front = where the pose points its upper tip and the side away from the string
-    void PlaceBow(V hand, V left, V limb, V front, V ahead, V right)
+    void PlaceBow(V hand, V left, V limb, V front, V ahead, V right, Pose p)
     {
         float up = raiseWas + (raise - raiseWas) * alpha; V y1 = Vec(0.0f, 1.0f, 0.0f); float a = Rad(bowTilt);
         V aimF = Add(Mul(ahead, M.Cos(a)), Mul(y1, M.Sin(a))); if (strung > 0.6f) { aimF = Norm(Mid(aimF, Norm(Sub(left, hand)), (strung - 0.6f) / 0.4f * 0.8f)); }
         V aimU = Add(Add(Mul(y1, M.Cos(a)), Mul(ahead, -M.Sin(a))), Mul(right, 0.16f)); 
-        bowAhead = Norm(Mid(front, aimF, up)); V u = Mid(limb, aimU, up); bowUp = Norm(Sub(u, Mul(bowAhead, Dot(u, bowAhead)))); bowGrip = left; nock = Mid(Sub(left, Mul(bowAhead, STRING)), hand, Clamp(strung * 1.6f - 0.6f, 0.0f, 1.0f));
+        bowAhead = Norm(Mid(front, aimF, up)); V u = Mid(limb, aimU, up); bowUp = Norm(Sub(u, Mul(bowAhead, Dot(u, bowAhead)))); 
+        // Turned, tipped and leaned from there by the pose. While the arrow is on the string that turns the bow around it.
+        bowX = Cross(bowUp, bowAhead); bowY = bowUp; bowZ = bowAhead; float t1 = Rad(p.tip); float t2 = Rad(p.cant); float t3 = Rad(p.swing);
+        V u1 = Vec(M.Cos(t1) * M.Sin(t2), M.Cos(t1) * M.Cos(t2), M.Sin(t1)); V f1 = Vec(-M.Sin(t1) * M.Sin(t2), -M.Sin(t1) * M.Cos(t2), M.Cos(t1)); bowUp = FromBow(Spun(u1, t3)); bowAhead = FromBow(Spun(f1, t3));
+        bowGrip = Add(left, Mul(bowUp, p.slide)); bowBend = p.bend; bowArrow = p.arrow; float held_ = M.Max(Clamp(strung * 1.6f - 0.6f, 0.0f, 1.0f), Clamp(p.onString, 0.0f, 1.0f));
+        nock = Sub(Mid(Sub(bowGrip, Mul(bowAhead, STRING + 0.275f * bowBend)), hand, held_), Mul(bowAhead, p.stringBack));
     }
 }
 }

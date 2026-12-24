@@ -17,14 +17,14 @@ public partial class Sim
     // How long a move takes. Walk and run: one step of each foot
     public float MoveSeconds(int move)
     {
-        if (move == BOW_AIM) { return bow_full + 0.35f; }
+        if (move == BOW_AIM) { return bow_full + bow_follow; }
         if (IsCut(move)) { int k = CutKind(move); return Windup(k) + Active(k) + Recovery(k); }
         if (Steps(move)) { return (1.25f + 0.27f * StepSpeed(move)) * step_length / StepSpeed(move); }
         return 1.0f;
     }
 
     // From seconds to the clock the key poses use, and back
-    public float MoveClock(int move, float seconds) { if (move == BOW_AIM) { return seconds < bow_full ? BowClock(seconds) : 1.0f + Clamp((seconds - bow_full) / 0.35f, 0.0f, 1.0f); } if (IsCut(move)) { return CutClock(CutKind(move), seconds); } return Steps(move) ? seconds / MoveSeconds(move) : 0.0f; }
+    public float MoveClock(int move, float seconds) { if (move == BOW_AIM) { return seconds < bow_full ? BowClock(seconds) : 1.0f + Clamp((seconds - bow_full) / bow_follow, 0.0f, 1.0f); } if (IsCut(move)) { return CutClock(CutKind(move), seconds); } return Steps(move) ? seconds / MoveSeconds(move) : 0.0f; }
     public float MoveMoment(int move, float clock)
     {
         float low = 0.0f; float high = MoveSeconds(move); for (int i = 0; i < 24; i++) { float mid = (low + high) * 0.5f; if (MoveClock(move, mid) < clock) { low = mid; } else { high = mid; } } return (low + high) * 0.5f;
@@ -50,7 +50,7 @@ public partial class Sim
         int whole = (int)(seconds / TICK); if (trail != null) { trail.Clear(); }
         for (int i = 0; i <= whole; i++)
         {
-            if (aiming) { pullT = i * TICK; if (pulling && pullT >= bow_full) { pulling = false; looseT = 0.0f; strung = 0.0f; } looseT = pulling ? 9.0f : (pullT - bow_full) * 0.09f / 0.35f; bowCd = pulling ? 0.0f : 1.0f; }
+            if (aiming) { pullT = i * TICK; if (pulling && pullT >= bow_full) { pulling = false; looseT = 0.0f; strung = 0.0f; } looseT = pulling ? 9.0f : M.Min(pullT - bow_full, bow_follow - 0.0001f); bowCd = pulling ? 0.0f : 1.0f; }
             PreviewTick(); if (trail == null) { continue; }
             alpha = 1.0f; BuildFigure(0.0f); V back = Vec(place.x - x, place.y - y, place.z - z); trail.Add(Add(archer ? BowTip() : bones[B_BLADE].b, back)); trail.Add(Add(bones[B_FISTS].a, back)); trail.Add(Add(bones[B_FISTS + 1].a, back));
         }

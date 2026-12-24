@@ -44,7 +44,7 @@ Every number that shapes the feel is in `Assets/StreamingAssets/feel.txt`. Open 
 
 Press K while playing. Pick a move, then drag the dots on the swordsman: teal is his sword hand, gold the sword tip, pink his free left hand, green his feet. A foot you drag stays on the ground and leaves the other where it is. The sliders on the right change the selected key pose. Drag a key along the timeline to change when it happens. Everything saves by itself to `Assets/StreamingAssets/moves.txt`, and both teams use it.
 
-The bow has moves of its own, on the Bow tab. There, pink is the hand that holds the bow, gold is its upper tip and teal is his free hand.
+The bow has moves of its own, on the Bow tab. There, pink is the hand that holds the bow, gold is its upper tip and teal is his free hand. The panel on the right has two tabs, one for him and one for the bow. In Shoot, everything after "let go" on the timeline is the follow-through.
 
 Pick a sword at the bottom of the Sword list. That sets `sword` and `enemy_sword` in `feel.txt`.
 

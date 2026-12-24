@@ -9,7 +9,9 @@ public struct Pose
     public float lean; public float twist; public float hips; public float drop; // body, degrees and metres
     public float squash;                                                    // 1 = normal height
     public float elbowR; public float elbowL;
-    public float wide; public float split; public float feetSide; public float feetAhead; public float toes; public float knees; // legs, on top of the footwork
+    public float wide; public float split; public float feetSide; public float feetAhead; public float toes; public float knees;
+    public float swing; public float tip; public float cant; public float bend; public float stringBack; public float onString; public float arrow; public float slide; // the bow. See KeyPart
+    // legs, on top of the footwork
 }
 
 // One foot. at = the ball of the foot; down = degrees the toes point down.
@@ -335,6 +337,7 @@ public partial class Sim
         p.left = Vec(m.Value(KeyPart.LSIDE, at), m.Value(KeyPart.LUP, at), m.Value(KeyPart.LAHEAD, at)); p.grip = m.Value(KeyPart.GRIP, at);
         p.lean = m.Value(KeyPart.LEAN, at); p.twist = m.Value(KeyPart.TWIST, at); p.hips = m.Value(KeyPart.HIPS, at); p.drop = m.Value(KeyPart.DROP, at); p.elbowR = m.Value(KeyPart.ELBOWR, at); p.elbowL = m.Value(KeyPart.ELBOWL, at);
         p.wide = m.Value(KeyPart.WIDE, at); p.split = m.Value(KeyPart.LONG, at); p.feetSide = m.Value(KeyPart.FEETSIDE, at); p.feetAhead = m.Value(KeyPart.FEETAHEAD, at); p.toes = m.Value(KeyPart.TOES, at); p.knees = m.Value(KeyPart.KNEES, at);
+        p.bend = m.Value(KeyPart.BEND, at); p.stringBack = m.Value(KeyPart.STRINGBACK, at); p.onString = m.Value(KeyPart.ONSTRING, at); p.arrow = m.Value(KeyPart.ARROW, at); p.slide = m.Value(KeyPart.SLIDE, at);
         return p;
     }
     Pose Hold(int i, float at) { return At(Named(i), at); }
@@ -345,6 +348,7 @@ public partial class Sim
         Pose p = new Pose(); p.hand = Add(Mul(a.hand, ka), Mul(b.hand, kb)); p.left = Add(Mul(a.left, ka), Mul(b.left, kb)); p.turn = a.turn * ka + b.turn * kb; p.pitch = a.pitch * ka + b.pitch * kb; p.roll = a.roll * ka + b.roll * kb;
         p.grip = a.grip * ka + b.grip * kb; p.lean = a.lean * ka + b.lean * kb; p.twist = a.twist * ka + b.twist * kb; p.hips = a.hips * ka + b.hips * kb; p.drop = a.drop * ka + b.drop * kb; p.squash = a.squash * ka + b.squash * kb;
         p.wide = a.wide * ka + b.wide * kb; p.split = a.split * ka + b.split * kb; p.feetSide = a.feetSide * ka + b.feetSide * kb; p.feetAhead = a.feetAhead * ka + b.feetAhead * kb; p.toes = a.toes * ka + b.toes * kb; p.knees = a.knees * ka + b.knees * kb;
+        p.swing = a.swing * ka + b.swing * kb; p.tip = a.tip * ka + b.tip * kb; p.cant = a.cant * ka + b.cant * kb; p.bend = a.bend * ka + b.bend * kb; p.stringBack = a.stringBack * ka + b.stringBack * kb; p.onString = a.onString * ka + b.onString * kb; p.arrow = a.arrow * ka + b.arrow * kb; p.slide = a.slide * ka + b.slide * kb;
         p.elbowR = a.elbowR * ka + b.elbowR * kb; p.elbowL = a.elbowL * ka + b.elbowL * kb; return p;
     }
     static Pose Mix(Pose a, Pose b, float k) { return Sum(a, 1.0f - k, b, k); }
@@ -426,7 +430,7 @@ public partial class Sim
         }
         if (state == DASH) { kind = 4; blend = 0.05f; p = Hold(With(DASHING), 0.0f); p.squash = 0.88f; }
         else if (charging) { kind = 5; blend = 0.09f; p = Mix(weapon == BOW ? rest : Hold(GUARDING, 0.0f), Hold(With(CHARGING), 0.0f), Smooth(charge * 2.5f)); p.drop = p.drop + 0.20f * Smooth(charge * 1.2f - 0.2f); }
-        else if (BowUp()) { kind = looseT < 0.28f && !pulling ? 9 : 10; blend = kind == 9 ? 0.03f : pulling ? 0.05f : 0.12f; return BowPose(); }
+        else if (BowUp()) { kind = looseT < bow_follow && !pulling ? 9 : 10; blend = kind == 9 ? 0.03f : looseT < 0.8f ? 0.18f : pulling ? 0.05f : 0.12f; return BowPose(); }
         else if (blocking)
         {
             kind = 6; blend = 0.08f; p = Hold(GUARDING, 0.0f); float give = (stopHeavy ? 1.2f : 0.8f) * Jolt(stopT, 11.0f); // the blow drives his guard back
@@ -512,7 +516,7 @@ public partial class Sim
         V chestU = Norm(Sub(neck, hip)); V hand = Upper(p.hand, p.lean, p.squash); V rs = Add(neck, Add(Mul(chestR, 0.225f), Mul(chestU, -0.065f))); V ls = Add(neck, Add(Mul(chestR, -0.225f), Mul(chestU, -0.065f)));
         rs = Give(rs, hand); hand = Within(rs, hand, 0.640f); V blade = Clear(hand, Turn(BladeOf(p), figFace)); V edge = Turn(EdgeOf(p), figFace);
         V free = Upper(p.left, p.lean, p.squash); V held = Sub(hand, Mul(blade, 0.13f)); float grip = Smooth(p.grip); V lh = Mid(free, held, grip); ls = Give(ls, lh); lh = Within(ls, lh, 0.640f);
-        V along2 = blade; if (weapon == BOW) { PlaceBow(hand, lh, Turn(BladeOf(p), figFace), Turn(EdgeOf(p), figFace), ahead, right); }
+        V along2 = blade; if (weapon == BOW) { PlaceBow(hand, lh, Turn(BladeOf(p), figFace), Turn(EdgeOf(p), figFace), ahead, right, p); }
         V re = Bend(rs, hand, 0.33f, 0.32f, Elbow(rs, hand, chestF, chestR, chestU, p.elbowR)); V le = Bend(ls, lh, 0.33f, 0.32f, Elbow(ls, lh, chestF, Mul(chestR, -1.0f), chestU, -p.elbowL));
         bones[B_BLADE] = Piece(Add(hand, Mul(blade, 0.16f)), Add(hand, Mul(blade, 1.28f)), edge, 0.022f);
         V foreR = Norm(Sub(hand, re)); V foreL = Norm(Sub(lh, le)); V thumb = Add(chestU, Mul(ahead, 0.8f)); thumb = Norm(Sub(thumb, Mul(foreL, Dot(thumb, foreL))));
