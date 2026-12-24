@@ -11,6 +11,7 @@ public static class M
     public static float Sin(float v) { return MathF.Sin(v); }
     public static float Cos(float v) { return MathF.Cos(v); }
     public static float Exp(float v) { return MathF.Exp(v); }
+    public static float Log(float v) { return MathF.Log(v); }
     public static float Sqrt(float v) { return MathF.Sqrt(v); }
     public static float Abs(float v) { return MathF.Abs(v); }
     public static float Atan2(float a, float b) { return MathF.Atan2(a, b); }
@@ -85,6 +86,8 @@ public partial class Sim
     public float spirit_life = 14.0f; // spirit: seconds it stays
     public float spirit_damage = 3.0f; // spirit: per headbutt
     public float spirit_every = 1.2f; // spirit: seconds between casts
+    public float column_strikes = 3.0f; // columns: sword cuts it takes to fell one
+    public float column_back = 25.0f; // columns: seconds until a felled one rises again
     public float stone_strikes = 2.0f; // stone: sword cuts it takes to clear one away
     public float ward_max = 100.0f; // mage's shield: full strength
     public float ward_drain = 26.0f; // mage's shield: strength used per second while you hold it
@@ -186,6 +189,7 @@ public partial class Sim
     public float bag_every = 1.6f; // seconds between its swings
     public float step_volume = 0.35f; // loudness of footsteps. 0 = off
     public float music_volume = 0.35f; // loudness of the practice music. 0 = off
+    public float battle_volume = 0.3f; // loudness of the battle music. 0 = off
     public float swing_volume = 0.8f; // loudness of the sword swing. 0 = off
     public float swing_lead = 0.10f; // seconds the swing sound starts before the blade moves. Raise it if the sound feels late
     public float cam_distance = 4.0f; // metres behind you
@@ -242,6 +246,8 @@ public partial class Sim
         if (name == "spirit_life") { spirit_life = value; return true; }
         if (name == "spirit_damage") { spirit_damage = value; return true; }
         if (name == "spirit_every") { spirit_every = value; return true; }
+        if (name == "column_strikes") { column_strikes = value; return true; }
+        if (name == "column_back") { column_back = value; return true; }
         if (name == "stone_strikes") { stone_strikes = value; return true; }
         if (name == "ward_max") { ward_max = value; return true; }
         if (name == "ward_drain") { ward_drain = value; return true; }
@@ -342,6 +348,7 @@ public partial class Sim
         if (name == "bag_damp") { bag_damp = value; return true; }
         if (name == "bag_warn") { bag_warn = value; return true; }
         if (name == "bag_every") { bag_every = value; return true; }
+        if (name == "battle_volume") { battle_volume = value; return true; }
         if (name == "music_volume") { music_volume = value; return true; }
         if (name == "swing_volume") { swing_volume = value; return true; }
         if (name == "swing_lead") { swing_lead = value; return true; }
@@ -531,7 +538,7 @@ public partial class Sim
         if (state == CUT && drawn && Recovered()) { over = t - Windup(cut) - Active(cut) - Recovery(cut) * CancelAt(cut); if (over > dt) { over = 0.0f; } } landT = landT + dt; slamT = slamT + dt;
         if (InStrike()) { strikeAge = 0.0f; } else { strikeAge = strikeAge + dt; } if (state == STUN || state == DASH) { strike = 0; }
         comboT = comboT + dt; if (comboT > 1.4f) { combo = 0; }
-        bool ground = y <= 0.0f && vy <= 0.0f;
+        bool ground = Grounded();
         if (ground) { airT = 0.0f; airDash = false; jumping = false; } else { airT = airT + dt; }
 
         // Blocking
@@ -635,13 +642,13 @@ public partial class Sim
                 if (super && c.jumpHeld && vy < -super_glide) { vy = M.Min(-super_glide, vy + (g + 60.0f) * dt); }
             }
         }
-        x = x + vx * dt; z = z + vz * dt; y = y + vy * dt;
-        if (y <= 0.0f && vy <= 0.0f)
+        bool stood = Grounded(); x = x + vx * dt; z = z + vz * dt; y = y + vy * dt; FindGround(stood);
+        if (Grounded())
         {
             if (super && vy < -9.0f) { Slam(-vy); }
             else if (vy < -4.0f) { landT = 0.0f; events = events | EV_LAND; }
             super = false;
-            y = 0.0f; vy = 0.0f;
+            y = under; vy = 0.0f;
         }
         Walls();
 
@@ -661,16 +668,16 @@ public partial class Sim
     public void Launch()
     {
         float high = super_height * M.Max(super_least, charge); charging = false; blocking = false; charge = 0.0f; ClearQueue(); Enter(MOVE);
-        super = true; jumping = false; airT = coyote + 1.0f; airDash = false; vy = M.Sqrt(2.0f * super_gravity * high); y = 0.01f;
+        super = true; jumping = false; airT = coyote + 1.0f; airDash = false; vy = M.Sqrt(2.0f * super_gravity * high); y = under + 0.01f;
         AddShake(0.35f + high * 0.015f); events = events | EV_LAUNCH;
     }
 
     public void Slam(float speed)
     {
         slam = Clamp((speed - 6.0f) / 26.0f, 0.15f, 1.0f); slamT = 0.0f; landT = 0.0f; freeze = 0.03f + 0.05f * slam; AddShake(0.4f + 0.8f * slam); events = events | EV_SLAM;
-        if (Fighting()) { float ex = rival.x - x; float ez = rival.z - z; float e = M.Max(0.3f, M.Sqrt(ex * ex + ez * ez)); if (e < 4.0f && rival.y < 1.5f) { rival.Suffer(x, z, 24.0f * slam * (1.0f - e / 5.0f), ex / e * 7.0f, ez / e * 7.0f, slam > 0.5f); } return; }
+        if (Fighting()) { float ex = rival.x - x; float ez = rival.z - z; float e = M.Max(0.3f, M.Sqrt(ex * ex + ez * ez)); if (e < 4.0f && M.Abs(rival.y - y) < 1.5f) { rival.Suffer(x, z, 24.0f * slam * (1.0f - e / 5.0f), ex / e * 7.0f, ez / e * 7.0f, slam > 0.5f); } return; }
         float bx = bagX - x; float bz = bagZ - z; float d = M.Sqrt(bx * bx + bz * bz);
-        if (d < 5.0f && d > 0.01f) { float k = super_slam * slam * (1.0f - d / 5.0f) * 1.6f / d; bagVX = bagVX + bx * k; bagVZ = bagVZ + bz * k; bagSquash = 0.5f * slam; if (bagState != 0) { bagState = 0; bagT = 0.0f; } }
+        if (d < 5.0f && d > 0.01f && y < 1.0f && BagOn()) { float k = super_slam * slam * (1.0f - d / 5.0f) * 1.6f / d; bagVX = bagVX + bx * k; bagVZ = bagVZ + bz * k; bagSquash = 0.5f * slam; if (bagState != 0) { bagState = 0; bagT = 0.0f; } }
     }
 
     // ---- Cuts ----
@@ -694,7 +701,7 @@ public partial class Sim
     {
         if (aim_dot < 0.5f || robot) { return false; }
         if (aim_dot < 1.5f) { return true; }
-        return c.block && y <= 0.0f && vy <= 0.0f && state != STUN && state != DASH;
+        return c.block && Grounded() && state != STUN && state != DASH;
     }
     // Any direction the mouse is moving becomes the direction of the cut
     public bool Angled() { return dotCut && cut_angle > 0.5f; }
@@ -800,13 +807,13 @@ public partial class Sim
         cutPitch = 0.0f; faceTo = yaw; if (mag > 0.3f) { faceTo = Deg(M.Atan2(wx, wz)); }
         float best = 99.0f; float want = faceTo;
         if (BagOn()) { Consider(bagX, bagZ, 0.0f, wx, wz, mag, ref best, ref want); }
-        else
+        else if (rival != null)
         {
             if (!rival.fallen && M.Abs(rival.y - y) < 2.4f) { Consider(rival.x, rival.z, -1.2f, wx, wz, mag, ref best, ref want); }
             if (!rival.mageOut && M.Abs(rival.mageY - 0.6f - (y + 1.1f)) < 3.0f) { Consider(rival.mageX, rival.mageZ, -1.0f, wx, wz, mag, ref best, ref want); }
         }
         for (int i = 0; i < foes.Length; i++) { if (foes[i].on && M.Abs(foes[i].at.y - y) < 2.2f) { Consider(foes[i].at.x, foes[i].at.z, -1.5f, wx, wz, mag, ref best, ref want); } } // enemies first
-        for (int i = 0; i < stones.Length; i++) { if (StoneTop(i) > 0.4f) { Consider(stones[i].x, stones[i].z, 0.6f, wx, wz, mag, ref best, ref want); } }
+        for (int i = 0; i < COLUMN; i++) { if (StoneTop(i) > 0.4f) { Consider(stones[i].x, stones[i].z, 0.6f, wx, wz, mag, ref best, ref want); } }
         faceTo = want;
     }
 
@@ -850,7 +857,7 @@ public partial class Sim
         for (int i = 0; i < PILLARS; i++)
         {
             float h = RayPost(ox, oz, fx, fz, PillarX(i), PillarZ(i), PILLAR_R);
-            if (h > skip && h < best && oy + fy * h < 5.0f) { best = h; }
+            if (h > skip && h < best && oy + fy * h < StoneTop(COLUMN + i)) { best = h; }
         }
         float b = RayPost(ox, oz, fx, fz, MarkX(), MarkZ(), BAG_R + pad); float by = oy + fy * b;
         if (b > skip * 0.75f && b < best && by > 0.38f - pad && by < 1.95f + pad) { best = b; castBag = true; }
@@ -975,7 +982,7 @@ public partial class Sim
         bagState = 0; bagT = 0.0f;
         freeze = Freeze(cut); AddShake(Damage(cut) / 28.0f);
         if (cut == OVERHEAD || cut == STRIKE3) { events = events | EV_BIGHIT; } else { events = events | EV_HIT; }
-        if (y > 0.0f && vy < 2.0f) { vy = 2.0f; }
+        if (y > under && vy < 2.0f) { vy = 2.0f; }
     }
 
     // ---- Sandbag ----
@@ -1055,10 +1062,9 @@ public partial class Sim
     }
 
     // ---- Collisions ----
-    public float PillarX(int i) { return M.Sin(Rad(22.5f + 360.0f / PILLARS * i)) * PILLAR_RING; }
-    public float PillarZ(int i) { return M.Cos(Rad(22.5f + 360.0f / PILLARS * i)) * PILLAR_RING; }
+    public float PillarX(int i) { return stones[COLUMN + i].x; }
+    public float PillarZ(int i) { return stones[COLUMN + i].z; }
 
-    public float PillarTop(int i) { if (i == 3) { return 3.7f; } if (i == 1 || i == 5) { return 4.9f; } return 7.5f; }
 
     // Coming down onto something: slip off its edge instead of jumping sideways
     public void SlideOff(float cx, float cz, float r)
@@ -1079,11 +1085,6 @@ public partial class Sim
 
     public void Walls()
     {
-        for (int i = 0; i < PILLARS; i++)
-        {
-            if (y > PillarTop(i)) { continue; }
-            if (y > PillarTop(i) - 1.5f && !(y <= 0.0f)) { SlideOff(PillarX(i), PillarZ(i), PILLAR_R + BODY_R); } else { PushOut(PillarX(i), PillarZ(i), PILLAR_R + BODY_R); }
-        }
         StoneWalls(); PushApart();
         if (y < 1.9f && BagOn())
         {
@@ -1108,10 +1109,10 @@ public partial class Sim
     float Room(float fx, float fy, float fz, float sideX, float sideZ)
     {
         float full = CamFar(); float best = full;
-        for (int i = 0; i < PILLARS + stones.Length; i++)
+        for (int i = 0; i < stones.Length; i++)
         {
-            bool stone = i >= PILLARS; int k = i - PILLARS; float top = stone ? StoneTop(k) : PillarTop(i); if (top < 0.5f) { continue; }
-            float px = stone ? stones[k].x : PillarX(i); float pz = stone ? stones[k].z : PillarZ(i); float r = stone ? STONE_R + 0.15f : PILLAR_R + 0.10f;
+            float top = StoneTop(i); if (top < 0.5f) { continue; }
+            float px = stones[i].x; float pz = stones[i].z; float r = StoneR(i) + (i < COLUMN ? 0.15f : 0.10f);
             float ox = camX + sideX; float oz = camZ + sideZ; if ((ox - px) * (ox - px) + (oz - pz) * (oz - pz) < r * r) { continue; }
             float hit = RayPost(ox, oz, -fx, -fz, px, pz, r); if (hit > 0.0f && hit < best && camY + cam_height - fy * hit < top) { best = hit; }
         }

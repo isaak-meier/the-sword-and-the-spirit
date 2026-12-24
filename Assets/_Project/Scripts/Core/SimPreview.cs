@@ -26,7 +26,7 @@ public partial class Sim
     // Poses the figure as it looks this many seconds into a move. trail, if given, receives where the sword tip and both hands were at every moment up to then: 3 points each.
     public void Preview(int move, float seconds, V place, System.Collections.Generic.List<V> trail)
     {
-        x = 0.0f; y = 0.0f; z = 0.0f; vx = 0.0f; vy = 0.0f; vz = 0.0f; yaw = 0.0f; state = MOVE; t = 0.0f; blocking = false; charging = false; charge = 0.0f; super = false; fallen = false; parried = false; swordTell = 0.0f;
+        x = 0.0f; y = 0.0f; under = 0.0f; z = 0.0f; vx = 0.0f; vy = 0.0f; vz = 0.0f; yaw = 0.0f; state = MOVE; t = 0.0f; blocking = false; charging = false; charge = 0.0f; super = false; fallen = false; parried = false; swordTell = 0.0f;
         hurtT = 9.0f; stopT = 9.0f; slamT = 9.0f; landT = 9.0f; cutPitch = 0.0f; cutRoll = 0.0f; breath = 0.0f; gait = 0.0f; walking = false; loose = false; footMode = 0; calmX = 0.0f; calmZ = 0.0f; body = new Body(); prevX = 0.0f; prevY = 0.0f; prevZ = 0.0f; prevYaw = 0.0f; StartMotion();
 
         bool steps = move == WALK || move == RUN;

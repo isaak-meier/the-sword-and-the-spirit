@@ -201,6 +201,41 @@ namespace SwordAndSpirit.Tests
             Assert.That(heavy.stones[0].on, Is.EqualTo(false)); // one heavy cut is enough
         }
 
+        // Lets him fall onto a stone from just above it
+        static Sim OnTopOf(int i, Sim sim)
+        {
+            sim.x = sim.stones[i].x; sim.z = sim.stones[i].z; sim.y = sim.StoneTop(i) + 1f; sim.vy = -1f; for (int k = 0; k < 60; k++) { sim.Frame(new Controls(), 1f / 60f); } return sim;
+        }
+
+        static void Wait(Sim sim, float seconds) { for (int k = 0; k < seconds * 60f; k++) { sim.Frame(new Controls(), 1f / 60f); } }
+
+        [Test]
+        public void SquareTopsAreGround()
+        {
+            Sim sim = OnTopOf(Sim.COLUMN, Fight(20f)); Assert.That(sim.Grounded(), Is.EqualTo(true)); Assert.That(sim.y, Is.EqualTo(7.42f));
+            for (int k = 0; k < 6; k++) { Play(sim, new Controls { light = true, moveY = 1f }, 0.4f); } Assert.That(sim.y, Is.EqualTo(7.42f)); // attacking does not carry him over the edge
+            for (int k = 0; k < 120; k++) { sim.Frame(new Controls { moveY = 1f }, 1f / 60f); } Assert.That(sim.y, Is.EqualTo(0f)); // walking does
+            Sim broken = OnTopOf(Sim.COLUMN + 1, Fight(20f)); for (int k = 0; k < 120; k++) { broken.Frame(new Controls(), 1f / 60f); } Assert.That(broken.y, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void ACutStoneNoLongerCarriesHim()
+        {
+            Sim sim = OnTopOf(0, BesideStone()); Assert.That(sim.y, Is.EqualTo(Sim.STONE_H));
+            sim.stones[0].cuts = 1; sim.stones[0].top = 1.2f; for (int k = 0; k < 90; k++) { sim.Frame(new Controls(), 1f / 60f); } Assert.That(sim.y, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void ThreeCutsFellAColumnAndItComesBack()
+        {
+            Sim sim = Fight(20f); int i = Sim.COLUMN; float d = M.Sqrt(sim.stones[i].x * sim.stones[i].x + sim.stones[i].z * sim.stones[i].z), k = (d - 1.5f) / d;
+            sim.x = sim.stones[i].x * k; sim.z = sim.stones[i].z * k; sim.camYaw = sim.yaw = Sim.Deg(M.Atan2(sim.x, sim.z));
+            Play(sim, new Controls { light = true }, 0.6f); Play(sim, new Controls { light = true }, 0.6f); Assert.That(sim.Square(i), Is.EqualTo(true)); Assert.That(sim.StoneTop(i), Is.EqualTo(7.42f)); // sliced, but standing
+            Play(sim, new Controls { light = true }, 0.6f); Assert.That(sim.Square(i), Is.EqualTo(false)); Assert.That(sim.StoneTop(i), Is.LessThan(1.9)); Assert.That(sim.BagOn(), Is.EqualTo(false)); Play(sim, new Controls { light = true }, 0.6f); // and he can still swing with no sandbag there
+            Wait(sim, 3f); Assert.That(0f, Is.LessThan(sim.crashes));
+            sim.x = 0f; sim.z = 0f; Wait(sim, sim.column_back + 2f); Assert.That(sim.Square(i), Is.EqualTo(true)); Assert.That(sim.StoneTop(i), Is.EqualTo(7.42f));
+        }
+
         [Test]
         public void TheSwordCutsDownEnemySpirits()
         {

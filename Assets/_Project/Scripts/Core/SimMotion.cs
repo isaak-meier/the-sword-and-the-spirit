@@ -79,7 +79,7 @@ public partial class Sim
         bodyWas = body;
         float speed = M.Sqrt(vx * vx + vz * vz); V way = Turn(Vec(0.0f, 0.0f, 1.0f), yaw); V face = way;
         if (speed > 0.2f) { way = Vec(vx / speed, 0.0f, vz / speed); }
-        float go = Clamp(speed / run_speed, 0.0f, 1.0f); bool grounded = y <= 0.0f && vy <= 0.0f;
+        float go = Clamp(speed / run_speed, 0.0f, 1.0f); bool grounded = Grounded(); if (grounded) { for (int i = 0; i < 2; i++) { if (feet[i].planted) { feet[i].at.y = y; } } }
         float sprint = Smooth((speed - 2.2f) / 3.0f);
 
         // Faster means longer steps, and less of each step spent on the ground
@@ -166,7 +166,7 @@ public partial class Sim
             }
         }
         float on = speed * dt / length; gait = Frac(gait + on);
-        V here = Vec(x, 0.0f, z); V side = Turn(Vec(1.0f, 0.0f, 0.0f), yaw); float lead = duty * length * 0.42f + 0.04f * go;
+        V here = Vec(x, under, z); V side = Turn(Vec(1.0f, 0.0f, 0.0f), yaw); float lead = duty * length * 0.42f + 0.04f * go;
         for (int i = 0; i < 2; i++)
         {
             float count = Frac(gait + 0.5f * i); float away = Dot(Sub(here, feet[i].at), way);
@@ -210,7 +210,7 @@ public partial class Sim
     // Every cut is a step: one foot drives forward and lands as the blade arrives, the other holds the ground.
     void CutFeet(float dt, V face)
     {
-        float w = Windup(cut); float land = w + Active(cut) * 0.55f; int i = stepFoot; int o = 1 - i; V side = Turn(Vec(1.0f, 0.0f, 0.0f), yaw); V here = Vec(x, 0.0f, z);
+        float w = Windup(cut); float land = w + Active(cut) * 0.55f; int i = stepFoot; int o = 1 - i; V side = Turn(Vec(1.0f, 0.0f, 0.0f), yaw); V here = Vec(x, under, z);
         float reach = cut == STRIKE3 || cut == OVERHEAD ? 0.52f : cut == THRUST ? 0.56f : 0.44f;
         if (t < land && t > w * 0.2f)
         {
@@ -253,7 +253,7 @@ public partial class Sim
     // Retreat stance: the back foot reaches behind him as the blade comes through, then the front foot follows
     void RetreatFeet(float dt, V face)
     {
-        float w = Windup(cut); float land = w + Active(cut) * 0.55f; int i = stepFoot; int o = 1 - i; V side = Turn(Vec(1.0f, 0.0f, 0.0f), yaw); V here = Vec(x, 0.0f, z);
+        float w = Windup(cut); float land = w + Active(cut) * 0.55f; int i = stepFoot; int o = 1 - i; V side = Turn(Vec(1.0f, 0.0f, 0.0f), yaw); V here = Vec(x, under, z);
         if (t < land && t > w * 0.2f)
         {
             if (feet[i].planted) { Lift(i); }
@@ -280,19 +280,19 @@ public partial class Sim
             if (state == DASH) { f = i == 1 ? 0.46f : -0.50f; u = i == 1 ? 0.0f : 0.10f; down = i == 1 ? -4.0f : 60.0f; }
             V want = Add(Vec(x, y, z), Turn(Vec(Side(i) * 0.12f, u, f), yaw));
             V at = Add(feet[i].at, Vec(x - prevX, y - prevY, z - prevZ)); feet[i].at = Mid(at, want, 1.0f - M.Exp(-20.0f * dt));
-            if (feet[i].at.y < 0.0f) { feet[i].at.y = 0.0f; }
+            if (feet[i].at.y < under) { feet[i].at.y = under; }
             feet[i].down = Chase(feet[i].down, down, 18.0f); feet[i].yaw = TurnTo(feet[i].yaw, yaw, 1500.0f * dt); feet[i].planted = false;
         }
     }
 
     void Lift(int i) { feet[i].planted = false; feet[i].s = 0.0f; feet[i].from = feet[i].at; }
-    void Plant(int i, bool heard) { if (feet[i].at.y > 0.07f) { return; } feet[i].planted = true; feet[i].s = 1.0f; feet[i].at.y = 0.0f; if (heard) { events = events | EV_STEP; } }
+    void Plant(int i, bool heard) { if (feet[i].at.y > under + 0.07f) { return; } feet[i].planted = true; feet[i].s = 1.0f; feet[i].at.y = under; if (heard) { events = events | EV_STEP; } }
 
     void Swing(int i, V to, float high, float toes)
     {
         float s = Clamp(feet[i].s, 0.0f, 1.0f); V at = Mid(feet[i].from, to, Smooth(s));
         float up = M.Sin(Pi * s * (1.35f - 0.35f * s)); // rises quickly behind, comes down gently in front
-        at.y = feet[i].from.y * (1.0f - Smooth(s)) + high * up;
+        at.y = under + (feet[i].from.y - under) * (1.0f - Smooth(s)) + high * up;
         V body = Add(feet[i].at, Vec(x - prevX, 0.0f, z - prevZ)); // no foot swings faster than a leg can throw it
         feet[i].at = Within(body, at, 0.13f); feet[i].down = Chase(feet[i].down, toes * (1.0f - s) * (1.0f - s) * 1.3f - 11.0f * s, 32.0f);
         feet[i].yaw = TurnTo(feet[i].yaw, yaw, 1400.0f * TICK);
@@ -413,13 +413,13 @@ public partial class Sim
             p.hand.z = p.hand.z - 0.20f * give; p.hand.y = p.hand.y + 0.06f * give; p.lean = p.lean - 22.0f * give; p.twist = p.twist - 16.0f * give; p.hips = p.hips - 6.0f * give;
         }
         else if (super) { kind = 7; blend = 0.12f; p = Mix(Hold(DIVING, 0.0f), Hold(SOARING, 0.0f), Smooth((vy + 9.0f) / 16.0f)); }
-        else if (y > 0.05f) { kind = 8; blend = 0.16f; p = Mix(Mix(p, Hold(RUN, 0.0f), Smooth(M.Sqrt(vx * vx + vz * vz) / run_speed)), Hold(DIVING, 0.0f), 0.25f * Smooth(-vy / 7.0f)); p.grip = 0.0f; p.squash = 1.0f + Clamp(vy * 0.012f, -0.04f, 0.10f); }
+        else if (y > under + 0.05f) { kind = 8; blend = 0.16f; p = Mix(Mix(p, Hold(RUN, 0.0f), Smooth(M.Sqrt(vx * vx + vz * vz) / run_speed)), Hold(DIVING, 0.0f), 0.25f * Smooth(-vy / 7.0f)); p.grip = 0.0f; p.squash = 1.0f + Clamp(vy * 0.012f, -0.04f, 0.10f); }
         else
         {
             // Standing, walking and running are one move: how fast he steps decides how much of each shows
             Pose walk = Hold(WALK, stride); Pose run = Hold(RUN, stride); p = Mix(p, Mix(walk, run, Smooth((grown - 1.2f) / (run_speed * 0.55f))), Smooth(grown / 1.5f)); p.hand.y = p.hand.y + 0.006f * M.Sin(breath * 1.9f - 0.6f);
         }
-        if (slamT < 0.55f && y <= 0.0f && state == MOVE) { float k = Jolt(slamT, 0.0f) * (1.0f - Smooth((slamT - 0.22f) / 0.33f)); p.lean = p.lean + (24.0f - p.lean) * k; p.squash = p.squash * (1.0f - 0.10f * slam * k); }
+        if (slamT < 0.55f && y <= under && state == MOVE) { float k = Jolt(slamT, 0.0f) * (1.0f - Smooth((slamT - 0.22f) / 0.33f)); p.lean = p.lean + (24.0f - p.lean) * k; p.squash = p.squash * (1.0f - 0.10f * slam * k); }
         if (landT < 0.40f && state != DASH) { p.squash = p.squash * (1.0f - 0.24f * Jolt(landT, 13.0f)); }
         return p;
     }
@@ -454,7 +454,7 @@ public partial class Sim
 
     V Clear(V hand, V blade)
     {
-        float lowest = Clamp((0.05f - hand.y) / 1.32f, -0.98f, 0.9f); if (blade.y >= lowest) { return blade; }
+        float lowest = Clamp((under + 0.05f - hand.y) / 1.32f, -0.98f, 0.9f); if (blade.y >= lowest) { return blade; }
         float flat = M.Sqrt(blade.x * blade.x + blade.z * blade.z); if (flat < 0.02f) { return blade; }
         float k = M.Sqrt(1.0f - lowest * lowest) / flat; return Vec(blade.x * k, lowest, blade.z * k);
     }

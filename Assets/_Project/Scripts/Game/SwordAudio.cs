@@ -86,6 +86,9 @@ namespace SwordAndSpirit.Game
             Mix();
         }
 
+        /// <summary>A column hits the ground.</summary>
+        public void Crash(Vector3 at) { Play("slam", at, 1f, 0.72f, true); Play("stone_rise", at, 0.9f, 0.8f); }
+
         // A big hit pushes everything else down for a moment, so it always cuts through
         void Mix()
         {

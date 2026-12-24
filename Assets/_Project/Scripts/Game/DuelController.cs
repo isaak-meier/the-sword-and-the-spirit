@@ -25,7 +25,7 @@ namespace SwordAndSpirit.Game
         public float PictureScale => picture.Scale;
 
         Sim enemy; FeelTuning feel; MoveFile moves; AnimationWorkshop workshop; readonly SteadyPicture picture = new SteadyPicture();
-        DuelHud hud; PracticeMusic music; ArenaView arena; HitEffects effects; TeamView ours, theirs;
+        DuelHud hud; Soundtrack music; int crashes; ArenaView arena; HitEffects effects; TeamView ours, theirs;
 
         void Awake()
         {
@@ -39,7 +39,7 @@ namespace SwordAndSpirit.Game
         void Restart()
         {
             for (int i = transform.childCount - 1; i >= 0; i--) { Destroy(transform.GetChild(i).gameObject); }
-            Sim = new Sim(); enemy = new Sim();
+            Sim = new Sim(); enemy = new Sim(); crashes = 0;
             feel = new FeelTuning(Sim, enemy);
             feel.Reload();
             moves = new MoveFile(); moves.Reload(); Sim.moves = enemy.moves = moves.Book; // both teams share one set of moves
@@ -50,7 +50,7 @@ namespace SwordAndSpirit.Game
             arena = Add<ArenaView>("Arena", transform); arena.Build(Sim, art);
             effects = Add<HitEffects>("Effects", transform); effects.Build(art);
             ours = MakeTeam("Our team", art, red, false); theirs = MakeTeam("Enemy team", red, art, true);
-            music = Add<PracticeMusic>("Practice music", transform); music.Build(); sound.Build(view.transform); hud = GetComponent<DuelHud>();
+            music = Add<Soundtrack>("Music", transform); music.Build(); sound.Build(view.transform); hud = GetComponent<DuelHud>();
             workshop = GetComponent<AnimationWorkshop>(); if (workshop == null) { workshop = gameObject.AddComponent<AnimationWorkshop>(); } if (workshop.Open) { workshop.End(); }
             PlayerControls.CaptureMouse(true);
         }
@@ -61,7 +61,7 @@ namespace SwordAndSpirit.Game
             team.root.SetParent(transform, false);
             team.fighter = Add<FighterView>("Fighter", team.root); team.fighter.Build(own);
             team.slash = Add<SlashTrail>("Slash trail", team.root); team.slash.Build(own);
-            team.spells = Add<SpellView>("Spells", team.root); team.spells.Build(own, other, isEnemy);
+            team.spells = Add<SpellView>("Spells", team.root); team.spells.Build(Sim, own, other, isEnemy);
             team.mage = Add<MageView>("Mage", team.root); team.mage.Build(own, !isEnemy);
             return team;
         }
@@ -82,7 +82,7 @@ namespace SwordAndSpirit.Game
             if (AnimationWorkshop.Pressed()) { if (workshop.Open) { workshop.End(); } else { workshop.Begin(moves, feel, new Sim { stance = Sim.ATTACK }, view); } Stage(workshop.Open); }
             if (staged) { if (workshop.Open) { Pose(dt); return; } Stage(false); }
             moves.Tick(dt);
-            music.Tick(!Sim.Fighting(), Sim.music_volume, dt);
+            music.Tick(Sim.Fighting() ? Sim.matches : 0, Sim.music_volume, Sim.battle_volume, dt);
             if (PlayerControls.PracticePressed()) { if (Sim.Fighting()) { Sim.EndMatch(); } else { Sim.StartMatch(enemy); } }
             Sim.Frame(PlayerControls.Read(Sim, dt), dt);
 
@@ -115,6 +115,7 @@ namespace SwordAndSpirit.Game
             sound.React(sim, events, sim == Sim);
             effects.React(sim, events, team.art, team.attackers);
             if (hud != null) { hud.React(sim, events, sim == Sim ? 0 : 1); }
+            if (sim == Sim && sim.crashes != crashes) { crashes = sim.crashes; Vector3 from = sim.crashFrom.ToWorld(), to = sim.crashTo.ToWorld(); sound.Crash((from + to) * 0.5f); effects.Crash(from, to); }
             team.fighter.Draw(sim, dt); team.slash.Draw(sim, eye.position, dt); team.spells.Draw(sim, eye, dt); team.mage.Draw(sim, eye, dt);
         }
     }

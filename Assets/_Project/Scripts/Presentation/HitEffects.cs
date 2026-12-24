@@ -61,7 +61,7 @@ namespace SwordAndSpirit.Presentation
             if ((events & Sim.EV_FOEDOWN) != 0) { Burst(foe, Vector3.up * 0.5f, 30, 8f, red, 1.5f); Puff(foe, Vector3.up * 0.6f, 8, 0.4f); Ring(new Vector3(foe.x, 0f, foe.z), 1.8f, 0.3f, red); }
             if ((events & Sim.EV_CUTSTONE) != 0 && sim.sliceCount > 0)
             {
-                Slice s = sim.slices[sim.sliceCount - 1]; Vector3 at = s.at.ToUnity(), way = s.push.ToUnity();
+                Slice s = sim.slices[sim.sliceCount - 1]; Vector3 at = s.at.ToUnity(), way = s.push.ToUnity(); at += new Vector3(sim.x - at.x, 0f, sim.z - at.z).normalized * (sim.StoneR(s.stone) + 0.05f);
                 Burst(at, way.normalized, 22, 8f, art.spark, 1.1f); Puff(at, way * 0.5f, 12, 0.42f, 1.3f); if (s.whole) { Puff(new Vector3(at.x, 0.1f, at.z), Vector3.zero, 16, 0.55f, 2f); }
             }
             Vector3 mage = new Vector3(sim.mageX, sim.mageY - 0.3f, sim.mageZ), ram = sim.wardSpot.ToUnity();
@@ -71,6 +71,14 @@ namespace SwordAndSpirit.Presentation
             if ((events & Sim.EV_BONK) != 0) { Burst(sim.bonk.ToUnity(), Vector3.up * 0.5f, 9, 5f, art.spells[Sim.SPIRIT], 0.6f); }
             if ((events & Sim.EV_LAND) != 0) { Puff(feet, Vector3.zero, 10, 0.34f); }
             art = own;
+        }
+
+        /// <summary>A column hits the ground: dust all along it.</summary>
+        public void Crash(Vector3 from, Vector3 to)
+        {
+            Vector3 side = Vector3.Cross(Vector3.up, to - from).normalized; int count = 3 + (int)((to - from).magnitude * 1.2f);
+            for (int i = 0; i < count; i++) { Vector3 at = Vector3.Lerp(from, to, (i + 0.5f) / count) + Vector3.up * 0.15f; Puff(at, side * 2.2f, 5, 0.6f); Puff(at, side * -2.2f, 5, 0.6f); Burst(at, Vector3.up, 5, 9f, art.dust, 0f); }
+            Ring((from + to) * 0.5f, 5f, 0.5f, art.dust);
         }
 
         void Burst(Vector3 at, Vector3 way, int count, float speed, Color colour, float flash)

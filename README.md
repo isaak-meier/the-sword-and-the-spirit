@@ -45,9 +45,9 @@ Pick a sword at the bottom of the list on the left. That sets `sword` and `enemy
 
 Poses are for looks only. How fast a cut is, how far it reaches and how hard it hits are in `feel.txt`.
 
-## Change the practice music
+## Change the music
 
-Replace `Assets/_Project/Audio/Resources/Music/practice.wav` and keep its name. It loops from the last sample to the first, so cut it to whole bars. The current track is 96 bars at 130 BPM.
+`Assets/_Project/Audio/Resources/Music` holds `practice.wav` and `battle.wav`. Replace either and keep its name. Each loops from the last sample to the first, so cut it to whole bars. The current practice track is 96 bars at 130 BPM, the battle track 104 bars at 128 BPM. `music_volume` and `battle_volume` in `feel.txt` set how loud they are.
 
 ## Change a sound
 

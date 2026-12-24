@@ -9,10 +9,10 @@ namespace SwordAndSpirit.Presentation
         Transform[] spirits, foes; Material[] foeSkin; StoneView stones; GlowSheet glow; ArtSet art; bool enemy; Color attackers; static readonly Color Danger = new Color(1f, 0.22f, 0.26f);
 
         /// <param name="other">the other team's art. Spirits in a team's list of attackers belong to the other team</param>
-        public void Build(ArtSet set, ArtSet other, bool enemy)
+        public void Build(Sim sim, ArtSet set, ArtSet other, bool enemy)
         {
             art = set; this.enemy = enemy; attackers = enemy ? other.spells[Sim.SPIRIT] : new Color(1f, 0.30f, 0.38f); glow = new GlowSheet("Spell glow", art, transform, 90);
-            if (!enemy) { stones = new StoneView(art, other, transform); } spirits = new Transform[3]; foes = new Transform[5]; foeSkin = new Material[5];
+            if (!enemy) { stones = new StoneView(sim, art, other, transform); } spirits = new Transform[3]; foes = new Transform[5]; foeSkin = new Material[5];
             for (int i = 0; i < spirits.Length; i++) { spirits[i] = Convert.Piece("Spirit", art.spirit, art.character, transform); }
             Mesh angry = enemy ? art.spirit : Angry(art.spirit);
             for (int i = 0; i < foes.Length; i++) { foeSkin[i] = new Material(art.character); foes[i] = Convert.Piece("Enemy spirit", angry, foeSkin[i], transform); }
@@ -39,14 +39,15 @@ namespace SwordAndSpirit.Presentation
         }
 
         // From up high the swordsmen are small. A ring under each shows who is who.
-        void Mark(Sim team, Color colour, float time) { if (!team.fallen) { glow.Flat(new Vector3(team.x, 0.05f, team.z), Vector3.right * 0.95f, Vector3.forward * 0.95f, colour, 0.75f + 0.15f * Mathf.Sin(time * 5f), Glow.Shockwave, 0f); } }
+        void Mark(Sim team, Color colour, float time) { if (!team.fallen) { glow.Flat(new Vector3(team.x, team.under + 0.05f, team.z), Vector3.right * 0.95f, Vector3.forward * 0.95f, colour, 0.75f + 0.15f * Mathf.Sin(time * 5f), Glow.Shockwave, 0f); } }
 
         void DrawAim(Sim sim, float time)
         {
             float size = sim.spell == Sim.STAR ? sim.star_radius : sim.spell == Sim.STONE ? 1.15f : 0.9f, wait = sim.ready[sim.spell] / sim.SpellEvery(sim.spell);
             float strength = Mathf.Lerp(0.9f, 0.3f, wait); size *= 1f + 0.03f * Mathf.Sin(time * 4f) - 0.12f * wait;
             if (sim.aimMage && sim.spell == Sim.STAR) { var her = new Vector3(sim.rival.mageX, sim.rival.mageY - 0.7f, sim.rival.mageZ); glow.Billboard(her, 1.9f * (1f + 0.05f * Mathf.Sin(time * 9f)), art.spells[Sim.STAR], strength, Glow.MagicCircle, time * 1.2f); return; }
-            glow.Flat(new Vector3(sim.spotX, 0.04f, sim.spotZ), Vector3.right * size, Vector3.forward * size, art.spells[sim.spell], strength, Glow.MagicCircle, time * 0.6f);
+            Vector3 spot = sim.spell == Sim.STAR ? sim.starSpot.ToUnity() : new Vector3(sim.spotX, 0f, sim.spotZ);
+            glow.Flat(spot + Vector3.up * 0.04f, Vector3.right * size, Vector3.forward * size, art.spells[sim.spell], strength, Glow.MagicCircle, time * 0.6f);
         }
 
         // Where enemy magic is about to land. The inner ring closes as it arrives.
@@ -54,7 +55,7 @@ namespace SwordAndSpirit.Presentation
         {
             for (int i = 0; i < sim.stars.Length; i++)
             {
-                Star s = sim.stars[i]; if (!s.on || s.high) { continue; } Ring(new Vector3(s.to.x, 0.05f, s.to.z), sim.star_radius, Mathf.Clamp01(s.t / s.time), time);
+                Star s = sim.stars[i]; if (!s.on || s.high) { continue; } Ring(new Vector3(s.to.x, s.to.y - 0.10f, s.to.z), sim.star_radius, Mathf.Clamp01(s.t / s.time), time);
             }
             if (sim.StoneComing(out V spot, out float k)) { Ring(new Vector3(spot.x, 0.05f, spot.z), 1.15f, k, time); }
         }

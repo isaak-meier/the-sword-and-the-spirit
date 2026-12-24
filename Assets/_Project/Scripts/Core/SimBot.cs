@@ -44,6 +44,9 @@ public class Brain
         if (man && Answer(me, r, d, ref c)) { return c; }
 
         bool free = me.state == Sim.MOVE; float reach = 2.2f + (me.robot ? 0.0f : 0.0f);
+        // Someone standing up on a column: walk around below for a moment, then jump up after him
+        bool above = man && r.under > me.under + 1.4f && r.Grounded(); perch = above ? perch + dt : 0.0f;
+        if (above) { if (perch > perchFor && free && me.Grounded() && d > 1.5f) { perch = 0.0f; perchFor = Roll(1.0f, 3.0f); LeapUp(me, r); return Leap(me, r, c); } if (plan == NEAR || plan == STRIKE || plan == SMASH || plan == LUNGE) { plan = CIRCLE; left = 0.4f; } }
         if (left <= 0.0f && free) { Choose(me, r, d, man); }
         if (man && (r.state == Sim.STUN || r.state == Sim.REBOUND) && d < 3.0f && plan != STRIKE && plan != SMASH && free && r.safeT <= 0.0f) { plan = STRIKE; blows = 3; left = 1.2f; } // an opening
 
@@ -116,19 +119,21 @@ public class Brain
         return false;
     }
 
-    public void LeapNow(Sim me) { plan = LEAP; flying = false; leapFor = Sim.Clamp((me.rival.mageY + 2.8f) / me.super_height, me.super_least, 1.0f) * me.super_charge; left = leapFor + 4.0f; }
+    float perch = 0.0f; float perchFor = 1.6f; bool atMan = false;
+    void LeapUp(Sim me, Sim r) { plan = LEAP; flying = false; atMan = true; leapFor = Sim.Clamp((r.under - me.under + 2.6f) / me.super_height, me.super_least, 1.0f) * me.super_charge; left = leapFor + 4.0f; }
+    public void LeapNow(Sim me) { plan = LEAP; flying = false; atMan = false; leapFor = Sim.Clamp((me.rival.mageY + 2.8f) / me.super_height, me.super_least, 1.0f) * me.super_charge; left = leapFor + 4.0f; }
 
     // The super jump, aimed at their mage
     Controls Leap(Sim me, Sim r, Controls c)
     {
-        float dx = r.mageX - me.x; float dz = r.mageZ - me.z; float d = Flat(dx, dz); me.camYaw = Sim.TurnTo(me.camYaw, Sim.Deg(M.Atan2(dx, dz)), 420.0f * Sim.TICK);
+        float theirX = atMan ? r.x : r.mageX; float theirY = atMan ? r.y + 1.4f : r.mageY; float theirZ = atMan ? r.z : r.mageZ; float dx = theirX - me.x; float dz = theirZ - me.z; float d = Flat(dx, dz); me.camYaw = Sim.TurnTo(me.camYaw, Sim.Deg(M.Atan2(dx, dz)), 420.0f * Sim.TICK);
         if (!flying)
         {
             if (me.state != Sim.MOVE || left <= 0.0f) { plan = CIRCLE; left = 0.4f; return c; }
             c.block = true; c.jumpHeld = me.blocking; if (me.charging && me.charge * me.super_charge >= leapFor) { c.jumpHeld = false; flying = true; } return c;
         }
-        if (d > 0.9f) { c.moveY = 1.0f; } me.swordTell = 0.0f; float soon = 0.14f; float up = r.mageY - 0.6f - (me.y + me.vy * soon + 1.1f); float nx = dx - (me.vx - r.mageVX) * soon; float nz = dz - (me.vz - r.mageVZ) * soon; if (M.Min(d, Flat(nx, nz)) < 1.7f && M.Abs(up) < 1.4f && pressed > 0.3f && me.state == Sim.MOVE) { c.light = true; pressed = 0.0f; }
-        if (me.y <= 0.0f && left < 3.4f || left <= 0.0f || me.state == Sim.STUN) { flying = false; plan = CIRCLE; left = 0.5f; } return c;
+        if (d > 0.9f) { c.moveY = 1.0f; } me.swordTell = 0.0f; float soon = 0.14f; float up = theirY - 0.6f - (me.y + me.vy * soon + 1.1f); float nx = dx - (me.vx - (atMan ? r.vx : r.mageVX)) * soon; float nz = dz - (me.vz - (atMan ? r.vz : r.mageVZ)) * soon; if (M.Min(d, Flat(nx, nz)) < 1.7f && M.Abs(up) < 1.4f && pressed > 0.3f && me.state == Sim.MOVE) { c.light = true; pressed = 0.0f; }
+        if (me.Grounded() && left < 3.4f || left <= 0.0f || me.state == Sim.STUN) { flying = false; plan = CIRCLE; left = 0.5f; } return c;
     }
 
     static float Flat(float x, float z) { return M.Sqrt(x * x + z * z); }
@@ -143,10 +148,10 @@ public class Brain
     void Head(Sim me, float moveX, float moveY, ref Controls c)
     {
         float size = M.Min(1.0f, Flat(moveX, moveY)); if (size < 0.02f) { return; } float r = Sim.Rad(me.camYaw); float wx = (moveX * M.Cos(r) + moveY * M.Sin(r)) / size; float wz = (moveY * M.Cos(r) - moveX * M.Sin(r)) / size;
-        for (int i = 0; i < Sim.PILLARS + me.stones.Length; i++)
+        for (int i = 0; i < me.stones.Length; i++)
         {
-            bool stone = i >= Sim.PILLARS; int k = i - Sim.PILLARS; if (stone && me.StoneTop(k) < 0.4f) { continue; }
-            float ox = (stone ? me.stones[k].x : me.PillarX(i)) - me.x; float oz = (stone ? me.stones[k].z : me.PillarZ(i)) - me.z; float d = Flat(ox, oz); float ahead = ox * wx + oz * wz; if (d > 2.6f || ahead <= 0.0f) { continue; }
+            bool stone = i < Sim.COLUMN; float top = me.StoneTop(i); if (top < 0.4f || me.y > top - 0.3f) { continue; }
+            float ox = me.stones[i].x - me.x; float oz = me.stones[i].z - me.z; float d = Flat(ox, oz); float ahead = ox * wx + oz * wz; if (d > 2.6f || ahead <= 0.0f) { continue; }
             float across = ox * wz - oz * wx; if (M.Abs(across) > 1.25f) { continue; }
             if (stone && d < 1.5f && me.state == Sim.MOVE && pressed > 0.3f) { c.light = true; pressed = 0.0f; } // in the way: cut it down
             float turn = across > 0.0f ? 1.0f : -1.0f; float px = -oz / d * turn; float pz = ox / d * turn; if (px * wx + pz * wz < -0.2f) { px = -px; pz = -pz; } wx = wx * 0.35f + px; wz = wz * 0.35f + pz; float l = M.Max(0.01f, Flat(wx, wz)); wx = wx / l; wz = wz / l;
@@ -191,7 +196,7 @@ public class Brain
     {
         goalSet = true; atMage = false; float a = Roll(); int around = 0; for (int i = 0; i < r.foes.Length; i++) { if (r.foes[i].on) { around = around + 1; } }
         float miss = (1.15f - skill) * 2.0f; float lead = 0.55f + me.spellTell; float b = Roll() * 6.28f; float off = Roll() * miss; goalY = 0.0f;
-        goalX = r.x + r.vx * lead * 0.6f + M.Sin(b) * off; goalZ = r.z + r.vz * lead * 0.6f + M.Cos(b) * off; want = Sim.STAR;
+        goalX = r.x + r.vx * lead * 0.6f + M.Sin(b) * off; goalZ = r.z + r.vz * lead * 0.6f + M.Cos(b) * off; want = Sim.STAR; if (r.under > 1.4f && a > 0.3f) { goalX = r.x + M.Sin(b) * off * 0.5f; goalY = r.under + 0.9f; goalZ = r.z + M.Cos(b) * off * 0.5f; return; }
         if (a < 0.22f && around < 2) { want = Sim.SPIRIT; goalX = (r.x + me.x) * 0.5f + M.Sin(b) * 3.0f; goalZ = (r.z + me.z) * 0.5f + M.Cos(b) * 3.0f; return; }
         if (a < 0.48f && !r.mageOut && r.downT <= 0.0f) { atMage = true; return; }
         if (a < 0.60f && Flat(r.x - me.x, r.z - me.z) > 3.2f && r.y < 0.5f) { want = Sim.STONE; goalX = r.x + r.vx * 0.3f; goalZ = r.z + r.vz * 0.3f; }

@@ -3,11 +3,10 @@ using UnityEngine;
 
 namespace SwordAndSpirit.Presentation
 {
-    /// <summary>Builds the stone arena around the simulation's pillars and wall, and hangs the sandbag.</summary>
+    /// <summary>Builds the arena's floor, wall and sky, and hangs the sandbag. The columns are in StoneView, because they can be cut down.</summary>
     public class ArenaView : MonoBehaviour
     {
         const float WallRadius = 22.4f, BagLength = 1.44f, BagWidth = 0.74f, SkySize = 180f;
-        static readonly int[] BannerPillars = { 0, 2, 4, 6 };
 
         Transform sandbag, rope, sky; readonly Transform[] lines = new Transform[2];
         Material bagMaterial;
@@ -19,17 +18,6 @@ namespace SwordAndSpirit.Presentation
             sky.localScale = Vector3.one * SkySize;
             sky.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            for (int i = 0; i < Sim.PILLARS; i++)
-            {
-                Transform pillar = Convert.Piece("Pillar " + (i + 1), art.pillars[i], art.stone, transform);
-                pillar.SetPositionAndRotation(new Vector3(sim.PillarX(i), 0f, sim.PillarZ(i)), Quaternion.Euler(0f, 22.5f + 45f * i, 0f));
-            }
-            foreach (int i in BannerPillars)
-            {
-                Vector3 outward = new Vector3(sim.PillarX(i), 0f, sim.PillarZ(i)).normalized;
-                Transform banner = Convert.Piece("Banner", art.banner, art.bannerCloth, transform);
-                banner.SetPositionAndRotation(outward * (Sim.PILLAR_RING - 0.84f) + Vector3.up * 6.3f, Quaternion.LookRotation(-outward));
-            }
             for (int i = 0; i < 48; i++)
             {
                 Transform wall = Convert.Piece("Wall", i % 4 == 0 ? art.wallTall : art.wallLow, art.stone, transform);
@@ -59,7 +47,7 @@ namespace SwordAndSpirit.Presentation
         public void Draw(Sim sim, Vector3 eye)
         {
             sky.position = eye;
-            bool practice = !sim.Fighting(); if (sandbag.gameObject.activeSelf != practice) { sandbag.gameObject.SetActive(practice); rope.gameObject.SetActive(practice); foreach (Transform cord in lines) { cord.gameObject.SetActive(practice); } }
+            bool practice = sim.BagOn(); if (sandbag.gameObject.activeSelf != practice) { sandbag.gameObject.SetActive(practice); rope.gameObject.SetActive(practice); foreach (Transform cord in lines) { cord.gameObject.SetActive(practice); } }
             if (!practice) { return; }
             Bone bag = sim.bones[Sim.B_BAG], line = sim.bones[Sim.B_ROPE];
             Stretch(sandbag, bag.a.ToUnity(), bag.b.ToUnity(), bag.up.ToUnity());

@@ -130,6 +130,8 @@ spirit_every = 1.2          # spirit: seconds between casts
 
 # ---- Mage's shield, stones and enemy spirits ----
 stone_strikes = 2           # stone: sword cuts it takes to clear one away
+column_strikes = 3          # arena columns: sword cuts it takes to fell one. An overhead cut counts twice
+column_back = 25            # arena columns: seconds until a felled one rises again
 ward_max = 100              # mage's shield: full strength
 ward_drain = 26             # mage's shield: strength used per second while you hold it
 ward_regen = 18             # mage's shield: strength regained per second
@@ -173,6 +175,7 @@ hit_words = 1               # 1 = shows Block, Parry and Guard break where they 
 step_volume = 0.35          # loudness of footsteps. 0 = off
 swing_volume = 0.8          # loudness of the sword swing. 0 = off
 music_volume = 0.35         # loudness of the practice music. 0 = off
+battle_volume = 0.3         # loudness of the battle music. 0 = off
 swing_lead = 0.10           # seconds the swing sound starts before the blade moves. Raise it if the sound feels late
 
 # ---- Camera ----

@@ -5,6 +5,10 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- Square tops are ground: land on the arena's tall columns and on the mage's stones, fight up there, walk or get knocked off. Cuts never carry you over the edge
+- Every column can be cut down. `column_strikes` cuts (3) fell one; it topples away from the cut, breaks up, and rises again after `column_back` seconds (25) or at the next round. Cut stone has no square top, so nobody can stand on it
+- The computer jumps up after anyone who hides on a column, and stars can be aimed at them
+- A soundtrack for matches. It starts from the top with every new match. `battle_volume` sets how loud it is
 - A soundtrack for practice mode. It loops in time, fades out for a match and picks up where it left off. `music_volume` sets how loud it is
 - Menu items in Unity that open `feel.txt` and `moves.txt`, under The Sword and The Spirit
 - Three stances for the swordsman, chosen by what you hold as you swing: W steps in, nothing keeps the feet planted, S cuts ahead of the camera while stepping back

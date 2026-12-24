@@ -22,6 +22,7 @@ public partial class Sim
 
     public float health = 140.0f; public float hurtT = 9.0f; public int hurtRun = 0; public float safeT = 0.0f; public bool fallen = false; public float fallT = 0.0f;
     public float mageLife = 60.0f; public bool mageOut = false;
+    public int matches = 0; // how many matches have started
     public int wins = 0; public int phase = FIGHT; public float phaseT = 9.0f; public bool matchOver = false; public int lastWinner = 0; // 1 = us, 2 = them
     public V hitSpot; public V hitWay; public V guardSpot;                     // where the last blow landed and was stopped, for effects
     public float lockT = 0.0f;                                                 // seconds until he can attack again after a rebound
@@ -32,7 +33,7 @@ public partial class Sim
     public bool aimMage = false; bool dueMage = false;                         // the mage is pointing at the other mage
 
     public bool Fighting() { return rival != null; }
-    bool BagOn() { return rival == null; }
+    public bool BagOn() { return rival == null && RopesHold(); }
 
     // What aiming, steering and guarding look at: the sandbag in practice, the other swordsman in a match
     float MarkX() { return rival == null ? bagX : rival.x; }
@@ -41,19 +42,19 @@ public partial class Sim
     // ---- Setting up ----
     public void StartMatch(Sim other)
     {
-        rival = other; other.rival = this; other.robot = true; other.mageDriven = true; other.stones = stones; other.stoneBase = 4; other.brain.Seed(977u); brain.Seed(31u);
-        wins = 0; other.wins = 0; matchOver = false; bagFights = false; foesOn = false; NewRound();
+        rival = other; other.rival = this; other.robot = true; other.mageDriven = true; other.stones = stones; other.topples = topples; other.stoneBase = 4; other.brain.Seed(977u); brain.Seed(31u);
+        matches = matches + 1; wins = 0; other.wins = 0; matchOver = false; bagFights = false; foesOn = false; NewRound();
     }
 
     public void EndMatch()
     {
-        if (rival != null) { rival.rival = null; rival = null; } robot = false; mageDriven = false; phase = FIGHT; Reset(-5.0f, 0.0f);
+        if (rival != null) { rival.rival = null; rival = null; } robot = false; mageDriven = false; phase = FIGHT; ClearStones(); Reset(-5.0f, 0.0f);
     }
 
     public void NewRound()
     {
-        if (matchOver) { wins = 0; rival.wins = 0; matchOver = false; }
-        for (int i = 0; i < stones.Length; i++) { stones[i].on = false; }
+        if (matchOver) { matches = matches + 1; wins = 0; rival.wins = 0; matchOver = false; }
+        ClearStones();
         rival.swordTell = enemy_tell; rival.spellTell = enemy_spell_tell; rival.brain.skill = enemy_skill; brain.skill = partner_skill;
         Reset(-START_Z, 0.0f); rival.Reset(START_Z, 180.0f); phase = READY; phaseT = 0.0f; rival.phase = READY; lastWinner = 0;
     }
@@ -61,7 +62,7 @@ public partial class Sim
     // Everyone back on their feet, on their own side
     void Reset(float atZ, float facing)
     {
-        x = 0.0f; y = 0.0f; z = atZ; vx = 0.0f; vy = 0.0f; vz = 0.0f; yaw = facing; camYaw = facing; camPitch = 14.0f; prevX = x; prevY = y; prevZ = z; prevYaw = yaw; camX = x; camY = 0.0f; camZ = z;
+        x = 0.0f; y = 0.0f; under = 0.0f; z = atZ; vx = 0.0f; vy = 0.0f; vz = 0.0f; yaw = facing; camYaw = facing; camPitch = 14.0f; prevX = x; prevY = y; prevZ = z; prevYaw = yaw; camX = x; camY = 0.0f; camZ = z;
         blocking = false; blockWas = false; charging = false; charge = 0.0f; super = false; jumping = false; freeze = 0.0f; stunFor = 0.0f; combo = 0; strike = 0; bufCut = 0.0f; bufDash = 0.0f; bufJump = 0.0f; ClearQueue();
         health = fighter_health; guard = guard_max; fallen = false; fallT = 0.0f; hurtRun = 0; hurtT = 9.0f; safeT = 0.0f; lockT = 0.0f; stopT = 9.0f; punch = 0.0f; punchRoll = 0.0f; slowFor = 0.0f; parried = false; state = MOVE; t = 0.0f; StartMotion();
         for (int i = 0; i < foes.Length; i++) { foes[i].on = false; } for (int i = 0; i < stars.Length; i++) { stars[i].on = false; } for (int i = 0; i < spirits.Length; i++) { spirits[i].on = false; }
@@ -129,7 +130,7 @@ public partial class Sim
         float dx = r.x - x; float dz = r.z - z; float d = M.Max(0.01f, M.Sqrt(dx * dx + dz * dz)); hitSpot = Vec(x + dx / d * (d - 0.25f), M.Max(r.y, y) + 1.15f, z + dz / d * (d - 0.25f)); hitWay = way;
         totalDamage = totalDamage + Damage(cut); combo = combo + 1; comboT = 0.0f; guard = M.Min(guard_max, guard + guard_on_hit); freeze = Freeze(cut) * hit_stop; r.freeze = freeze + 0.02f; AddShake(Damage(cut) / 28.0f);
         Kick(heavy ? -0.55f : -0.22f, (cut == STRIKE1 ? 1.0f : -1.0f) * (heavy ? 2.6f : 1.3f));
-        events = events | (heavy ? EV_BIGHIT : EV_HIT); if (y > 0.0f && vy < 2.5f) { vy = 2.5f; }
+        events = events | (heavy ? EV_BIGHIT : EV_HIT); if (y > under && vy < 2.5f) { vy = 2.5f; }
     }
 
     // Reaching her takes a super jump, or waiting until magic has knocked her down
@@ -144,7 +145,7 @@ public partial class Sim
         r.Count(Vec(r.mageX, r.mageY + 0.35f, r.mageZ), Damage(cut), true); r.mageLife = r.mageLife - Damage(cut); r.mageHurt = 0.0f; r.calm = 0.0f; r.castDue = false; r.events = r.events | EV_MAGEHIT; r.AddShake(0.9f); r.mageVX = way.x * 4.0f; r.mageVZ = way.z * 4.0f;
         if (r.downT <= 0.0f) { r.KnockDown(); r.fallV = -3.0f; }
         if (r.mageLife <= 0.0f) { r.mageLife = 0.0f; r.mageOut = true; r.events = r.events | EV_KO; }
-        hitSpot = r.wardSpot; hitWay = way; events = events | (HeavyCut() ? EV_BIGHIT : EV_HIT); totalDamage = totalDamage + Damage(cut); combo = combo + 1; comboT = 0.0f; freeze = Freeze(cut); AddShake(0.5f); if (y > 0.0f && vy < 2.5f) { vy = 2.5f; }
+        hitSpot = r.wardSpot; hitWay = way; events = events | (HeavyCut() ? EV_BIGHIT : EV_HIT); totalDamage = totalDamage + Damage(cut); combo = combo + 1; comboT = 0.0f; freeze = Freeze(cut); AddShake(0.5f); if (y > under && vy < 2.5f) { vy = 2.5f; }
     }
 
     // ---- Damage numbers ----
@@ -167,7 +168,7 @@ public partial class Sim
         }
         float across = pushX * M.Cos(Rad(yaw)) - pushZ * M.Sin(Rad(yaw)); hurtSide = Clamp(across / M.Max(0.1f, M.Sqrt(pushX * pushX + pushZ * pushZ)) * 2.5f, -1.0f, 1.0f); // which way it throws him, as he sees it
         hurtRun = hurtT < 0.9f ? hurtRun + 1 : 1; Stagger(heavy ? 0.55f : 0.36f, pushX, pushZ); hurtHeavy = heavy; freeze = heavy ? 0.12f : 0.07f; AddShake(heavy ? 1.1f : 0.75f); Kick(heavy ? 0.8f : 0.4f, hurtSide * (heavy ? 5.0f : 2.8f)); events = events | EV_HURT;
-        if (heavy) { vy = 3.4f; y = M.Max(y, 0.01f); }
+        if (heavy) { vy = 3.4f; y = M.Max(y, under + 0.01f); }
         if (heavy || hurtRun >= 4) { safeT = stunFor + 0.25f; } // no blow keeps him down for ever
         Wound(damage); return HURT;
     }
@@ -175,7 +176,7 @@ public partial class Sim
     void Wound(float damage)
     {
         if (!fallen) { Count(Vec(x, y + 2.0f, z), damage, true); } hurtT = 0.0f; health = health - damage; if (health > 0.0f || fallen) { return; }
-        health = 0.0f; fallen = true; fallT = 0.0f; Enter(KO); freeze = 0.14f; vy = M.Max(vy, 3.2f); y = M.Max(y, 0.01f); events = events | EV_KO;
+        health = 0.0f; fallen = true; fallT = 0.0f; Enter(KO); freeze = 0.14f; vy = M.Max(vy, 3.2f); y = M.Max(y, under + 0.01f); events = events | EV_KO;
     }
 
     void Stagger(float seconds, float pushX, float pushZ)
@@ -207,7 +208,7 @@ public partial class Sim
     // Returns true if it reached him, guard or no guard
     bool BlastRival(V at, float radius, float damage)
     {
-        if (rival == null) { return false; } Sim r = rival; float dx = r.x - at.x; float dz = r.z - at.z; float d = M.Sqrt(dx * dx + dz * dz); float gap = M.Max(0.0f, d - BODY_R); if (gap > radius || r.y > 2.2f) { return false; }
+        if (rival == null) { return false; } Sim r = rival; float dx = r.x - at.x; float dz = r.z - at.z; float d = M.Sqrt(dx * dx + dz * dz); float gap = M.Max(0.0f, d - BODY_R); if (gap > radius || M.Abs(r.y - at.y) > 2.2f) { return false; }
         float k = 1.0f - 0.55f * gap / radius; float flat = M.Max(0.2f, d); int came = r.Suffer(at.x, at.z, damage * k, dx / flat * 5.5f, dz / flat * 5.5f, false); if (came == HURT) { totalDamage = totalDamage + damage * k; combo = combo + 1; comboT = 0.0f; } return came != MISSED;
     }
 
@@ -257,6 +258,6 @@ public partial class Sim
     {
         for (int i = 0; i < B_BAG; i++) { Bone b = bones[i]; b.a = Fell(b.a, k); b.b = Fell(b.b, k); b.up = Turn(Tip(Turn(b.up, -figFace), -86.0f * k), figFace); bones[i] = b; }
     }
-    V Fell(V p, float k) { V q = Turn(Tip(Turn(Sub(p, figAt), -figFace), -86.0f * k), figFace); q.y = q.y + 0.20f * k; q = Add(q, figAt); q.y = M.Max(q.y, 0.05f); return q; }
+    V Fell(V p, float k) { V q = Turn(Tip(Turn(Sub(p, figAt), -figFace), -86.0f * k), figFace); q.y = q.y + 0.20f * k; q = Add(q, figAt); q.y = M.Max(q.y, under + 0.05f); return q; }
 }
 }

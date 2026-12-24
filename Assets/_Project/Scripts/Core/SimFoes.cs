@@ -4,16 +4,12 @@ namespace SwordAndSpirit.Core
 // An enemy spirit. hunter = it flies up at the mage instead of hopping at the swordsman.
 public struct Foe { public bool on; public bool hunter; public V at; public V v; public float health; public float age; public float wind; public float hurt; public float turn; public float rest; public float life; }
 
-// A cut stone: which one, the plane the blade went through, and which way the pieces fly
-public struct Slice { public int stone; public V at; public V normal; public V push; public bool whole; }
-
 public partial class Sim
 {
     public const float FOE_WIND = 0.42f; // seconds of warning before one strikes
 
     public bool foesOn = false; public Foe[] foes = new Foe[5]; float foeT = 0.0f; uint dice = 7u;
     int stonesCut = 0, foesCut = 0; // bit per target, so one swing hits each only once
-    public Slice[] slices = new Slice[4]; public int sliceCount = 0;   // for effects; the drawing side empties this
     public V foeSpot; public V wardSpot;
 
     public float ward = 100.0f; public bool warding = false; public float wardT = 0.0f; bool wardBroken = false; bool wardWas = false;
@@ -44,7 +40,7 @@ public partial class Sim
         }
         for (int i = 0; i < stones.Length; i++)
         {
-            float top = StoneTop(i); if ((stonesCut & (1 << i)) != 0 || top < 0.35f || stones[i].age < RISE || y + 0.6f > top || !Reached(stones[i].x, stones[i].z, STONE_R, p)) { continue; }
+            float top = StoneTop(i); if ((stonesCut & (1 << i)) != 0 || top < 0.35f || stones[i].age < (i < COLUMN ? RISE : COLUMN_RISE) || y + 0.6f > top || !Reached(stones[i].x, stones[i].z, StoneR(i), p)) { continue; }
             stonesCut = stonesCut | (1 << i); CutStone(i, top);
         }
     }
@@ -52,22 +48,7 @@ public partial class Sim
     void Landed(float hold, float jolt)
     {
         combo = combo + 1; comboT = 0.0f; guard = M.Min(guard_max, guard + guard_on_hit * 0.5f); freeze = M.Max(freeze, cut == STRIKE3 || cut == OVERHEAD ? hold * 1.7f : hold); AddShake(jolt);
-        if (y > 0.0f && vy < 2.5f) { vy = 2.5f; } // a hit in the air holds him up
-    }
-
-    // The first sideways cut takes the top off and leaves a stump he can jump. A heavy cut, or the last one it can take, clears it away.
-    void CutStone(int i, float top)
-    {
-        float tilt = 0.0f; if (cut == STRIKE1) { tilt = 33.0f; } if (cut == STRIKE2) { tilt = 17.0f; } if (cut == STRIKE3) { tilt = 66.0f; } if (cut == OVERHEAD) { tilt = 88.0f; } if (cut == THRUST) { tilt = 62.0f; }
-        float side = cut == STRIKE1 || cut == TO_LEFT ? -1.0f : cut == STRIKE2 || cut == TO_RIGHT ? 1.0f : 0.25f;
-        float high = Clamp(y + (cut == STRIKE2 ? 1.0f : 1.2f), 0.45f, top * 0.72f); bool heavy = tilt > 45.0f; stones[i].cuts = stones[i].cuts + 1;
-        bool gone = heavy || (float)stones[i].cuts >= stone_strikes || high < 0.55f;
-        V ahead = Turn(Vec(0.0f, 0.0f, 1.0f), yaw); V across = Turn(Vec(1.0f, 0.0f, 0.0f), yaw);
-        Slice s = new Slice(); s.stone = i; s.at = Vec(stones[i].x, heavy ? top * 0.55f : high, stones[i].z); s.normal = Turn(RollBy(Vec(0.0f, 1.0f, 0.0f), tilt), yaw); s.whole = gone;
-        s.push = Add(Mul(across, side * (heavy ? 0.6f : 2.2f)), Mul(ahead, cut == THRUST ? 5.5f : heavy ? 1.6f : 1.3f));
-        if (sliceCount < slices.Length) { slices[sliceCount] = s; sliceCount = sliceCount + 1; }
-        if (gone) { stones[i].on = false; } else { stones[i].top = high; }
-        events = events | EV_CUTSTONE; Landed(0.05f, heavy ? 0.7f : 0.4f);
+        if (y > under && vy < 2.5f) { vy = 2.5f; } // a hit in the air holds him up
     }
 
     // ---- Enemy spirits ----
