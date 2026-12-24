@@ -29,9 +29,9 @@ namespace SwordAndSpirit.Game
             if (text == null) { text = new GUIStyle(GUI.skin.label); }
             text.fontSize = Mathf.RoundToInt(15f * unit);
 
-            if (sim.Fighting()) { DrawTeams(sim, w, h, unit); }
+            if (sim.Fighting()) { DrawTeams(sim, w, h, unit); } DrawNumbers(w, h, unit);
             if (sim.mageMode) { DrawMage(sim, w, h, unit); return; }
-            Edges(w, h, unit, Mathf.Clamp01(1f - sim.hurtT / 0.45f));
+            Edges(w, h, Mathf.Clamp01(1f - sim.hurtT / 0.45f));
             float bar = 300f * unit, y = h - 40f * unit;
             Bar(w, y, bar, unit, sim.guard / sim.guard_max, sim.blocking ? Color.white : Teal);
             if (sim.charging) { Bar(w, y - 20f * unit, bar, unit, sim.charge, sim.charge >= 1f && Mathf.Repeat(Time.time * 8f, 1f) > 0.5f ? Color.white : Gold); }
@@ -45,7 +45,7 @@ namespace SwordAndSpirit.Game
 
         void Panel(float unit, Sim sim, string first, string second)
         {
-            float y = sim.Fighting() ? 92f * unit : 14f * unit; string sharp = duel.PictureScale < 0.99f ? " at " + Mathf.RoundToInt(duel.PictureScale * 100f) + "% sharpness" : "";
+            float y = sim.Fighting() ? 92f * unit : 14f * unit; string sharp = duel.PictureScale < sim.sharpness - 0.01f ? " at " + Mathf.RoundToInt(duel.PictureScale * 100f) + "% sharpness" : "";
             Box(8f * unit, y, 850f * unit, 74f * unit, new Color(0.08f, 0.07f, 0.16f, 0.6f));
             Label(16f * unit, y + 4f * unit, Mathf.RoundToInt(1f / Mathf.Max(0.001f, smoothDt)) + " fps" + sharp + "      H hides this");
             Label(16f * unit, y + 26f * unit, first); Label(16f * unit, y + 48f * unit, second);
@@ -66,12 +66,53 @@ namespace SwordAndSpirit.Game
                 float x = (22f + i * 24f) * unit, size = 14f * unit;
                 Box(w * 0.5f - x - size, 22f * unit, size, size, i < sim.wins ? Gold : Dark); Box(w * 0.5f + x, 22f * unit, size, size, i < enemy.wins ? Gold : Dark);
             }
+            Words(sim, w, h, unit, 0); Words(enemy, w, h, unit, 1);
             if (!enemy.fallen) { Follow(new Vector3(enemy.x, enemy.y + 2.15f, enemy.z), w, h, unit, enemy.health / enemy.fighter_health); }
             if (sim.phase == Sim.READY) { Title(w, h, unit, sim.phaseT < sim.round_wait * 0.62f ? "Round " + (sim.wins + enemy.wins + 1) : "Ready"); }
             if (sim.phase == Sim.FIGHT && sim.phaseT < 0.7f) { Title(w, h, unit, "Fight!"); }
             if (sim.phase != Sim.OVER) { return; }
             string words = sim.lastWinner == 0 ? "Double knockout" : sim.lastWinner == 1 ? "Knockout!" : "You are down"; if (sim.matchOver && sim.phaseT > 1.4f) { words = sim.wins > enemy.wins ? "You win the match!" : "They win the match"; }
             Title(w, h, unit, words); if (sim.matchOver && sim.phaseT > 1.8f) { Label(w * 0.5f - 72f * unit, h * 0.22f + 74f * unit, "Click to fight again"); }
+        }
+
+        readonly float[] wordAge = { 9f, 9f }; readonly string[] word = { "", "" }; readonly Vector3[] wordAt = new Vector3[2]; readonly Color[] wordColour = new Color[2];
+
+        /// <summary>Told about everything that happens, so it can name blocks and parries.</summary>
+        public void React(Sim sim, int events, int side)
+        {
+            for (int i = 0; i < sim.numberCount; i++) { Launch(sim.numbers[i], side); } sim.numberCount = 0;
+            string say = (events & Sim.EV_PARRY) != 0 ? "Parry!" : (events & Sim.EV_BREAK) != 0 ? "Guard break!" : (events & Sim.EV_BLOCK) != 0 ? "Block" : ""; if (say.Length == 0 || sim.hit_words < 0.5f) { return; }
+            word[side] = say; wordAge[side] = 0f; wordAt[side] = new Vector3(sim.guardSpot.x, sim.guardSpot.y + 0.75f, sim.guardSpot.z); wordColour[side] = say == "Parry!" ? new Color(1f, 0.86f, 0.35f) : say == "Block" ? new Color(0.80f, 0.92f, 1f) : new Color(1f, 0.42f, 0.36f);
+        }
+
+        struct Floating { public Vector3 at; public string words; public float age, size, drift; public Color colour; }
+        readonly Floating[] floating = new Floating[24]; int nextFloating;
+
+        // Yellow for damage you deal, red for damage you take. Bigger hits get bigger numbers.
+        void Launch(Hurt hurt, int side)
+        {
+            if (duel.Sim.hit_numbers < 0.5f) { return; } bool ours = side == 0 && hurt.friend; float strong = Mathf.InverseLerp(5f, 28f, hurt.amount);
+            floating[nextFloating] = new Floating { at = new Vector3(hurt.at.x, hurt.at.y, hurt.at.z), words = "-" + Mathf.Max(1, Mathf.RoundToInt(hurt.amount)), age = 0.0001f, size = Mathf.Lerp(34f, 62f, strong), drift = (nextFloating % 2 == 0 ? 1f : -1f) * Random.Range(0.45f, 0.7f), colour = ours ? new Color(1f, 0.22f, 0.25f) : Color.Lerp(new Color(1f, 0.93f, 0.45f), new Color(1f, 0.72f, 0.10f), strong) };
+            nextFloating = (nextFloating + 1) % floating.Length;
+        }
+
+        void DrawNumbers(float w, float h, float unit)
+        {
+            for (int i = 0; i < floating.Length; i++)
+            {
+                ref Floating f = ref floating[i]; if (f.age <= 0f) { continue; } f.age += Time.unscaledDeltaTime; float k = f.age / 0.95f; if (k >= 1f) { f.age = 0f; continue; }
+                Vector3 p = duel.View.WorldToViewportPoint(f.at + Vector3.up * (0.35f + 0.65f * (1f - (1f - k) * (1f - k))) + duel.View.transform.right * (f.drift * (0.7f + 0.3f * k))); if (p.z < 0f) { continue; }
+                if (p.z < 1.5f) { p = new Vector3(0.5f + 0.06f * f.drift, 0.36f + 0.06f * k, 1f); } // it is you, in first person
+                Title(p.x * w, (1f - p.y) * h, unit, f.words, f.size * (1f + 0.7f * Mathf.Clamp01(1f - f.age / 0.12f)), f.colour, Mathf.Clamp01((1f - k) * 3f), true); // lands big, then settles
+            }
+        }
+
+        // Pops up where it happened, then drifts off
+        void Words(Sim sim, float w, float h, float unit, int side)
+        {
+            float life = word[side] == "Block" ? 0.45f : 0.75f; wordAge[side] += Time.unscaledDeltaTime; float k = wordAge[side] / life; if (k >= 1f) { return; }
+            Vector3 p = duel.View.WorldToViewportPoint(wordAt[side] + Vector3.up * (0.35f * k)); if (p.z < 0f) { return; }
+            Title(p.x * w, (1f - p.y) * h, unit, word[side], (word[side] == "Block" ? 26f : 40f) * (1f + 0.5f * Mathf.Clamp01(1f - k * 5f)), wordColour[side], Mathf.Clamp01((1f - k) * 2.5f));
         }
 
         // A swordsman's long bar with the mage's short one underneath. The enemy's side is mirrored.
@@ -98,17 +139,30 @@ namespace SwordAndSpirit.Game
             float x = (p.x - 0.5f) * 2f, y = (p.y - 0.5f) * 2f; if (p.z < 0f) { x = -x; y = -1f; } float far = Mathf.Max(Mathf.Abs(x), Mathf.Abs(y), 0.01f); Spot(w, h, x / far * 0.94f * w / h, y / far * 0.90f, 20f * unit, Scarlet);
         }
 
-        void Title(float w, float h, float unit, string words)
+        void Title(float w, float h, float unit, string words) { Title(w * 0.5f, h * 0.22f, unit, words, 54f, new Color(1f, 0.97f, 0.90f), 1f); }
+
+        void Title(float x, float y, float unit, string words, float size, Color colour, float strength, bool outlined = false)
         {
-            if (title == null) { title = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold }; } title.fontSize = Mathf.RoundToInt(54f * unit);
-            var area = new Rect(0f, h * 0.22f - 40f * unit, w, 90f * unit); area.x += 3f * unit; area.y += 3f * unit; GUI.color = new Color(0.1f, 0.05f, 0.12f, 0.8f); GUI.Label(area, words, title);
-            area.x -= 3f * unit; area.y -= 3f * unit; GUI.color = new Color(1f, 0.97f, 0.90f); GUI.Label(area, words, title); GUI.color = Color.white;
+            if (title == null) { title = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold }; } title.fontSize = Mathf.RoundToInt(size * unit);
+            float drop = size * 0.055f * unit; var area = new Rect(x - 700f * unit + drop, y - 60f * unit + drop, 1400f * unit, 120f * unit); GUI.color = new Color(0.1f, 0.05f, 0.12f, 0.8f * strength); GUI.Label(area, words, title);
+            area.x -= drop; area.y -= drop;
+            if (outlined) { for (int i = 0; i < 4; i++) { GUI.Label(new Rect(area.x + (i < 2 ? -drop : drop), area.y + (i % 2 == 0 ? -drop : drop), area.width, area.height), words, title); } }
+            colour.a = strength; GUI.color = colour; GUI.Label(area, words, title); GUI.color = Color.white;
         }
 
-        static void Edges(float w, float h, float unit, float strength)
+        static Texture2D redEdge;
+
+        // The rim of the picture glows red when you are hurt
+        static void Edges(float w, float h, float strength)
         {
-            if (strength <= 0f) { return; } Color red = new Color(0.9f, 0.15f, 0.22f, 0.5f * strength); float edge = 70f * unit;
-            Box(0f, 0f, w, edge, red); Box(0f, h - edge, w, edge, red); Box(0f, edge, edge, h - edge * 2f, red); Box(w - edge, edge, edge, h - edge * 2f, red);
+            if (strength <= 0f) { return; }
+            if (redEdge == null)
+            {
+                redEdge = new Texture2D(64, 36, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                for (int y = 0; y < 36; y++) for (int x = 0; x < 64; x++) { float dx = (x + 0.5f) / 32f - 1f, dy = (y + 0.5f) / 18f - 1f, far = Mathf.Clamp01((Mathf.Sqrt(dx * dx + dy * dy) - 0.75f) / 0.62f); redEdge.SetPixel(x, y, new Color(1f, 1f, 1f, far * far * (3f - 2f * far))); }
+                redEdge.Apply();
+            }
+            GUI.color = new Color(0.88f, 0.08f, 0.16f, 0.58f * strength); GUI.DrawTexture(new Rect(0f, 0f, w, h), redEdge); GUI.color = Color.white;
         }
 
         static void Bar(float w, float y, float wide, float unit, float full, Color c)
@@ -123,7 +177,7 @@ namespace SwordAndSpirit.Game
         {
             Spot(w, h, 0f, 0f, 7f * unit, Color.white);
             float hurt = Mathf.Clamp01(1f - sim.mageHurt / 0.6f); if (sim.downT > 0f) { hurt = Mathf.Max(hurt, 0.35f); }
-            Edges(w, h, unit, hurt);
+            Edges(w, h, hurt);
             if (sim.mageOut) { Label(w * 0.5f - 130f * unit, h * 0.5f + 30f * unit, "Out for this round. Tab: play the swordsman"); } else if (sim.downT > 0f) { Label(w * 0.5f - 60f * unit, h * 0.5f + 30f * unit, "Knocked down!"); }
             Bar(w, h - 84f * unit, 300f * unit, unit, sim.ward / sim.ward_max, sim.warding ? Color.white : Teal);
             for (int i = 0; i < (int)sim.mage_hits; i++) { Box(w * 0.5f + (i - (sim.mage_hits - 1f) * 0.5f) * 26f * unit - 9f * unit, h - 108f * unit, 18f * unit, 8f * unit, i < sim.mageHealth ? new Color(1f, 0.45f, 0.55f) : new Color(0.08f, 0.07f, 0.16f, 0.6f)); }

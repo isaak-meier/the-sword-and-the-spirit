@@ -272,6 +272,15 @@ namespace SwordAndSpirit.Tests
         }
 
         [Test]
+        public void ABlockedCutBouncesOffAndLocksTheAttackerOut()
+        {
+            var (us, them) = Duel(1.7f); Controls guard = new Controls { block = true }; Trade(us, them, new Controls(), t => guard, 0.4f);
+            float before = us.z; Trade(us, them, new Controls { light = true }, t => guard, 0.32f); Assert.That(us.state, Is.EqualTo(Sim.REBOUND)); Assert.That(us.z, Is.LessThan(before + 0.6f));
+            for (int i = 0; i < (int)((us.rebound_time - 0.2f) / Sim.TICK); i++) { us.Step(new Controls { light = i % 10 == 0, block = i % 20 < 10 }); them.Step(guard); Assert.That(us.state == Sim.CUT, Is.EqualTo(false)); } // neither mashing nor tapping guard gets around it
+            Trade(us, them, new Controls(), t => guard, 1f); Trade(us, them, new Controls { light = true }, t => guard, 0.05f); Assert.That(us.state, Is.EqualTo(Sim.CUT)); // and then he can swing again
+        }
+
+        [Test]
         public void AParryStaggersTheAttacker()
         {
             var (us, them) = Duel(1.7f); var after = Trade(us, them, new Controls { light = true }, t => new Controls { block = t > 0.08f }, 0.3f);

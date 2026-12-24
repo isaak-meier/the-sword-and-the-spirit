@@ -111,7 +111,17 @@ public partial class Sim
     public float foe_damage = 8.0f; // spirit: damage per bite, in a match
     public float partner_helps = 1.0f; // 1 = the computer plays your partner. 0 = your partner stands still
     public float partner_skill = 0.45f; // how good your partner is, 0 to 1
+    public float sharpness = 0.85f; // how finely the picture is drawn before it is sharpened up to full size. 1 = every pixel, 0.6 = fastest
     public float smooth_fps = 1.0f; // 1 = lowers the picture sharpness a little if the game drops below 60 frames a second. 0 = never
+    public float rebound_time = 0.5f; // a cut into a raised guard bounces off: seconds before you can attack again
+    public float rebound_heavy = 0.7f; // the same for the third strike and the overhead
+    public float rebound_guard = 0.45f; // share of the rebound after which you can raise your own guard
+    public float rebound_push = 6.5f; // how hard the rebound throws you back, metres per second
+    public float parry_stagger = 0.95f; // seconds a parried attacker is wide open
+    public float hit_stop = 1.6f; // match: how long everything freezes on a hit, times the normal length. 1 = as in practice
+    public float hit_kick = 1.0f; // how hard the camera reacts to hits. 0 = off
+    public float hit_numbers = 1.0f; // 1 = damage numbers float up from whoever is hit. 0 = never
+    public float hit_words = 1.0f; // 1 = shows Block, Parry and Guard break where they happen. 0 = never
     public float step_length = 1.0f; // 1 = natural. Higher = longer, slower strides
     public float strikes = 3.0f; // strikes in the left-click combo, 1 to 3. 0 = plain left and right cuts
     public float strike_window = 0.10f; // seconds after a strike in which the next click continues the combo
@@ -252,7 +262,17 @@ public partial class Sim
         if (name == "foe_damage") { foe_damage = value; return true; }
         if (name == "partner_helps") { partner_helps = value; return true; }
         if (name == "partner_skill") { partner_skill = value; return true; }
+        if (name == "sharpness") { sharpness = value; return true; }
         if (name == "smooth_fps") { smooth_fps = value; return true; }
+        if (name == "rebound_time") { rebound_time = value; return true; }
+        if (name == "rebound_heavy") { rebound_heavy = value; return true; }
+        if (name == "rebound_guard") { rebound_guard = value; return true; }
+        if (name == "rebound_push") { rebound_push = value; return true; }
+        if (name == "parry_stagger") { parry_stagger = value; return true; }
+        if (name == "hit_stop") { hit_stop = value; return true; }
+        if (name == "hit_kick") { hit_kick = value; return true; }
+        if (name == "hit_numbers") { hit_numbers = value; return true; }
+        if (name == "hit_words") { hit_words = value; return true; }
         if (name == "step_length") { step_length = value; return true; }
         if (name == "strikes") { strikes = value; return true; }
         if (name == "strike_window") { strike_window = value; return true; }
@@ -334,7 +354,7 @@ public partial class Sim
     public const int EV_PARRY = 16; public const int EV_BLOCK = 32; public const int EV_DASH = 64; public const int EV_JUMP = 128;
     public const int EV_LAND = 256; public const int EV_HURT = 512; public const int EV_BREAK = 1024; public const int EV_STEP = 2048;
     public const int EV_LAUNCH = 4096; public const int EV_SLAM = 8192; public const int EV_CAST = 16384; public const int EV_BLAST = 32768; public const int EV_RISE = 65536; public const int EV_SPIRIT = 131072; public const int EV_BONK = 262144; public const int EV_SWAP = 524288; public const int EV_PAGE = 1048576;
-    public const int EV_CUTSTONE = 1 << 21; public const int EV_FOE = 1 << 22; public const int EV_FOEHIT = 1 << 23; public const int EV_FOEDOWN = 1 << 24; public const int EV_WARD = 1 << 25; public const int EV_WARDHIT = 1 << 26; public const int EV_REFLECT = 1 << 27; public const int EV_MAGEHIT = 1 << 28; public const int EV_FALL = 1 << 29; public const int EV_KO = 1 << 30;
+    public const int EV_CUTSTONE = 1 << 21; public const int EV_FOE = 1 << 22; public const int EV_FOEHIT = 1 << 23; public const int EV_FOEDOWN = 1 << 24; public const int EV_WARD = 1 << 25; public const int EV_WARDHIT = 1 << 26; public const int EV_REFLECT = 1 << 27; public const int EV_MAGEHIT = 1 << 28; public const int EV_FALL = 1 << 29; public const int EV_KO = 1 << 30; public const int EV_STARHIT = int.MinValue;
     public const float TICK = 1.0f / 120.0f;
     public const float BODY_R = 0.4f; public const float BAG_R = 0.38f; public const float ARENA_R = 22.0f;
     public const int PILLARS = 8; public const float PILLAR_R = 0.7f; public const float PILLAR_RING = 16.5f;
@@ -439,7 +459,7 @@ public partial class Sim
         held.moveX = c.moveX; held.moveY = c.moveY; held.block = c.block; held.jumpHeld = c.jumpHeld;
         held.light = held.light || c.light; held.heavy = held.heavy || c.heavy; held.thrust = held.thrust || c.thrust;
         held.dash = held.dash || c.dash; held.jump = held.jump || c.jump;
-        bank = bank + dt * Pace();
+        bank = bank + dt * Pace(dt);
         while (bank >= TICK)
         {
             if (Fighting()) { StepTeams(held, mageHeld); } else { Step(held); StepMage(mageHeld, TICK); } mageHeld.light = false; mageHeld.spell = 0;
@@ -491,7 +511,7 @@ public partial class Sim
         float wx = sx * M.Cos(cr) + sy * M.Sin(cr);
         float wz = -sx * M.Sin(cr) + sy * M.Cos(cr);
 
-        t = t + dt; dashCd = dashCd - dt; safeT = safeT - dt; hurtT = hurtT + dt; if (Fighting() && !blocking && state != STUN) { guard = M.Min(guard_max, guard + guard_regen * dt); } if (fallen) { fallT = fallT + dt; }
+        t = t + dt; dashCd = dashCd - dt; safeT = safeT - dt; lockT = lockT - dt; stopT = stopT + dt; hurtT = hurtT + dt; if (Fighting() && !blocking && state != STUN) { guard = M.Min(guard_max, guard + guard_regen * dt); } if (fallen) { fallT = fallT + dt; }
         // How far past the earliest moment for the next cut this step landed. A queued cut starts with that time already on its clock.
         float over = 0.0f;
         if (state == CUT && drawn && Recovered()) { over = t - Windup(cut) - Active(cut) - Recovery(cut) * CancelAt(cut); if (over > dt) { over = 0.0f; } } landT = landT + dt; slamT = slamT + dt;
@@ -501,10 +521,10 @@ public partial class Sim
         if (ground) { airT = 0.0f; airDash = false; jumping = false; } else { airT = airT + dt; }
 
         // Blocking
-        bool canGuard = ground && (state == MOVE || (state == CUT && Recovered()));
+        bool canGuard = ground && (state == MOVE || (state == CUT && Recovered()) || (state == REBOUND && t > stunFor * rebound_guard));
         if (c.block && canGuard)
         {
-            if (state == CUT) { Enter(MOVE); }
+            if (state != MOVE) { Enter(MOVE); }
             if (!blockWas) { blockT = 0.0f; }
             blocking = true; blockWas = true; blockT = blockT + dt;
         }
@@ -518,9 +538,9 @@ public partial class Sim
         jumpWas = c.jumpHeld;
 
         // What can start right now
-        bool dashReady = dashCd <= 0.0f && (ground || !airDash) && state != STUN && state != DASH && state != KO;
+        bool dashReady = dashCd <= 0.0f && (ground || !airDash) && state != STUN && state != DASH && state != KO && state != REBOUND;
         if (state == CUT && t < Windup(cut) + Active(cut)) { dashReady = false; }
-        bool cutReady = state == MOVE || (state == CUT && Recovered()) || (state == DASH && t > dash_time * 0.6f);
+        bool cutReady = state == MOVE || (state == CUT && Recovered()) || (state == DASH && t > dash_time * 0.6f); if (lockT > 0.0f) { cutReady = false; }
         bool jumpReady = airT <= coyote && !jumping && (state == MOVE || (state == CUT && Recovered()) || state == DASH);
 
         if (bufDash > 0.0f && dashReady)
@@ -578,6 +598,7 @@ public partial class Sim
                 vx = dashX * keep; vz = dashZ * keep; dashCd = dash_cooldown; Enter(MOVE);
             }
         }
+        else if (state == REBOUND) { tx = wx * run_speed * 0.30f; tz = wz * run_speed * 0.30f; rate = decel * 0.45f; if (t >= stunFor) { Enter(MOVE); } } // the sword is still swinging away from him
         else if (state == STUN && t >= stunFor) { Enter(MOVE); }
 
         if (state != DASH)
@@ -923,7 +944,7 @@ public partial class Sim
         // Aim over or under the bag and you miss it. The overhead sweeps top to bottom, so height does not matter.
         float high = y + 1.25f + M.Sin(Rad(cutPitch)) / M.Cos(Rad(cutPitch)) * M.Max(0.0f, d - BAG_R);
         if (dotCut && cut != OVERHEAD && cut != STRIKE3 && (high < 0.25f || high > 2.1f)) { return; }
-        cutHit = true; combo = combo + 1; comboT = 0.0f; totalDamage = totalDamage + Damage(cut);
+        cutHit = true; Count(Vec(bagX, 2.2f, bagZ), Damage(cut), false); combo = combo + 1; comboT = 0.0f; totalDamage = totalDamage + Damage(cut);
         guard = M.Min(guard_max, guard + guard_on_hit);
         float fx = M.Sin(Rad(yaw)); float fz = M.Cos(Rad(yaw));
         float side = 0.0f; if (cut == TO_RIGHT) { side = 0.75f * M.Cos(Rad(cutRoll)); } if (cut == TO_LEFT) { side = -0.75f * M.Cos(Rad(cutRoll)); }
@@ -1090,49 +1111,14 @@ public partial class Sim
         float room = Room(fx, fy, fz, M.Cos(cy) * CamSide(), -M.Sin(cy) * CamSide()); if (dt <= 0.0f) { camBack = room; } else { camBack = camBack + (room - camBack) * (1.0f - M.Exp((room < camBack ? -30.0f : -4.0f) * dt)); }
         eyeX = camX - fx * camBack + M.Cos(cy) * CamSide(); eyeZ = camZ - fz * camBack - M.Sin(cy) * CamSide();
         eyeY = M.Max(0.25f, camY + cam_height - fy * camBack);
+        punch = punch * M.Exp(-11.0f * dt); punchRoll = punchRoll * M.Exp(-9.0f * dt); eyeX = eyeX - fx * punch; eyeZ = eyeZ - fz * punch; // a hit pushes the camera in, being hit throws it back
         shake = shake * M.Exp(-9.0f * dt); shakeT = shakeT + dt;
         float s = shake * shake * 0.22f * cam_shake;
         eyeX = eyeX + M.Sin(shakeT * 97.0f) * s; eyeY = eyeY + M.Sin(shakeT * 113.0f + 1.0f) * s; eyeZ = eyeZ + M.Sin(shakeT * 89.0f + 2.0f) * s;
-        eyeRoll = M.Sin(shakeT * 71.0f) * s * 9.0f;
+        eyeRoll = M.Sin(shakeT * 71.0f) * s * 9.0f + punchRoll;
         float want = 0.0f; if (state == DASH) { want = cam_dash_zoom; } if (charging) { want = -9.0f * charge; } if (super) { want = 15.0f * Clamp(M.Abs(vy) / 26.0f, 0.0f, 1.0f); }
         if (charging) { shake = M.Max(shake, 0.34f * charge * charge); }
         fovKick = fovKick + (want - fovKick) * (1.0f - M.Exp(-16.0f * dt)); fov = cam_fov + fovKick;
-    }
-
-    // ---- Sound: every effect is generated, so there are no files to import ----
-    // kind: 0 swing, 1 heavy swing, 2 hit, 3 big hit, 4 parry, 5 block, 6 dash, 7 step, 8 hurt,
-    // 9 charging, 10 launch, 11 slam, 12 cast, 13 star blast, 14 stone rising, 15 spirit, 16 stone cut, 17 shield up, 18 shield hit, 19 enemy down, 20 enemy arrives
-    public static float SoundLength(int kind)
-    {
-        if (kind == 9) { return 1.2f; } if (kind == 10) { return 0.8f; } if (kind == 11) { return 0.9f; } if (kind == 12) { return 0.5f; } if (kind == 13) { return 0.7f; } if (kind == 14) { return 0.7f; } if (kind == 15) { return 0.5f; } if (kind == 16) { return 0.6f; } if (kind == 17) { return 0.5f; } if (kind == 18) { return 0.6f; } if (kind == 19) { return 0.35f; } if (kind == 20) { return 0.6f; }
-        if (kind == 4) { return 0.9f; } if (kind == 3) { return 0.45f; } if (kind == 1) { return 0.42f; } if (kind == 7) { return 0.08f; }
-        return 0.26f;
-    }
-    // Fills one sample at a time; noise is -1..1 and low is a slowly smoothed copy of it.
-    public static float SoundSample(int kind, float s, float noise, float low)
-    {
-        float T = 6.2831853f; float len = SoundLength(kind); float p = s / len;
-        if (kind == 0) { float b = M.Sin(p * 3.14159f); return (low * 1.6f + noise * 0.12f) * b * b * 0.7f; }
-        if (kind == 1) { float b = Clamp((p - 0.35f) / 0.65f, 0.0f, 1.0f); b = M.Sin(b * 3.14159f); return (low * 2.2f + noise * 0.08f) * b * 0.8f; }
-        if (kind == 2) { return M.Sin(T * (150.0f * s - 190.0f * s * s)) * M.Exp(-s * 24.0f) * 0.8f + noise * M.Exp(-s * 90.0f) * 0.7f; }
-        if (kind == 3) { return M.Sin(T * (95.0f * s - 70.0f * s * s)) * M.Exp(-s * 10.0f) * 0.95f + noise * M.Exp(-s * 55.0f) * 0.8f; }
-        if (kind == 4) { return (M.Sin(T * 2150.0f * s) + M.Sin(T * 3170.0f * s) * 0.7f + M.Sin(T * 4730.0f * s) * 0.5f) * M.Exp(-s * 6.5f) * 0.28f + noise * M.Exp(-s * 160.0f) * 0.5f; }
-        if (kind == 5) { return (M.Sin(T * 640.0f * s) + M.Sin(T * 1130.0f * s) * 0.6f) * M.Exp(-s * 26.0f) * 0.4f + noise * M.Exp(-s * 70.0f) * 0.4f; }
-        if (kind == 6) { return low * 2.0f * (1.0f - p) * M.Min(1.0f, p * 12.0f) * 0.7f; }
-        if (kind == 7) { return (M.Sin(T * 80.0f * s) * 0.5f + low * 0.8f) * (1.0f - p) * 0.5f; }
-        if (kind == 9) { float e = M.Min(1.0f, p * 3.0f) * M.Min(1.0f, (1.0f - p) * 12.0f); return (M.Sin(T * (70.0f * s + 95.0f * s * s)) * 0.45f + M.Sin(T * (141.0f * s + 190.0f * s * s)) * 0.2f + low * p * 0.8f) * e * (0.25f + 0.5f * p); }
-        if (kind == 10) { return M.Sin(T * (120.0f * s - 60.0f * s * s)) * M.Exp(-s * 9.0f) * 0.8f + low * 2.6f * M.Exp(-s * 3.2f) * M.Min(1.0f, s * 40.0f); }
-        if (kind == 11) { return M.Sin(T * (68.0f * s - 24.0f * s * s)) * M.Exp(-s * 5.0f) * 1.0f + noise * M.Exp(-s * 45.0f) * 0.7f + low * 1.5f * M.Exp(-s * 5.5f); }
-        if (kind == 12) { float e = M.Exp(-s * 8.0f) * M.Min(1.0f, s * 60.0f); return (M.Sin(T * 880.0f * s) + M.Sin(T * 1320.0f * s) * 0.6f + M.Sin(T * (1760.0f * s + 300.0f * s * s)) * 0.35f) * e * 0.22f + low * e * 0.5f; }
-        if (kind == 13) { return M.Sin(T * (110.0f * s - 70.0f * s * s)) * M.Exp(-s * 8.0f) * 0.8f + noise * M.Exp(-s * 30.0f) * 0.4f + (M.Sin(T * 1568.0f * s) + M.Sin(T * 2093.0f * s) * 0.6f) * M.Exp(-s * 7.0f) * 0.10f; }
-        if (kind == 14) { return (low * 2.4f + M.Sin(T * 52.0f * s) * 0.5f) * M.Sin(M.Min(1.0f, p * 1.3f) * 3.14159f) * 0.9f + noise * M.Exp(-s * 14.0f) * 0.12f; }
-        if (kind == 15) { float f = 620.0f; if (s > 0.09f) { f = 930.0f; } if (s > 0.18f) { f = 1240.0f; } return M.Sin(T * f * s) * M.Exp(-s * 7.0f) * 0.28f; }
-        if (kind == 16) { return noise * M.Exp(-s * 60.0f) * 0.8f + M.Sin(T * (170.0f * s - 160.0f * s * s)) * M.Exp(-s * 16.0f) * 0.6f + low * 2.0f * M.Exp(-s * 7.0f) * (0.6f + 0.4f * M.Sin(T * 23.0f * s)); }
-        if (kind == 17) { return (M.Sin(T * (392.0f * s + 220.0f * s * s)) + M.Sin(T * (588.0f * s + 330.0f * s * s)) * 0.6f) * M.Min(1.0f, s * 30.0f) * M.Exp(-s * 6.0f) * 0.25f; }
-        if (kind == 18) { return (M.Sin(T * 523.0f * s) + M.Sin(T * 1244.0f * s) * 0.6f) * M.Exp(-s * 8.0f) * 0.30f + low * M.Exp(-s * 14.0f) * 1.2f; }
-        if (kind == 19) { return M.Sin(T * (700.0f * s - 900.0f * s * s)) * M.Exp(-s * 12.0f) * 0.5f + noise * M.Exp(-s * 40.0f) * 0.4f; }
-        if (kind == 20) { return (M.Sin(T * (196.0f * s - 60.0f * s * s)) + M.Sin(T * (277.0f * s - 90.0f * s * s)) * 0.7f) * M.Sin(p * 3.14159f) * 0.30f; }
-        return (M.Sin(T * (210.0f * s - 260.0f * s * s)) + noise * 0.4f) * M.Exp(-s * 14.0f) * 0.6f;
     }
 
     // ---- Small helpers ----

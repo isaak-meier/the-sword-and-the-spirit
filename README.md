@@ -36,6 +36,10 @@ A 2v2 anime arena game. Each team has one sword fighter and one mage. The sword 
 
 Every number that shapes the feel is in `Assets/StreamingAssets/feel.txt`. Change one and save while the game runs. It applies within a quarter of a second. `enemy_skill` is the difficulty: 0 is sleepy, 1 is ruthless.
 
+## Change a sound
+
+Every sound is a file in `Assets/_Project/Audio/Resources/Sounds`, named after what it is for: `block_1`, `star_cast_1`, `hit_heavy_2`. Replace a file and keep its name. To add another version of a sound, add the next number, such as `block_4`: the game picks between them. The sword swing is `Assets/_Project/Audio/SwordSwing.wav`.
+
 ## Find your way around
 
 | Folder | What is in it |
@@ -45,6 +49,7 @@ Every number that shapes the feel is in `Assets/StreamingAssets/feel.txt`. Chang
 | `Assets/_Project/Scripts/Presentation` | Everything you see: fighter, arena, slash trail, effects |
 | `Assets/_Project/Tests` | Tests that protect the feel |
 | `Docs` | [How it works](Docs/ARCHITECTURE.md), [how we work](Docs/WORKFLOW.md), [the look](Docs/ART_DIRECTION.md), [decisions](Docs/decisions) |
+| `Tools/SoundMaker` | Makes the current sounds from code and the recordings in `sources` |
 | `Tools/ModelGenerator` | Makes the current models and sky |
 
 The original grey-box prototype, in Unity and Unreal, is in the history under the tag `prototype-greybox`.

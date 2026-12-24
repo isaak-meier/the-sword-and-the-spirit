@@ -341,9 +341,21 @@ public partial class Sim
         Pose goal = IdlePose(); float speed = M.Sqrt(vx * vx + vz * vz); float rate = 13.0f;
         if (state == DASH) { goal = RunPose(); goal.lean = 26.0f; goal.squash = 0.86f; rate = 34.0f; }
         else if (state == KO) { goal = Hold(0.44f, 0.86f, 0.04f, 84.0f, -34.0f, -6.0f, 0.0f, Vec(0.0f, 0.0f, 1.0f)); rate = 9.0f; } // the sword falls to his side
-        else if (state == STUN) { goal.lean = -20.0f; goal.blade = Norm(Vec(-0.2f, -0.35f, 0.9f)); rate = 26.0f; }
+        else if (Rebounding())
+        {
+            // The blade springs back along its own path, past where it started, shivers, and comes down slowly
+            float all = parried ? 0.42f : 0.36f; float u = Clamp(t / (stunFor * all), 0.0f, 1.0f); float out_ = 1.0f - (1.0f - u) * (1.0f - u) * (1.0f - u); float over = parried ? 0.30f : 0.10f;
+            Pose back = CutPose(cut, bounceP - (bounceP + over) * out_); float fade = M.Exp(-t * 9.0f); float hum = M.Sin(t * 82.0f) * fade;
+            back.lean = back.lean - (parried ? 34.0f : 20.0f) * out_; back.twist = back.twist + hum * 7.0f; back.hand.y = back.hand.y + (parried ? 0.16f : 0.07f) * out_ + hum * 0.02f; back.blade = Norm(Add(back.blade, Vec(hum * 0.10f, hum * 0.14f, 0.0f)));
+            pose = Mix(back, IdlePose(), Smooth((t / stunFor - 0.62f) / 0.38f)); if (t < 0.03f) { pose = Mix(poseFrom, pose, t / 0.03f); } return;
+        }
+        else if (state == STUN)
+        {
+            // Thrown toward the side the blow came from, hardest at first
+            float hard = (hurtHeavy ? 1.0f : 0.72f) * (1.0f - 0.45f * Clamp(t / M.Max(0.05f, stunFor), 0.0f, 1.0f)); goal = Hold(0.40f + 0.10f * hurtSide, 0.96f, 0.18f, 40.0f + 30.0f * hurtSide, -28.0f, -38.0f * hard, -46.0f * hurtSide * hard, Vec(0.0f, -1.0f, 0.2f)); goal.squash = 1.0f - 0.07f * hard; rate = 38.0f;
+        }
         else if (charging) { goal = Mix(GuardPose(), ChargePose(), Smooth(charge * 2.5f)); rate = 26.0f; }
-        else if (blocking) { goal = GuardPose(); rate = 45.0f; }
+        else if (blocking) { goal = GuardPose(); rate = 45.0f; if (stopT < 0.30f) { float give = (stopHeavy ? 1.0f : 0.65f) * M.Exp(-stopT * 11.0f); goal.hand.z = goal.hand.z - 0.20f * give; goal.hand.y = goal.hand.y + 0.06f * give; goal.lean = goal.lean - 22.0f * give; goal.twist = goal.twist - 16.0f * give; rate = 60.0f; } } // the blow drives his guard back
         else if (super) { goal = Mix(DivePose(), SoarPose(), Smooth((vy + 9.0f) / 16.0f)); rate = vy > 10.0f ? 24.0f : 8.0f; }
         else { goal = Mix(goal, RunPose(), Smooth(speed / run_speed)); }
         if (slamT < 0.40f && y <= 0.0f && state == MOVE) { goal.lean = 24.0f; goal.squash = 1.0f - 0.10f * slam; rate = 40.0f; }

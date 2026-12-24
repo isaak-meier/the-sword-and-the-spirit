@@ -24,13 +24,12 @@ namespace SwordAndSpirit.Game
         public float PictureScale => picture.Scale;
 
         Sim enemy; FeelTuning feel; readonly SteadyPicture picture = new SteadyPicture();
-        ArenaView arena; HitEffects effects; TeamView ours, theirs;
+        DuelHud hud; ArenaView arena; HitEffects effects; TeamView ours, theirs;
 
         void Awake()
         {
-            // Keep the delay between button and screen as short as Unity allows.
             QualitySettings.vSyncCount = 1;
-            QualitySettings.maxQueuedFrames = 1;
+            QualitySettings.maxQueuedFrames = 2; // 1 would react a touch sooner, but any small delay then shows as a stutter
             Restart();
         }
 
@@ -49,7 +48,7 @@ namespace SwordAndSpirit.Game
             arena = Add<ArenaView>("Arena", transform); arena.Build(Sim, art);
             effects = Add<HitEffects>("Effects", transform); effects.Build(art);
             ours = MakeTeam("Our team", art, red, false); theirs = MakeTeam("Enemy team", red, art, true);
-            sound.Build();
+            sound.Build(view.transform); hud = GetComponent<DuelHud>();
             PlayerControls.CaptureMouse(true);
         }
 
@@ -76,7 +75,7 @@ namespace SwordAndSpirit.Game
             if (Sim == null || theirs == null || theirs.mage == null) { Restart(); } // scripts were recompiled while playing
             float dt = Time.unscaledDeltaTime;
             feel.Tick(dt);
-            picture.Tick(dt, Sim.smooth_fps > 0.5f);
+            picture.Tick(dt, Sim.sharpness, Sim.smooth_fps > 0.5f);
             if (PlayerControls.PracticePressed()) { if (Sim.Fighting()) { Sim.EndMatch(); } else { Sim.StartMatch(enemy); } }
             Sim.Frame(PlayerControls.Read(Sim, dt), dt);
 
@@ -95,6 +94,7 @@ namespace SwordAndSpirit.Game
             int events = sim.TakeEvents();
             sound.React(sim, events, sim == Sim);
             effects.React(sim, events, team.art, team.attackers);
+            if (hud != null) { hud.React(sim, events, sim == Sim ? 0 : 1); }
             team.fighter.Draw(sim, dt); team.slash.Draw(sim, eye.position, dt); team.spells.Draw(sim, eye, dt); team.mage.Draw(sim, eye, dt);
         }
     }

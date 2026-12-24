@@ -51,7 +51,7 @@ void mattr(int k,int n,float*P,float*N,float*A){
   if(k==2&&m==PAGE){L=C(0xFFD3C4);K=C(0xC98A93);}
 if(k==3&&m==ROBE){float a=atan2f(p.y,p.x),lip=p.z-.010f*sinf(a+1.2f);if(lip<-.026f&&lip>-.0315f){L=C(0xFFD070);K=C(0xC27B50);}else if(lip>-.026f){L=mul(L,1.22f);K=mul(K,1.25f);}}
   if(k==4&&m==PAGE&&g.y>.55f){float ax=fabsf(p.x)-.092f,z=p.z;float rr=sqrtf(ax*ax+(z-.0f)*(z-.0f));if(p.x>0){float an=fmodf(z/.0115f+20,1.f);if(fabsf(z)<.092f&&fabsf(ax)<.058f-.022f*(ns(V(floorf(z/.0115f)*3.7f,2,1))>.62f)&&an<.34f){L=C(0xB08A9A);K=C(0x80607F);}}else if((rr<.056f&&rr>.0515f)||(rr<.044f&&rr>.041f)||(rr<.052f&&fabsf(sinf(atan2f(z,ax)*3))*rr<.0022f)){L=C(0xA0628C);K=C(0x70447A);}}
-  if(k==4&&m==PAGE&&g.y<=.55f&&sinf(p.y*2600)>.1f){L=mul(L,.86f);K=mul(K,.86f);}
+  if(k==4&&m==PAGE&&g.y<=.55f&&sinf(p.y*1300)>.1f){L=mul(L,.86f);K=mul(K,.86f);}
   if(k==5&&m==SOUL){float y=p.y;if(y<.12f){L=mix3(L,V(1,1,1),.4f);}if(fabsf(p.x)<.115f&&fabsf(p.x)>.08f&&fabsf(y-.205f)<.018f&&p.z>.09f){L=C(0xFFB3B8);K=C(0xC77FA6);}}
   if(k==6&&m==ROBE){float an=atan2f(p.z,p.x),hem=.06f+.07f*sinf(an*3+1)+.05f*sinf(an*5);if(p.y<1.0f&&((p.y-hem<.05f&&p.y-hem>.022f))){L=C(0xFFD070);K=C(0xC27B50);}else if(p.y<1.0f&&fabsf(p.x)<.035f&&p.z>0){L=C(0xF4ECFF);K=C(0xA99BD8);}else if(p.y<1.0f&&fabsf(fabsf(p.x)-.045f)<.010f&&p.z>0){L=C(0xFFD070);K=C(0xC27B50);}}
   float*a=A+i*6;a[0]=mn(L.x,1);a[1]=mn(L.y,1);a[2]=mn(L.z,1);a[3]=mn(K.x,1);a[4]=mn(K.y,1);a[5]=mn(K.z,1);}}

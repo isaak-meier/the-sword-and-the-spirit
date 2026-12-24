@@ -11,7 +11,8 @@ Shader "SwordAndSpirit/Painted Toon"
         _Rim ("Rim light", Range(0, 1)) = 0.7
         _Outline ("Outline width", Range(0, 4)) = 1.3
         _Sway ("Wind sway", Range(0, 1)) = 0
-        _Glow ("Warning glow", Range(0, 1)) = 0
+        _Glow ("Glow", Range(0, 1)) = 0
+        _GlowColour ("Glow colour", Color) = (0.45, 0.95, 1, 1)
         _HazeColour ("Haze", Color) = (0.969, 0.867, 0.753, 1)
         _Haze ("Haze density", Range(0, 0.1)) = 0.022
     }
@@ -24,7 +25,7 @@ Shader "SwordAndSpirit/Painted Toon"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
-            float4 _HazeColour;
+            float4 _HazeColour, _GlowColour;
             float _Surface, _Softness, _Rim, _Outline, _Sway, _Glow, _Haze;
         CBUFFER_END
         TEXTURE3D(_Noise); SAMPLER(sampler_Noise);
@@ -65,7 +66,9 @@ Shader "SwordAndSpirit/Painted Toon"
             }
 
             float Noise(float3 p) { return SAMPLE_TEXTURE3D(_Noise, sampler_Noise, p / 32.0).r; }
-            float Brush(float3 p) { return Noise(p) * 0.52 + Noise(p * 2.03 + 3.1) * 0.27 + Noise(p * 4.1 + 7.7) * 0.14 + Noise(p * 8.3 + 1.3) * 0.07; }
+            // Brush marks: two sizes of noise, or three where the edges need more character. Every look-up counts: this runs for nearly every pixel on screen.
+            float Brush(float3 p) { return Noise(p) * 0.60 + Noise(p * 2.03 + 3.1) * 0.31 + 0.045; }
+            float Brush3(float3 p) { return Noise(p) * 0.54 + Noise(p * 2.03 + 3.1) * 0.29 + Noise(p * 4.1 + 7.7) * 0.15 + 0.01; }
 
             // Ring-shaped paving stones. x = distance to the nearest joint, y = a random number per stone.
             float2 Paving(float3 p)
@@ -86,7 +89,7 @@ Shader "SwordAndSpirit/Painted Toon"
                     float wide = Brush(i.world * float3(1.1, 0.8, 1.1)), fine = Brush(i.world * float3(6.0, 2.2, 6.0));
                     float tone = smoothstep(0.38, 0.62, wide) * 0.6 + smoothstep(0.42, 0.58, fine) * 0.4;
                     lit *= lerp(0.88, 1.07, tone); shade *= lerp(0.88, 1.08, tone);
-                    float crack = abs(Brush(i.world * 1.9 + 11.0) - 0.5);
+                    float crack = abs(Brush3(i.world * 1.9 + 11.0) - 0.5);
                     float cracked = (1.0 - smoothstep(0.003, 0.008, crack)) * smoothstep(0.47, 0.52, wide) * saturate(1.4 - away * 0.06);
                     lit *= 1.0 - 0.28 * cracked; shade *= 1.0 - 0.25 * cracked;
                     if (_Surface > 1.5)
@@ -116,7 +119,7 @@ Shader "SwordAndSpirit/Painted Toon"
                     float edge = 1.0 - saturate(dot(n, view));
                     float back = smoothstep(0.0, 0.35, dot(n, normalize(float3(-sun.direction.x, 0.55, -sun.direction.z))) + 0.05);
                     colour = lerp(colour, float3(1.0, 0.965, 0.847), smoothstep(0.55, 0.85, edge) * saturate(back + light * 0.4) * _Rim);
-                    colour = lerp(colour, float3(0.45, 0.95, 1.0), _Glow);
+                    colour = lerp(colour, LinearToSRGB(_GlowColour.rgb), _Glow);
                 }
                 colour = lerp(colour, LinearToSRGB(_HazeColour.rgb), 1.0 - exp(-max(0.0, away - 6.0) * _Haze));
                 return float4(SRGBToLinear(saturate(colour)), 1.0);

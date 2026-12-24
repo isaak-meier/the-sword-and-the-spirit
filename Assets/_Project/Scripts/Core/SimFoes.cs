@@ -78,7 +78,7 @@ public partial class Sim
 
     void HurtFoe(int i, float damage, float pushX, float pushZ)
     {
-        Foe f = foes[i]; f.health = f.health - damage; f.hurt = 0.0f; f.wind = 0.0f; f.rest = 0.45f; f.v = Vec(pushX, f.hunter ? 1.0f : 3.2f, pushZ); totalDamage = totalDamage + damage; foeSpot = Add(f.at, Vec(0.0f, 0.35f, 0.0f));
+        Foe f = foes[i]; Count(Add(f.at, Vec(0.0f, 0.9f, 0.0f)), M.Min(damage, f.health), false); f.health = f.health - damage; f.hurt = 0.0f; f.wind = 0.0f; f.rest = 0.45f; f.v = Vec(pushX, f.hunter ? 1.0f : 3.2f, pushZ); totalDamage = totalDamage + damage; foeSpot = Add(f.at, Vec(0.0f, 0.35f, 0.0f));
         if (f.health <= 0.0f) { f.on = false; events = events | EV_FOEDOWN; } else { events = events | EV_FOEHIT; }
         foes[i] = f;
     }

@@ -7,7 +7,7 @@ namespace SwordAndSpirit.Presentation
     public class HitEffects : MonoBehaviour
     {
         enum Kind { Streak = 1, Dust = 2, Flash = 3, Ring = 6 }
-        struct Bit { public Vector3 at, speed; public float life, age, size, stretch, drag, fall; public Color colour; public Kind kind; }
+        struct Bit { public Vector3 at, speed, line; public float life, age, size, stretch, drag, fall; public bool upright; public Color colour; public Kind kind; } // line = a bright cut mark along this direction. upright = a ring that faces the camera
 
         const int Most = 420, Motes = 36;
         readonly Bit[] bits = new Bit[Most];
@@ -39,10 +39,12 @@ namespace SwordAndSpirit.Presentation
         public void React(Sim sim, int events, ArtSet look, Color attackers)
         {
             art = look; Vector3 feet = new Vector3(sim.x, sim.y + 0.05f, sim.z), contact = sim.hitSpot.ToUnity(), push = sim.hitWay.ToUnity().normalized, stop = sim.guardSpot.ToUnity(), outward = new Vector3(stop.x - sim.x, 0f, stop.z - sim.z).normalized;
-            if ((events & Sim.EV_HIT) != 0) { Burst(contact, push, 14, 6f, art.spark, 0.75f); Puff(contact, push * 1.5f, 5, 0.28f); }
-            if ((events & Sim.EV_BIGHIT) != 0) { Burst(contact, push + Vector3.up * 0.3f, 26, 9f, art.spark, 1.25f); Puff(contact, push * 2f, 9, 0.42f); if (contact.y < 2.6f) { Puff(new Vector3(contact.x, 0.1f, contact.z), Vector3.zero, 10, 0.5f); } }
-            if ((events & Sim.EV_PARRY) != 0) { Burst(stop, outward + Vector3.up * 0.4f, 30, 10f, art.parry, 1.5f); Ring(feet, 2.4f, 0.28f, art.parry); }
-            if ((events & Sim.EV_BLOCK) != 0) { Burst(stop, outward, 10, 5f, art.spark, 0.6f); }
+            bool fight = sim.Fighting(); Vector3 slash = fight ? CutLine(sim) : Vector3.zero;
+            if ((events & Sim.EV_HIT) != 0) { Burst(contact, push, fight ? 22 : 14, fight ? 9f : 6f, art.spark, fight ? 1.0f : 0.75f); Puff(contact, push * 1.5f, 5, 0.28f); if (fight) { Mark(contact, slash, 1.25f, 0.050f, 0.15f, Color.white); Burst(contact, push + slash, 10, 11f, art.slash, 0f); } }
+            if ((events & Sim.EV_BIGHIT) != 0) { if (fight) { Mark(contact, slash, 2.3f, 0.10f, 0.22f, Color.white); Mark(contact, slash, 2.8f, 0.20f, 0.18f, art.slash); Burst(contact, push + slash, 26, 15f, art.slash, 0f); Halo(contact, 1.9f, 0.24f, art.spark); }
+                Burst(contact, push + Vector3.up * 0.3f, 26, 9f, art.spark, 1.25f); Puff(contact, push * 2f, 9, 0.42f); if (contact.y < 2.6f) { Puff(new Vector3(contact.x, 0.1f, contact.z), Vector3.zero, 10, 0.5f); } }
+            if ((events & Sim.EV_PARRY) != 0) { var gold = new Color(1f, 0.88f, 0.42f); Halo(stop, 2.6f, 0.34f, gold); Halo(stop, 1.5f, 0.26f, Color.white); Burst(stop, outward + Vector3.up * 0.4f, 46, 14f, gold, 2.1f); Shower(stop, outward, 24, gold); Ring(feet, 3.4f, 0.34f, gold); }
+            if ((events & Sim.EV_BLOCK) != 0) { var steel = new Color(0.72f, 0.88f, 1f); Halo(stop, sim.stopHeavy ? 1.5f : 1.05f, 0.20f, steel); Burst(stop, outward, 8, 6f, steel, sim.stopHeavy ? 1.3f : 0.9f); Shower(stop, outward, sim.stopHeavy ? 34 : 20, new Color(1f, 0.72f, 0.30f)); Puff(feet, -outward * 1.8f, 6, 0.30f); }
             if ((events & Sim.EV_BREAK) != 0) { Burst(stop, outward + Vector3.up * 0.6f, 34, 9f, art.slash, 1.6f); }
             if ((events & Sim.EV_KO) != 0) { Vector3 at = sim.fallen ? feet : new Vector3(sim.mageX, 0.05f, sim.mageZ); Ring(at, 7f, 0.7f, art.stripe); Burst(at + Vector3.up, Vector3.up, 46, 12f, art.slash, 3f); Puff(at, Vector3.zero, 24, 0.7f, 3f); }
             if ((events & Sim.EV_STEP) != 0) { Puff(feet, new Vector3(-sim.vx, 0f, -sim.vz) * 0.08f, 2, 0.13f); }
@@ -78,6 +80,26 @@ namespace SwordAndSpirit.Presentation
             {
                 Vector3 v = (way + Random.onUnitSphere * 0.95f).normalized * (speed * Random.Range(0.35f, 1f));
                 Add(new Bit { at = at, speed = v, life = Random.Range(0.14f, 0.34f), size = Random.Range(0.018f, 0.045f), stretch = 0.055f, drag = 5f, fall = 9f, colour = colour, kind = Kind.Streak });
+            }
+        }
+
+        // The direction the blade travels through what it hits, seen from behind the attacker
+        static Vector3 CutLine(Sim sim)
+        {
+            Vector3 right = Quaternion.Euler(0f, sim.yaw, 0f) * Vector3.right; float tilt = sim.cut == Sim.STRIKE1 ? 33f : sim.cut == Sim.STRIKE2 ? -17f : sim.cut == Sim.STRIKE3 ? 66f : sim.cut == Sim.OVERHEAD ? 88f : 4f;
+            return (right * Mathf.Cos(tilt * Mathf.Deg2Rad) + Vector3.up * Mathf.Sin(tilt * Mathf.Deg2Rad)).normalized;
+        }
+
+        void Mark(Vector3 at, Vector3 line, float length, float width, float life, Color colour) { Add(new Bit { at = at, line = line * length, life = life, size = width, colour = colour, kind = Kind.Streak }); }
+        void Halo(Vector3 at, float reach, float life, Color colour) { Add(new Bit { at = at, life = life, size = reach, colour = colour, kind = Kind.Ring, upright = true }); }
+
+        // Sparks off steel: they fly far, fall and bounce
+        void Shower(Vector3 at, Vector3 way, int count, Color colour)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 v = (way * 0.4f + Vector3.up * 0.7f + Random.onUnitSphere).normalized * Random.Range(2.5f, 8f);
+                Add(new Bit { at = at, speed = v, life = Random.Range(0.30f, 0.65f), size = Random.Range(0.012f, 0.026f), stretch = 0.035f, drag = 1.2f, fall = 15f, colour = colour, kind = Kind.Streak });
             }
         }
 
@@ -132,14 +154,15 @@ namespace SwordAndSpirit.Presentation
                 b.speed *= Mathf.Exp(-b.drag * dt); b.speed += Vector3.down * (b.fall * dt); b.at += b.speed * dt;
                 if (b.at.y < 0.03f) { b.at.y = 0.03f; b.speed.y = Mathf.Abs(b.speed.y) * 0.3f; }
                 float k = b.age / b.life; Color c = b.colour; Vector3 a = right, u = up; float w = b.size, h = b.size;
-                if (b.kind == Kind.Streak)
+                if (b.line.sqrMagnitude > 0f) { a = b.line.normalized; u = Vector3.Cross(look, a).normalized; w = b.line.magnitude * (0.55f + 0.45f * Mathf.Sqrt(k)); h = b.size * (1f - k); }
+                else if (b.kind == Kind.Streak)
                 {
                     Vector3 way = Vector3.ProjectOnPlane(b.speed, look);
                     a = way.sqrMagnitude > 1e-4f ? way.normalized : right; u = Vector3.Cross(look, a);
                     w = b.size + b.speed.magnitude * b.stretch * (1f - k); h = b.size * (1f - k * 0.7f);
                 }
                 else if (b.kind == Kind.Dust) { w = h = b.size * (0.55f + 0.75f * Mathf.Sqrt(k)); c.a = 1f - k; }
-                else if (b.kind == Kind.Ring) { a = Vector3.right; u = Vector3.forward; w = h = b.size * (0.15f + 0.85f * Mathf.Sqrt(k)); c.a = (1f - k) * (1f - k); }
+                else if (b.kind == Kind.Ring) { if (!b.upright) { a = Vector3.right; u = Vector3.forward; } w = h = b.size * (0.15f + 0.85f * Mathf.Sqrt(k)); c.a = (1f - k) * (1f - k); }
                 else { w = h = b.size * (0.7f + 0.5f * k); c.a = 1f - k; }
                 Quad(i, b.at, a * w, u * h, c, b.kind, i * 0.37f);
             }

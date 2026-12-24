@@ -3,6 +3,8 @@ using UnityEngine;
 
 namespace SwordAndSpirit.Presentation
 {
+    public static class Points { public static Vector3 ToWorld(this V v) => new Vector3(v.x, v.y, v.z); }
+
     static class Convert
     {
         public static Vector3 ToUnity(this V v) => new Vector3(v.x, v.y, v.z);

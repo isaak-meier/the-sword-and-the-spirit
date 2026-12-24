@@ -117,8 +117,8 @@ public partial class Sim
         {
             if (!stars[i].on) { continue; }
             stars[i].t = stars[i].t + dt; if (stars[i].t < stars[i].time) { continue; }
-            stars[i].on = false; blast = stars[i].to; if (stars[i].high) { StarOnMage(blast); continue; } events = events | EV_BLAST; BlastFoes(blast, star_radius, star_damage); BlastRival(blast, star_radius, star_damage); float hit = BagOn() ? Push(blast.x, blast.z, star_radius, star_damage * 0.55f) : 0.0f;
-            if (hit > 0.0f) { totalDamage = totalDamage + star_damage * hit; combo = combo + 1; comboT = 0.0f; }
+            stars[i].on = false; blast = stars[i].to; if (stars[i].high) { StarOnMage(blast); continue; } events = events | EV_BLAST; BlastFoes(blast, star_radius, star_damage); if (BlastRival(blast, star_radius, star_damage)) { events = events | EV_STARHIT; } float hit = BagOn() ? Push(blast.x, blast.z, star_radius, star_damage * 0.55f) : 0.0f;
+            if (hit > 0.0f) { Count(Vec(bagX, 2.2f, bagZ), star_damage * hit, false); events = events | EV_STARHIT; totalDamage = totalDamage + star_damage * hit; combo = combo + 1; comboT = 0.0f; }
             if (mageMode) { AddShake(0.25f); } else { AddShake(0.45f); }
         }
     }
@@ -126,7 +126,7 @@ public partial class Sim
     void StarOnMage(V at)
     {
         events = events | EV_BLAST; if (rival == null) { return; } V d = Sub(Vec(rival.mageX, rival.mageY - 0.6f, rival.mageZ), at); float l = Len(d); if (l > 1.7f) { return; }
-        rival.wardSpot = at; rival.MageStruck(Mul(Norm(d), 4.0f));
+        events = events | EV_STARHIT; rival.wardSpot = at; rival.MageStruck(Mul(Norm(d), 4.0f));
     }
 
     public V StarAt(int i)
@@ -195,7 +195,7 @@ public partial class Sim
     // First person. Swapping flies the camera from one pair of eyes to the other.
     void MageCamera(float dt)
     {
-        lookYaw = camYaw; lookPitch = M.Min(camPitch + tilt, 72.0f);
+        punch = mageMode ? 0.0f : punch; lookYaw = camYaw; lookPitch = M.Min(camPitch + tilt, 72.0f);
         if (mageMode)
         {
             float jolt = shake * shake * 0.05f * cam_shake; eyeX = mageWasX + (mageX - mageWasX) * alpha + M.Sin(shakeT * 97.0f) * jolt; eyeZ = mageWasZ + (mageZ - mageWasZ) * alpha + M.Sin(shakeT * 89.0f + 2.0f) * jolt;

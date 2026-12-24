@@ -44,6 +44,20 @@ New models: add a `Mesh` field to `ArtSet` and a `.partmesh` with the same name.
 
 `SimMotion.cs` works out the body from the fight's timing, not from recorded animation: where each foot plants, how weight shifts, and the path of every cut. Changing a cut's speed never needs new art. `FighterView` puts models on those bones. When hand-made animation arrives, it replaces `SimMotion` and `FighterView`; the rules stay as they are.
 
+## Hits, blocks and the rebound
+
+The rules decide what happened and raise an event. `HitEffects`, `FighterView`, `DuelHud` and `SwordAudio` each react to the same event, so what you see and hear always agrees with the result.
+
+A cut that is guarded puts the attacker in the `REBOUND` state. `lockT` counts down until he may attack again; he can still move and guard. The lengths are `rebound_time`, `rebound_heavy` and `rebound_guard` in `feel.txt`.
+
+## Staying fast
+
+Measured in the editor on an M1 MacBook Air at 2880x1542: about 180 frames a second as the swordsman and 155 as the mage, with no frame over 16.7 ms.
+
+- Budgets: a fighter up to 50,000 triangles, scenery up to 3,000 each. The scene draws up to about 0.8 million, shadows included.
+- `sharpness` in `feel.txt` sets how finely the picture is drawn. `SteadyPicture` lowers it further only if the game drops below 60.
+- Materials without an outline skip that pass (`SRPDefaultUnlit` is disabled on them).
+
 ## Scenes and settings
 
 `ProjectSetup` created the scene, materials and renderer settings on first open. They are ordinary assets now: edit them by hand. The menu **The Sword and The Spirit > Rebuild Daylight Scene** starts them over.

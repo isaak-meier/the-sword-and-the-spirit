@@ -2,9 +2,12 @@
 // This file holds what crosses between them: blows, health, knockouts and rounds.
 namespace SwordAndSpirit.Core
 {
+// A number to float up from whoever was hurt. friend = it was one of this team
+public struct Hurt { public V at; public float amount; public bool friend; }
+
 public partial class Sim
 {
-    public const int KO = 4;                                                   // a fifth state for the swordsman: down for the round
+    public const int KO = 4; public const int REBOUND = 5;                     // more states for the swordsman: down for the round, and sword knocked away by a guard
     public const int READY = 0; public const int FIGHT = 1; public const int OVER = 2; // the parts of a round
     public const int HURT = 0; public const int BLOCKED = 1; public const int PARRIED = 2; public const int MISSED = 3; // what became of a blow
     public const float START_Z = 9.0f;
@@ -21,6 +24,10 @@ public partial class Sim
     public float mageLife = 60.0f; public bool mageOut = false;
     public int wins = 0; public int phase = FIGHT; public float phaseT = 9.0f; public bool matchOver = false; public int lastWinner = 0; // 1 = us, 2 = them
     public V hitSpot; public V hitWay; public V guardSpot;                     // where the last blow landed and was stopped, for effects
+    public float lockT = 0.0f;                                                 // seconds until he can attack again after a rebound
+    public float stopT = 9.0f; public bool stopHeavy = false;                  // seconds since he stopped a blow with his guard
+    public float hurtSide = 0.0f; public bool hurtHeavy = false; public bool parried = false; float bounceP = 0.0f; // for the way his body reacts
+    float punch = 0.0f; float punchRoll = 0.0f; float slowFor = 0.0f;
     int bodyCut = 0; bool nextHunter = false;
     public bool aimMage = false; bool dueMage = false;                         // the mage is pointing at the other mage
 
@@ -56,11 +63,11 @@ public partial class Sim
     {
         x = 0.0f; y = 0.0f; z = atZ; vx = 0.0f; vy = 0.0f; vz = 0.0f; yaw = facing; camYaw = facing; camPitch = 14.0f; prevX = x; prevY = y; prevZ = z; prevYaw = yaw; camX = x; camY = 0.0f; camZ = z;
         blocking = false; blockWas = false; charging = false; charge = 0.0f; super = false; jumping = false; freeze = 0.0f; stunFor = 0.0f; combo = 0; strike = 0; bufCut = 0.0f; bufDash = 0.0f; bufJump = 0.0f; ClearQueue();
-        health = fighter_health; guard = guard_max; fallen = false; fallT = 0.0f; hurtRun = 0; hurtT = 9.0f; safeT = 0.0f; state = MOVE; t = 0.0f; StartMotion();
+        health = fighter_health; guard = guard_max; fallen = false; fallT = 0.0f; hurtRun = 0; hurtT = 9.0f; safeT = 0.0f; lockT = 0.0f; stopT = 9.0f; punch = 0.0f; punchRoll = 0.0f; slowFor = 0.0f; parried = false; state = MOVE; t = 0.0f; StartMotion();
         for (int i = 0; i < foes.Length; i++) { foes[i].on = false; } for (int i = 0; i < stars.Length; i++) { stars[i].on = false; } for (int i = 0; i < spirits.Length; i++) { spirits[i].on = false; }
         mageLife = mage_life; mageOut = false; mageHealth = (int)mage_hits; downT = 0.0f; ward = ward_max; warding = false; wardBroken = false; castDue = false; mageHurt = 9.0f; for (int i = 0; i < SPELLS; i++) { ready[i] = 0.0f; }
         mageX = 0.0f; mageY = mage_height; mageZ = Fighting() ? atZ * 1.35f : -11.0f; mageVX = 0.0f; mageVY = 0.0f; mageVZ = 0.0f; mageWasX = mageX; mageWasY = mageY; mageWasZ = mageZ; mageYaw = facing; magePitch = 34.0f;
-        sliceCount = 0; brain.Forget();
+        sliceCount = 0; numberCount = 0; brain.Forget();
     }
 
     // ---- One step of a match ----
@@ -88,7 +95,11 @@ public partial class Sim
     }
 
     // A knockout plays in slow motion
-    float Pace() { return Fighting() && phase == OVER && phaseT < 0.55f ? 0.35f : 1.0f; }
+    float Pace(float dt)
+    {
+        if (!Fighting()) { return 1.0f; } slowFor = slowFor - dt; if (slowFor > 0.0f) { return 0.30f; } // a parry earns a breath of slow motion
+        return phase == OVER && phaseT < 0.55f ? 0.35f : 1.0f;
+    }
 
     // ---- The sword against the other team ----
     void HitRival()
@@ -99,7 +110,6 @@ public partial class Sim
         if ((bodyCut & 2) == 0 && !r.mageOut && M.Abs(r.mageY - 0.6f - (y + 1.1f)) < 1.8f && Reached(r.mageX, r.mageZ, 0.45f, p)) { bodyCut = bodyCut | 2; StrikeMage(r); }
     }
 
-    bool Broken() { return state == STUN; }
     bool HeavyCut() { return cut == STRIKE3 || cut == OVERHEAD; }
 
     // Which way this cut throws whatever it hits
@@ -114,11 +124,11 @@ public partial class Sim
         V way = Throw(); bool heavy = HeavyCut(); float push = heavy ? 9.5f : cut == THRUST ? 7.5f : 3.2f; // light hits keep him close enough for the next one
         int came = r.Suffer(x, z, Damage(cut), way.x * push, way.z * push, heavy || cut == THRUST);
         if (came == MISSED) { bodyCut = bodyCut & ~1; return; }
-        if (came == PARRIED) { Stagger(0.75f, -way.x * 5.0f, -way.z * 5.0f); freeze = 0.12f; AddShake(0.5f); return; }
-        if (came == BLOCKED && cut == STRIKE3 && !r.Broken()) { Stagger(0.34f, -way.x * 5.0f, -way.z * 5.0f); freeze = 0.07f; AddShake(0.35f); return; } // a full combo into a guard bounces off
-        if (came == BLOCKED) { freeze = 0.06f; AddShake(0.25f); vx = vx - way.x * 3.0f; vz = vz - way.z * 3.0f; return; }
+        if (came == PARRIED) { BounceBack(true, way); freeze = 0.17f; r.freeze = 0.17f; AddShake(0.6f); Sim eyes = stoneBase == 0 ? this : r; eyes.slowFor = 0.28f; return; }
+        if (came == BLOCKED) { BounceBack(false, way); return; }
         float dx = r.x - x; float dz = r.z - z; float d = M.Max(0.01f, M.Sqrt(dx * dx + dz * dz)); hitSpot = Vec(x + dx / d * (d - 0.25f), M.Max(r.y, y) + 1.15f, z + dz / d * (d - 0.25f)); hitWay = way;
-        totalDamage = totalDamage + Damage(cut); combo = combo + 1; comboT = 0.0f; guard = M.Min(guard_max, guard + guard_on_hit); freeze = Freeze(cut); AddShake(Damage(cut) / 28.0f);
+        totalDamage = totalDamage + Damage(cut); combo = combo + 1; comboT = 0.0f; guard = M.Min(guard_max, guard + guard_on_hit); freeze = Freeze(cut) * hit_stop; r.freeze = freeze + 0.02f; AddShake(Damage(cut) / 28.0f);
+        Kick(heavy ? -0.55f : -0.22f, (cut == STRIKE1 ? 1.0f : -1.0f) * (heavy ? 2.6f : 1.3f));
         events = events | (heavy ? EV_BIGHIT : EV_HIT); if (y > 0.0f && vy < 2.5f) { vy = 2.5f; }
     }
 
@@ -128,14 +138,18 @@ public partial class Sim
         V way = Throw(); r.wardSpot = Vec(r.mageX - way.x * 0.5f, r.mageY - 0.6f, r.mageZ - way.z * 0.5f);
         if (r.warding)
         {
-            if (r.wardT <= ward_perfect) { r.events = r.events | EV_REFLECT; r.ward = M.Min(ward_max, r.ward + 20.0f); r.AddShake(0.4f); super = false; Stagger(0.7f, -way.x * 11.0f, -way.z * 11.0f); vy = 3.0f; freeze = 0.10f; return; }
-            r.WearWard(ward_cost * 1.4f); freeze = 0.06f; vx = -way.x * 4.0f; vz = -way.z * 4.0f; return;
+            if (r.wardT <= ward_perfect) { r.events = r.events | EV_REFLECT; r.ward = M.Min(ward_max, r.ward + 20.0f); r.AddShake(0.4f); super = false; BounceBack(true, way); vx = -way.x * 11.0f; vz = -way.z * 11.0f; vy = 3.0f; freeze = 0.10f; return; }
+            r.WearWard(ward_cost * 1.4f); BounceBack(false, way); freeze = 0.08f; return;
         }
-        r.mageLife = r.mageLife - Damage(cut); r.mageHurt = 0.0f; r.calm = 0.0f; r.castDue = false; r.events = r.events | EV_MAGEHIT; r.AddShake(0.9f); r.mageVX = way.x * 4.0f; r.mageVZ = way.z * 4.0f;
+        r.Count(Vec(r.mageX, r.mageY + 0.35f, r.mageZ), Damage(cut), true); r.mageLife = r.mageLife - Damage(cut); r.mageHurt = 0.0f; r.calm = 0.0f; r.castDue = false; r.events = r.events | EV_MAGEHIT; r.AddShake(0.9f); r.mageVX = way.x * 4.0f; r.mageVZ = way.z * 4.0f;
         if (r.downT <= 0.0f) { r.KnockDown(); r.fallV = -3.0f; }
         if (r.mageLife <= 0.0f) { r.mageLife = 0.0f; r.mageOut = true; r.events = r.events | EV_KO; }
         hitSpot = r.wardSpot; hitWay = way; events = events | (HeavyCut() ? EV_BIGHIT : EV_HIT); totalDamage = totalDamage + Damage(cut); combo = combo + 1; comboT = 0.0f; freeze = Freeze(cut); AddShake(0.5f); if (y > 0.0f && vy < 2.5f) { vy = 2.5f; }
     }
+
+    // ---- Damage numbers ----
+    public Hurt[] numbers = new Hurt[16]; public int numberCount = 0; // the drawing side empties this
+    void Count(V at, float amount, bool friend) { if (amount < 0.5f || numberCount >= numbers.Length) { return; } Hurt h = new Hurt(); h.at = at; h.amount = amount; h.friend = friend; numbers[numberCount] = h; numberCount = numberCount + 1; }
 
     // ---- Being hit ----
     // A blow from (px, pz). Guard and parry work against all of them. Returns what became of it.
@@ -146,12 +160,13 @@ public partial class Sim
         bool facing = bl < 0.3f || M.Abs(Wrap(Deg(M.Atan2(bx, bz)) - yaw)) < 90.0f;
         if (blocking && facing)
         {
-            if (blockT <= parry_window) { guard = M.Min(guard_max, guard + parry_refund); freeze = 0.10f; AddShake(0.5f); events = events | EV_PARRY; return PARRIED; }
-            guard = guard - guard_wear * (heavy ? 1.6f : 1.0f); freeze = 0.05f; AddShake(0.3f); vx = pushX * 0.45f; vz = pushZ * 0.45f; events = events | EV_BLOCK;
+            if (blockT <= parry_window) { guard = M.Min(guard_max, guard + parry_refund); freeze = 0.17f; AddShake(0.35f); stopT = 0.0f; stopHeavy = false; Kick(-0.35f, 0.0f); events = events | EV_PARRY; return PARRIED; }
+            guard = guard - guard_wear * (heavy ? 1.6f : 1.0f); freeze = heavy ? 0.12f : 0.08f; AddShake(heavy ? 0.6f : 0.4f); stopT = 0.0f; stopHeavy = heavy; Kick(heavy ? 0.45f : 0.28f, 0.0f); vx = pushX * (heavy ? 0.75f : 1.1f); vz = pushZ * (heavy ? 0.75f : 1.1f); events = events | EV_BLOCK;
             if (guard <= 0.0f) { guard = guard_max * 0.4f; Stagger(0.9f, pushX * 0.6f, pushZ * 0.6f); events = events | EV_BREAK; }
             return BLOCKED;
         }
-        hurtRun = hurtT < 0.9f ? hurtRun + 1 : 1; Stagger(heavy ? 0.55f : 0.36f, pushX, pushZ); freeze = heavy ? 0.09f : 0.05f; AddShake(heavy ? 1.0f : 0.6f); events = events | EV_HURT;
+        float across = pushX * M.Cos(Rad(yaw)) - pushZ * M.Sin(Rad(yaw)); hurtSide = Clamp(across / M.Max(0.1f, M.Sqrt(pushX * pushX + pushZ * pushZ)) * 2.5f, -1.0f, 1.0f); // which way it throws him, as he sees it
+        hurtRun = hurtT < 0.9f ? hurtRun + 1 : 1; Stagger(heavy ? 0.55f : 0.36f, pushX, pushZ); hurtHeavy = heavy; freeze = heavy ? 0.12f : 0.07f; AddShake(heavy ? 1.1f : 0.75f); Kick(heavy ? 0.8f : 0.4f, hurtSide * (heavy ? 5.0f : 2.8f)); events = events | EV_HURT;
         if (heavy) { vy = 3.4f; y = M.Max(y, 0.01f); }
         if (heavy || hurtRun >= 4) { safeT = stunFor + 0.25f; } // no blow keeps him down for ever
         Wound(damage); return HURT;
@@ -159,14 +174,26 @@ public partial class Sim
 
     void Wound(float damage)
     {
-        hurtT = 0.0f; health = health - damage; if (health > 0.0f || fallen) { return; }
+        if (!fallen) { Count(Vec(x, y + 2.0f, z), damage, true); } hurtT = 0.0f; health = health - damage; if (health > 0.0f || fallen) { return; }
         health = 0.0f; fallen = true; fallT = 0.0f; Enter(KO); freeze = 0.14f; vy = M.Max(vy, 3.2f); y = M.Max(y, 0.01f); events = events | EV_KO;
     }
 
     void Stagger(float seconds, float pushX, float pushZ)
     {
-        blocking = false; charging = false; charge = 0.0f; combo = 0; strike = 0; ClearQueue(); bufCut = 0.0f; stunFor = seconds; Enter(STUN); vx = pushX; vz = pushZ;
+        blocking = false; charging = false; charge = 0.0f; combo = 0; strike = 0; ClearQueue(); bufCut = 0.0f; stunFor = seconds; Enter(STUN); vx = pushX; vz = pushZ; parried = false;
     }
+
+    // The sword meets a guard and springs back the way it came. Until it settles he cannot attack.
+    void BounceBack(bool wide, V way)
+    {
+        float p = Clamp(BladePath(M.Max(0.0f, t - Windup(cut))), 0.25f, 1.0f); float time = wide ? parry_stagger : HeavyCut() ? rebound_heavy : rebound_time; float push = wide ? rebound_push * 1.25f : rebound_push;
+        Stagger(time, -way.x * push, -way.z * push); if (!wide) { state = REBOUND; } lockT = time; bounceP = p; parried = wide; freeze = 0.09f; AddShake(0.45f); Kick(0.35f, cut == STRIKE2 ? 2.2f : -2.2f);
+    }
+
+    public bool Rebounding() { return state == REBOUND || (state == STUN && parried); }
+
+    // back = metres the camera is thrown back (negative = in), roll = degrees
+    void Kick(float back, float roll) { punch = back * hit_kick; punchRoll = roll * hit_kick; }
 
     // A stone rising underneath: up he goes
     void Toss(float damage)
@@ -177,10 +204,11 @@ public partial class Sim
     }
 
     // ---- Magic against the other team ----
-    void BlastRival(V at, float radius, float damage)
+    // Returns true if it reached him, guard or no guard
+    bool BlastRival(V at, float radius, float damage)
     {
-        if (rival == null) { return; } Sim r = rival; float dx = r.x - at.x; float dz = r.z - at.z; float d = M.Sqrt(dx * dx + dz * dz); float gap = M.Max(0.0f, d - BODY_R); if (gap > radius || r.y > 2.2f) { return; }
-        float k = 1.0f - 0.55f * gap / radius; float flat = M.Max(0.2f, d); if (r.Suffer(at.x, at.z, damage * k, dx / flat * 5.5f, dz / flat * 5.5f, false) == HURT) { totalDamage = totalDamage + damage * k; combo = combo + 1; comboT = 0.0f; }
+        if (rival == null) { return false; } Sim r = rival; float dx = r.x - at.x; float dz = r.z - at.z; float d = M.Sqrt(dx * dx + dz * dz); float gap = M.Max(0.0f, d - BODY_R); if (gap > radius || r.y > 2.2f) { return false; }
+        float k = 1.0f - 0.55f * gap / radius; float flat = M.Max(0.2f, d); int came = r.Suffer(at.x, at.z, damage * k, dx / flat * 5.5f, dz / flat * 5.5f, false); if (came == HURT) { totalDamage = totalDamage + damage * k; combo = combo + 1; comboT = 0.0f; } return came != MISSED;
     }
 
     // Something strikes the mage. Returns true if perfect timing threw it back.

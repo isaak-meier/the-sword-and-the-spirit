@@ -155,6 +155,17 @@ partner_helps = 1           # 1 = the computer plays your partner. 0 = your part
 partner_skill = 0.45        # how good your partner is, 0 to 1
 stone_damage = 8            # stone: damage when it rises under an enemy
 
+# ---- Impact ----
+rebound_time = 0.50         # a cut into a raised guard bounces off: seconds before you can attack again
+rebound_heavy = 0.70        # the same for the third strike and the overhead
+rebound_guard = 0.45        # share of the rebound after which you can raise your own guard
+rebound_push = 6.5          # how hard the rebound throws you back, metres per second
+parry_stagger = 0.95        # seconds a parried attacker is wide open
+hit_stop = 1.6              # match: how long everything freezes on a hit, times the normal length. 1 = as in practice
+hit_kick = 1                # how hard the camera reacts to hits. 0 = off
+hit_numbers = 1             # 1 = damage numbers float up from whoever is hit. 0 = never
+hit_words = 1               # 1 = shows Block, Parry and Guard break where they happen. 0 = never
+
 # ---- Sound ----
 step_volume = 0.35          # loudness of footsteps. 0 = off
 swing_volume = 0.8          # loudness of the sword swing. 0 = off
@@ -174,4 +185,5 @@ stick_sens = 220            # stick look speed, degrees per second
 flick_degrees = 1.5         # dot only: how far the dot must be moving to choose the side of a side cut
 
 # ---- Picture ----
+sharpness = 0.85            # how finely the picture is drawn before it is sharpened up to full size. 1 = every pixel, 0.6 = fastest
 smooth_fps = 1              # 1 = lowers the picture sharpness a little if the game drops below 60 frames a second. 0 = never

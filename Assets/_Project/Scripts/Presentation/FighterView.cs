@@ -8,23 +8,24 @@ namespace SwordAndSpirit.Presentation
     {
         const float TorsoLength = 0.5f; // metres the torso model was built at
 
-        Transform torso, head, sword;
+        Transform torso, head, sword; Material skin, steel;
         readonly Transform[] arms = new Transform[4], legs = new Transform[6];
         ClothRibbon scarfLong, scarfShort, sashLong, sashShort;
 
         public void Build(ArtSet art)
         {
-            torso = Convert.Piece("Torso", art.torso, art.character, transform);
-            head = Convert.Piece("Head", art.head, art.character, transform);
-            sword = Convert.Piece("Sword", art.sword, art.character, transform);
+            skin = new Material(art.character); steel = new Material(art.character); // his own copies, so he can flash without anyone else doing so
+            torso = Convert.Piece("Torso", art.torso, skin, transform);
+            head = Convert.Piece("Head", art.head, skin, transform);
+            sword = Convert.Piece("Sword", art.sword, steel, transform);
             for (int side = 0; side < 2; side++)
             {
                 string label = side == 0 ? "Right " : "Left ";
-                arms[side * 2] = Convert.Piece(label + "upper arm", art.upperArm, art.character, transform);
-                arms[side * 2 + 1] = Convert.Piece(label + "forearm", art.forearm, art.character, transform);
-                legs[side * 3] = Convert.Piece(label + "thigh", art.thigh, art.character, transform);
-                legs[side * 3 + 1] = Convert.Piece(label + "shin", art.shin, art.character, transform);
-                legs[side * 3 + 2] = Convert.Piece(label + "boot", art.boot, art.character, transform);
+                arms[side * 2] = Convert.Piece(label + "upper arm", art.upperArm, skin, transform);
+                arms[side * 2 + 1] = Convert.Piece(label + "forearm", art.forearm, skin, transform);
+                legs[side * 3] = Convert.Piece(label + "thigh", art.thigh, skin, transform);
+                legs[side * 3 + 1] = Convert.Piece(label + "shin", art.shin, skin, transform);
+                legs[side * 3 + 2] = Convert.Piece(label + "boot", art.boot, skin, transform);
             }
             scarfLong = new ClothRibbon("Scarf, long tail", art, transform, 8, 0.15f, 0.055f, 0.095f, true, 0.0f);
             scarfShort = new ClothRibbon("Scarf, short tail", art, transform, 6, 0.13f, 0.05f, 0.08f, false, 1.7f);
@@ -34,6 +35,7 @@ namespace SwordAndSpirit.Presentation
 
         public void Draw(Sim sim, float dt)
         {
+            Flash(sim);
             Bone spine = sim.bones[Sim.B_TORSO];
             Place(torso, spine);
             float length = (spine.b.ToUnity() - spine.a.ToUnity()).magnitude;
@@ -55,6 +57,15 @@ namespace SwordAndSpirit.Presentation
             scarfShort.Update(torso.TransformPoint(-0.02f, -0.115f, 0.525f), left, -front, dt);
             sashLong.Update(torso.TransformPoint(0.12f, 0.055f, 0.045f), front, left, dt);
             sashShort.Update(torso.TransformPoint(0.135f, 0.02f, 0.045f), front, left, dt);
+        }
+
+        // White for an instant when he is hurt. The sword lights up when it meets a guard, and gold when it parries.
+        void Flash(Sim sim)
+        {
+            if (!sim.Fighting()) { skin.SetFloat("_Glow", 0f); steel.SetFloat("_Glow", 0f); return; }
+            float hurt = Mathf.Clamp01(1f - sim.hurtT / (sim.hurtHeavy ? 0.16f : 0.10f)); skin.SetFloat("_Glow", hurt > 0f ? 0.35f + 0.55f * hurt : 0f); skin.SetColor("_GlowColour", new Color(1f, 0.96f, 0.90f));
+            bool wide = sim.Rebounding(); float hot = Mathf.Max(wide ? Mathf.Clamp01(1f - sim.t / 0.40f) : 0f, Mathf.Clamp01(1f - sim.stopT / 0.30f)); bool gold = wide ? sim.parried : sim.stopT < 0.3f && sim.freeze > 0.12f;
+            steel.SetFloat("_Glow", hot); steel.SetColor("_GlowColour", wide && !gold ? new Color(1f, 0.55f, 0.25f) : gold ? new Color(1f, 0.90f, 0.45f) : new Color(0.75f, 0.90f, 1f));
         }
 
         static void Place(Transform piece, Bone bone)

@@ -5,6 +5,10 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- A blocked cut rebounds: the blade springs back, and the attacker cannot attack again until it settles
+- Damage numbers over whoever is hit: yellow for damage you deal, red for damage you take
+- Hits, heavy hits, blocks, parries and guard breaks each have their own flash, words, camera kick and sound. Hurt fighters flash white
+- A full set of sounds, placed in the arena by direction and distance. Replace any of them by file name
 - An enemy team: a swordsman and a mage who play by your rules. He guards, parries, punishes button mashing and super jumps at your mage. She casts, shields and drifts
 - Matches: health, knockouts in slow motion, first to two rounds. P switches to practice with the sandbag
 - The computer plays whichever of your two characters you are not playing
@@ -28,6 +32,8 @@ First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 - Tests for cut timing, reach, parrying and repeatability
 
 ### Fixed
+- The game ran at about 50 frames a second on an M1 MacBook Air. Models carry about a tenth of the triangles with the same look, the floor shader does less work, and the picture is drawn at 85% and sharpened up
+- R no longer restarts a match
 - The mage's hands: one smooth model each instead of loose parts, with clean colours on the hands, sleeve and book
 - Pillars and raised stones no longer block the camera
 - The floor no longer has a visible edge from high up

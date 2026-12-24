@@ -91,7 +91,7 @@ namespace SwordAndSpirit.Editor
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             Save(profile, Settings + "DaylightLook.asset");
             var bloom = profile.Add<Bloom>();
-            bloom.threshold.Override(0.95f); bloom.intensity.Override(0.55f); bloom.scatter.Override(0.62f);
+            bloom.threshold.Override(0.95f); bloom.intensity.Override(0.55f); bloom.scatter.Override(0.62f); bloom.downscale.Override(BloomDownscaleMode.Quarter); bloom.maxIterations.Override(5);
             var vignette = profile.Add<Vignette>();
             vignette.color.Override(new Color(0.30f, 0.16f, 0.24f)); vignette.intensity.Override(0.20f); vignette.smoothness.Override(0.6f);
             AssetDatabase.AddObjectToAsset(bloom, profile); AssetDatabase.AddObjectToAsset(vignette, profile);

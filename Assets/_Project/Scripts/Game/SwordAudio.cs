@@ -1,114 +1,114 @@
+using System.Collections.Generic;
 using SwordAndSpirit.Core;
+using SwordAndSpirit.Presentation;
 using UnityEngine;
 
 namespace SwordAndSpirit.Game
 {
-    /// <summary>Plays the fight's sounds. The swing is a recording; the rest are generated until real ones exist.</summary>
+    /// <summary>
+    /// Plays the fight's sounds. They are ordinary files in Audio/Resources/Sounds, named by what they are for: hit_1, hit_2, block_1...
+    /// To change one, replace the file or add another number. Nothing here needs editing.
+    /// </summary>
     [RequireComponent(typeof(AudioSource))]
     public class SwordAudio : MonoBehaviour
     {
-        const int Rate = 44100, Kinds = 21, Variations = 3;
-        const int Swing = 0, HeavySwing = 1, Hit = 2, BigHit = 3, Parry = 4, Block = 5, Dash = 6, Step = 7, Hurt = 8;
-        const int Charge = 9, Launch = 10, Slam = 11, Cast = 12, Blast = 13, Rise = 14, Summon = 15;
-        const int Crack = 16, Raise = 17, Ring = 18, Pop = 19, Menace = 20;
+        class Voice { public AudioSource source; public float volume; public bool big; }
 
         [SerializeField] AudioClip swing;
 
-        AudioSource voice, hum;
-        AudioClip[,] sounds;
+        readonly Dictionary<string, AudioClip[]> clips = new Dictionary<string, AudioClip[]>(); readonly Dictionary<string, int> last = new Dictionary<string, int>();
+        readonly List<Voice> voices = new List<Voice>(); AudioSource hum; Transform ear; float duck; int phase = -1; bool rebounding;
 
-        public void Build()
+        public void Build(Transform listener)
         {
-            voice = GetComponent<AudioSource>();
-            voice.spatialBlend = 0f; voice.playOnAwake = false;
-            if (hum == null) { hum = gameObject.AddComponent<AudioSource>(); hum.spatialBlend = 0f; hum.playOnAwake = false; }
-            sounds = new AudioClip[Kinds, Variations];
-            for (int kind = 0; kind < Kinds; kind++) { for (int v = 0; v < Variations; v++) { sounds[kind, v] = Generate(kind, v); } }
-            if (swing != null) { UseRecordedSwing(); }
-        }
-
-        static AudioClip Generate(int kind, int variation)
-        {
-            var data = new float[(int)(Sim.SoundLength(kind) * Rate)];
-            float low = 0f; uint seed = (uint)(kind * 31 + variation * 977 + 1);
-            for (int i = 0; i < data.Length; i++)
+            ear = listener; if (hum != null) { return; }
+            hum = GetComponent<AudioSource>(); hum.spatialBlend = 0f; hum.playOnAwake = false;
+            for (int i = 0; i < 20; i++) { AudioSource source = gameObject.AddComponent<AudioSource>(); source.spatialBlend = 0f; source.playOnAwake = false; voices.Add(new Voice { source = source }); }
+            var found = new SortedDictionary<string, List<AudioClip>>();
+            foreach (AudioClip clip in Resources.LoadAll<AudioClip>("Sounds"))
             {
-                seed = unchecked(seed * 1103515245u + 12345u);
-                float noise = ((seed >> 16) & 0x7fff) / 16383.5f - 1f;
-                low += (noise - low) * 0.12f;
-                data[i] = Mathf.Clamp(Sim.SoundSample(kind, i / (float)Rate, noise, low), -1f, 1f);
+                int cut = clip.name.LastIndexOf('_'); string kind = cut > 0 && int.TryParse(clip.name.Substring(cut + 1), out _) ? clip.name.Substring(0, cut) : clip.name;
+                if (!found.TryGetValue(kind, out List<AudioClip> list)) { found[kind] = list = new List<AudioClip>(); } list.Add(clip);
             }
-            return Clip("Generated " + kind + "." + variation, data, Rate);
-        }
-
-        // Tiny pitch changes stop repeats sounding robotic. The overhead plays deeper.
-        void UseRecordedSwing()
-        {
-            var raw = new float[swing.samples * swing.channels];
-            if (!swing.GetData(raw, 0)) { return; }
-            var wave = new float[swing.samples];
-            for (int i = 0; i < wave.Length; i++) { wave[i] = raw[i * swing.channels]; }
-            for (int v = 0; v < Variations; v++)
-            {
-                float pitch = 0.97f + 0.03f * v;
-                sounds[Swing, v] = Clip("Swing " + v, Repitch(wave, pitch), swing.frequency);
-                sounds[HeavySwing, v] = Clip("Heavy swing " + v, Repitch(wave, pitch * 0.83f), swing.frequency);
-            }
-        }
-
-        static float[] Repitch(float[] wave, float pitch)
-        {
-            var data = new float[(int)((wave.Length - 1) / pitch)];
-            for (int i = 0; i < data.Length; i++) { float at = i * pitch; int k = (int)at; data[i] = Mathf.Lerp(wave[k], wave[Mathf.Min(k + 1, wave.Length - 1)], at - k); }
-            return data;
-        }
-
-        static AudioClip Clip(string label, float[] data, int rate)
-        {
-            AudioClip clip = AudioClip.Create(label, data.Length, 1, rate, false);
-            clip.SetData(data, 0);
-            return clip;
+            foreach (KeyValuePair<string, List<AudioClip>> pair in found) { clips[pair.Key] = pair.Value.ToArray(); }
+            if (swing != null) { clips["swing"] = new[] { swing }; }
         }
 
         /// <param name="mine">false for the other team, which is a little quieter</param>
         public void React(Sim sim, int events, bool mine)
         {
-            if (sounds == null) { Build(); }
-            loud = mine ? 1f : 0.7f;
-            if ((events & Sim.EV_SWING) != 0) { Play(Swing, sim.swing_volume); }
-            if ((events & Sim.EV_HEAVY) != 0) { Play(HeavySwing, sim.swing_volume); }
-            if ((events & Sim.EV_HIT) != 0) { Play(Hit); }
-            if ((events & Sim.EV_BIGHIT) != 0) { Play(BigHit); }
-            if ((events & Sim.EV_PARRY) != 0) { Play(Parry); }
-            if ((events & Sim.EV_BLOCK) != 0) { Play(Block); }
-            if ((events & Sim.EV_DASH) != 0) { Play(Dash); }
-            if ((events & (Sim.EV_JUMP | Sim.EV_LAND)) != 0) { Play(Step); }
-            else if ((events & Sim.EV_STEP) != 0) { Play(Step, sim.step_volume); }
-            if ((events & Sim.EV_LAUNCH) != 0) { Play(Launch, 0.9f); }
-            if ((events & Sim.EV_SLAM) != 0) { Play(Slam, 0.5f + 0.5f * sim.slam); }
-            if ((events & Sim.EV_CAST) != 0) { Play(Cast, 0.6f); }
-            if ((events & Sim.EV_BLAST) != 0) { Play(Blast, 0.75f); }
-            if ((events & Sim.EV_RISE) != 0) { Play(Rise, 0.8f); }
-            if ((events & Sim.EV_SPIRIT) != 0) { Play(Summon, 0.6f); }
-            if ((events & Sim.EV_BONK) != 0) { Play(Step, 0.7f); }
-            if ((events & Sim.EV_CUTSTONE) != 0) { Play(Crack, 0.9f); }
-            if ((events & Sim.EV_FOE) != 0) { Play(Menace, 0.45f); }
-            if ((events & Sim.EV_FOEHIT) != 0) { Play(Hit); }
-            if ((events & Sim.EV_FOEDOWN) != 0) { Play(Pop, 0.8f); }
-            if ((events & Sim.EV_WARD) != 0) { Play(Raise, 0.5f); }
-            if ((events & Sim.EV_WARDHIT) != 0) { Play(Ring, 0.7f); }
-            if ((events & Sim.EV_REFLECT) != 0) { Play(Parry); }
-            if ((events & Sim.EV_MAGEHIT) != 0) { Play(Hurt); }
-            if ((events & Sim.EV_FALL) != 0) { Play(Launch, 0.6f); }
-            if ((events & Sim.EV_PAGE) != 0) { Play(Swing, 0.25f); }
-            if ((events & Sim.EV_SWAP) != 0) { Play(Dash, 0.5f); }
-            if ((events & Sim.EV_KO) != 0) { Play(Slam, 1f); Play(BigHit, 1f); }
-            if (mine && sim.charging && !hum.isPlaying && sim.charge < 0.9f) { hum.clip = sounds[Charge, 0]; hum.volume = 0.5f; hum.Play(); }
-            if (mine && !sim.charging && hum.isPlaying) { hum.Stop(); }
-            if ((events & (Sim.EV_HURT | Sim.EV_BREAK)) != 0) { Play(Hurt); }
+            Vector3 body = new Vector3(sim.x, sim.y + 1f, sim.z), mage = new Vector3(sim.mageX, sim.mageY, sim.mageZ), hit = sim.hitSpot.ToWorld(), foe = sim.foeSpot.ToWorld(); float team = mine ? 1f : 0.75f;
+            bool Is(int what) => (events & what) != 0;
+
+            // Swords
+            if (Is(Sim.EV_SWING)) { Play("swing", body, sim.swing_volume * team); }
+            if (Is(Sim.EV_HEAVY)) { Play("swing", body, sim.swing_volume * team, 0.83f); }
+            if (Is(Sim.EV_HIT)) { Play("hit", hit, 0.9f); }
+            if (Is(Sim.EV_BIGHIT)) { Play("hit_heavy", hit, 1f, 1f, true); }
+            if (Is(Sim.EV_PARRY)) { Play("parry", body, 1f, 1f, true); }
+            if (Is(Sim.EV_BLOCK) && !Is(Sim.EV_BREAK)) { Play("block", body, sim.stopHeavy ? 1f : 0.85f, sim.stopHeavy ? 0.92f : 1f, true); }
+            if (Is(Sim.EV_BREAK)) { Play("guard_break", body, 1f, 1f, true); }
+            if (mine) { bool now = sim.state == Sim.REBOUND; if (now && !rebounding) { Play("rebound", body, 0.8f); } rebounding = now; } // your own sword jumping in your hands
+            if (Is(Sim.EV_HURT) && mine) { Play("hurt", body, 0.9f); }
+            if (Is(Sim.EV_KO)) { Play("knockout", body, 1f, 1f, true); }
+
+            // Moving
+            if (Is(Sim.EV_DASH)) { Play("dash", body, 0.8f * team); }
+            if (Is(Sim.EV_LAND)) { Play("land", body, 0.8f * team); }
+            else if (Is(Sim.EV_JUMP)) { Play("step", body, 0.8f * team); }
+            else if (Is(Sim.EV_STEP)) { Play("step", body, sim.step_volume * 1.6f * team); }
+            if (Is(Sim.EV_LAUNCH)) { Play("launch", body, 0.9f * team); }
+            if (Is(Sim.EV_SLAM)) { Play("slam", body, 0.5f + 0.5f * sim.slam, 1f, true); }
+
+            // Magic
+            if (Is(Sim.EV_CAST)) { Play(sim.castKind == Sim.STAR ? "star_cast" : "cast", mage, 0.9f * team); }
+            if (Is(Sim.EV_STARHIT)) { Play("star_hit", sim.blast.ToWorld(), 1f, 1f, true); } else if (Is(Sim.EV_BLAST)) { Play("star_miss", sim.blast.ToWorld(), 0.8f * team); }
+            if (Is(Sim.EV_RISE)) { Play("stone_rise", sim.rise.ToWorld(), 0.85f); }
+            if (Is(Sim.EV_CUTSTONE)) { Play("stone_cut", hit, 0.9f); }
+            if (Is(Sim.EV_SPIRIT)) { Play("summon", sim.bonk.ToWorld(), 0.8f * team); }
+            if (Is(Sim.EV_BONK)) { Play("bite", sim.bonk.ToWorld(), 0.8f); }
+            if (Is(Sim.EV_FOE)) { Play("menace", foe, 0.8f); }
+            if (Is(Sim.EV_FOEHIT)) { Play("bite", foe, 0.9f); }
+            if (Is(Sim.EV_FOEDOWN)) { Play("pop", foe, 0.9f); }
+            if (Is(Sim.EV_WARD)) { Play("shield_up", mage, 0.8f * team); }
+            if (Is(Sim.EV_WARDHIT)) { Play("shield_hit", mage, 0.95f * team); }
+            if (Is(Sim.EV_REFLECT)) { Play("parry", mage, 0.9f * team, 1.1f); }
+            if (Is(Sim.EV_MAGEHIT)) { Play(mine ? "hurt" : "hit", mage, 0.9f, 1.15f); }
+            if (Is(Sim.EV_FALL)) { Play("launch", mage, 0.5f * team, 0.8f); }
+            if (Is(Sim.EV_PAGE) && mine) { Play("page", mage, 0.9f); }
+            if (Is(Sim.EV_SWAP) && mine) { Play("swap", ear.position, 0.9f); }
+            if (!mine) { return; }
+
+            if (sim.Fighting() && sim.phase != phase && sim.phase != Sim.OVER) { Play(sim.phase == Sim.READY ? "round" : "fight", ear.position, 0.8f); }
+            phase = sim.Fighting() ? sim.phase : -1;
+            if (sim.charging && !hum.isPlaying && sim.charge < 0.9f && clips.TryGetValue("charge", out AudioClip[] rising)) { hum.clip = rising[0]; hum.volume = 0.7f; hum.Play(); }
+            if (!sim.charging && hum.isPlaying) { hum.Stop(); }
+            Mix();
         }
 
-        float loud = 1f;
-        void Play(int kind, float volume = 0.8f) { voice.PlayOneShot(sounds[kind, Random.Range(0, Variations)], volume * loud); }
+        // A big hit pushes everything else down for a moment, so it always cuts through
+        void Mix()
+        {
+            duck = Mathf.MoveTowards(duck, 0f, Time.unscaledDeltaTime / 0.40f); float level = 1f - 0.55f * duck;
+            foreach (Voice voice in voices) { if (voice.source.isPlaying) { voice.source.volume = voice.volume * (voice.big ? 1f : level); } }
+        }
+
+        void Play(string kind, Vector3 at, float volume, float pitch = 1f, bool big = false)
+        {
+            if (volume <= 0f || !clips.TryGetValue(kind, out AudioClip[] takes)) { return; }
+            last.TryGetValue(kind, out int before); int take = takes.Length < 2 ? 0 : (before + Random.Range(1, takes.Length)) % takes.Length; last[kind] = take; // never the same one twice in a row
+            Voice voice = Free(); Vector3 away = at - ear.position; float far = away.magnitude;
+            voice.volume = volume / (1f + Mathf.Max(0f, far - 6f) * 0.030f); voice.big = big; if (big) { duck = 1f; }
+            voice.source.clip = takes[take]; voice.source.pitch = pitch * Random.Range(0.97f, 1.03f); voice.source.panStereo = far < 1f ? 0f : Mathf.Clamp(Vector3.Dot(away / far, ear.right), -1f, 1f) * 0.55f * Mathf.Clamp01(far / 5f);
+            voice.source.volume = voice.volume; voice.source.Play();
+        }
+
+        // A voice that is free, or else the one closest to finishing
+        Voice Free()
+        {
+            Voice best = voices[0]; float most = -1f;
+            foreach (Voice voice in voices) { if (!voice.source.isPlaying) { return voice; } float done = voice.source.time / voice.source.clip.length; if (done > most) { most = done; best = voice; } }
+            return best;
+        }
     }
 }

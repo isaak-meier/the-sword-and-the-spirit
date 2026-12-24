@@ -12,10 +12,10 @@ import numpy as np,ctypes,struct,cv2,math
 out=os.path.join(here,'..','..','Assets','_Project','Art','')
 Lb=ctypes.CDLL(os.path.join(build,'parts.so'));Lb.init();F=lambda a:a.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
 # part number: name, smallest corner, largest corner, detail in metres, triangle limit
-PARTS={0:('Torso',(-.36,-.24,-.24),(.36,.24,.66),.0075,0),1:('Head',(-.17,-.33,-.05),(.17,.17,.42),.0045,0),2:('UpperArm',(-.1,-.1,-.1),(.1,.1,.4),.006,0),3:('Forearm',(-.09,-.09,-.07),(.09,.09,.40),.005,0),4:('Thigh',(-.15,-.15,-.14),(.15,.15,.56),.0085,0),5:('Shin',(-.13,-.13,-.12),(.13,.13,.53),.007,0),6:('Boot',(-.09,-.07,-.05),(.09,.13,.30),.006,0),7:('Sword',(-.05,-.10,-.36),(.05,.14,1.26),.004,0),8:('Sandbag',(-.42,-.42,-.05),(.42,.42,1.52),.014,0),
-10:('PillarTallA',(-1.1,-.1,-1.1),(1.1,7.6,1.1),.045,9000),11:('PillarTallB',(-1.1,-.1,-1.1),(1.1,7.6,1.1),.045,9000),12:('PillarBrokenA',(-1.1,-.1,-1.1),(1.1,4.2,1.1),.04,6000),13:('PillarBrokenB',(-1.1,-.1,-1.1),(1.1,5.4,1.1),.04,6500),14:('WallTall',(-1.8,-.3,-.7),(1.8,2.3,.7),.04,3500),15:('WallLow',(-1.8,-.3,-.7),(1.8,1.8,.7),.04,3000),16:('Rubble',(-.45,-.4,-.4),(.45,.4,.4),.03,500)}
-MAGE={2:('MageHand',(-.085,-.045,-.085),(.055,.035,.185),.00125,14000),3:('MageSleeve',(-.12,-.15,-.72),(.12,.13,.02),.0027,52000),4:('SpellBook',(-.205,-.055,-.165),(.205,.055,.165),.0021,30000),5:('Spirit',(-.24,-.02,-.33),(.24,.56,.24),.0085,7000),6:('Mage',(-.55,-.12,-.55),(.55,1.80,.75),.0085,42000)}
-CRISP=('MageHand','MageSleeve','SpellBook') # seen from up close, so their colours get clean edges
+PARTS={0:('Torso',(-.36,-.24,-.24),(.36,.24,.66),.0075,3600),1:('Head',(-.17,-.33,-.05),(.17,.17,.42),.0045,7000),2:('UpperArm',(-.1,-.1,-.1),(.1,.1,.4),.006,700),3:('Forearm',(-.09,-.09,-.07),(.09,.09,.40),.005,1100),4:('Thigh',(-.15,-.15,-.14),(.15,.15,.56),.0085,1000),5:('Shin',(-.13,-.13,-.12),(.13,.13,.53),.007,1200),6:('Boot',(-.09,-.07,-.05),(.09,.13,.30),.006,700),7:('Sword',(-.05,-.10,-.36),(.05,.14,1.26),.004,900),8:('Sandbag',(-.42,-.42,-.05),(.42,.42,1.52),.014,2600),
+10:('PillarTallA',(-1.1,-.1,-1.1),(1.1,7.6,1.1),.045,3000),11:('PillarTallB',(-1.1,-.1,-1.1),(1.1,7.6,1.1),.045,3000),12:('PillarBrokenA',(-1.1,-.1,-1.1),(1.1,4.2,1.1),.04,2200),13:('PillarBrokenB',(-1.1,-.1,-1.1),(1.1,5.4,1.1),.04,2400),14:('WallTall',(-1.8,-.3,-.7),(1.8,2.3,.7),.04,900),15:('WallLow',(-1.8,-.3,-.7),(1.8,1.8,.7),.04,700),16:('Rubble',(-.45,-.4,-.4),(.45,.4,.4),.03,140)}
+MAGE={2:('MageHand',(-.085,-.045,-.085),(.055,.035,.185),.00125,8000),3:('MageSleeve',(-.12,-.15,-.72),(.12,.13,.02),.0027,30000),4:('SpellBook',(-.205,-.055,-.165),(.205,.055,.165),.0021,12000),5:('Spirit',(-.24,-.02,-.33),(.24,.56,.24),.0085,1600),6:('Mage',(-.55,-.12,-.55),(.55,1.80,.75),.0085,6500)}
+CRISP=('MageHand','MageSleeve','SpellBook','Mage','Spirit','Torso','Head','UpperArm','Forearm','Thigh','Shin','Boot','Sword','Sandbag') # colours get clean edges, so these need far fewer triangles
 def look(attr,k,p):
     p=np.ascontiguousarray(p,'f4');N=np.empty_like(p);A=np.empty((len(p),6),'f4');attr(k,len(p),F(p),F(N),F(A));return N,A
 def crisp(v,f,at,rounds=3):
@@ -61,20 +61,17 @@ for n,(v,N,A,T) in P.items():
 if len(sys.argv)>1: print('done'); sys.exit()
 # banner: hangs down from y=0, faces +z
 L,S={'t':C(0x2CCBC0)*.82,'g':C(0xFFD070),'w':C(0xFFFBF2)},{'t':C(0x1B84A0),'g':C(0xC27B50),'w':C(0xB3B4DC)}
-nx,ny=61,221;V=[];A=[]
+nx,ny=7,27;V=[]
 for j in range(ny):
-    for i in range(nx):
-        x=(i/(nx-1)-.5)*.62;bot=-2.6+.533*abs(x);y=bot*j/(ny-1);cx,cy=x,y+1.15;q=math.hypot(cx,cy);k='t'
-        if .255<abs(x)<.280:k='g'
-        if y<bot+.05:k='g'
-        if .135<q<.17 or(abs(x)<.016 and abs(cy)<.40) or(abs(cy+.02)<.014 and abs(x)<.09):k='w'
-        V.append((x,y,0));A.append(np.concatenate([L[k],S[k]]))
-V=np.array(V,'f4');A=np.array(A,'f4');T=[]
+    for i in range(nx): x=(i/(nx-1)-.5)*.62;V.append((x,(-2.6+.533*abs(x))*j/(ny-1),0))
+def cloth(p): # what colour the banner is at each point
+    x,y=np.abs(p[:,0]),p[:,1];bot=-2.6+.533*x;cy=y+1.15;q=np.hypot(x,cy);k=np.where((x>.255)&(x<.280)|(y<bot+.05),1,0);k=np.where((q>.135)&(q<.17)|(x<.016)&(np.abs(cy)<.40)|(np.abs(cy+.02)<.014)&(x<.09),2,k)
+    return np.tile(np.array([[0,0,1]],'f4'),(len(p),1)),np.array([np.concatenate([L[c],S[c]]) for c in 'tgw'],'f4')[k]
+T=[]
 for j in range(ny-1):
     for i in range(nx-1):
         a=j*nx+i;T+=[(a,a+nx,a+1),(a+1,a+nx,a+nx+1)]
-T=np.array(T);n=np.cross(V[T[0][1]]-V[T[0][0]],V[T[0][2]]-V[T[0][0]]);
-if n[2]<0:T=T[:,::-1]
+V,_,A,T=crisp(np.array(V,'f4'),np.array(T),cloth,5);n=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]])[:,2]<0;T[n]=T[n][:,::-1]
 k=len(V);save('Banner',np.vstack([V,V-[0,0,.004]]),np.vstack([np.tile([0,0,1.],(k,1)),np.tile([0,0,-1.],(k,1))]),np.vstack([A,A]),np.vstack([T,T[:,::-1]+k]))
 a=np.linspace(0,2*np.pi,11);ring=np.stack([np.cos(a),np.sin(a),0*a],1);V=np.vstack([ring*.028,ring*.028+[0,0,1]]);T=[]
 for i in range(10):T+=[(i,i+1,i+11),(i+1,i+12,i+11)]

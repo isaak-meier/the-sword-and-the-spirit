@@ -39,13 +39,13 @@ public class Brain
         float to = Sim.Deg(M.Atan2(gx - me.x, gz - me.z)); me.camYaw = Sim.TurnTo(me.camYaw, to, 420.0f * dt); float high = man ? r.y - me.y : 0.0f;
 
         // The end of his combo, or a blow that bounced off: hit back
-        if (man && d < 3.1f && me.state == Sim.MOVE && plan == GUARD && (r.state == Sim.STUN || (r.state == Sim.CUT && r.t > r.Windup(r.cut) + r.Active(r.cut) + 0.03f && r.cut != Sim.STRIKE1)) && Roll() < (3.0f + 9.0f * skill) * dt) { plan = STRIKE; blows = 3; left = 1.0f; counter = true; pressed = 9.0f; }
+        if (man && d < 3.1f && me.state == Sim.MOVE && plan == GUARD && (r.state == Sim.STUN || r.state == Sim.REBOUND || (r.state == Sim.CUT && r.t > r.Windup(r.cut) + r.Active(r.cut) + 0.03f && r.cut != Sim.STRIKE1)) && Roll() < (3.0f + 9.0f * skill) * dt) { plan = STRIKE; blows = 3; left = 1.0f; counter = true; pressed = 9.0f; }
         if (Dodge(me, r, ref c)) { return c; }
         if (man && Answer(me, r, d, ref c)) { return c; }
 
         bool free = me.state == Sim.MOVE; float reach = 2.2f + (me.robot ? 0.0f : 0.0f);
         if (left <= 0.0f && free) { Choose(me, r, d, man); }
-        if (man && r.state == Sim.STUN && d < 3.0f && plan != STRIKE && plan != SMASH && free && r.safeT <= 0.0f) { plan = STRIKE; blows = 3; left = 1.2f; } // an opening
+        if (man && (r.state == Sim.STUN || r.state == Sim.REBOUND) && d < 3.0f && plan != STRIKE && plan != SMASH && free && r.safeT <= 0.0f) { plan = STRIKE; blows = 3; left = 1.2f; } // an opening
 
         float moveX = 0.0f; float moveY = 0.0f;
         if (plan == NEAR) { moveY = d > 2.6f ? 1.0f : 0.3f; if (d < 3.0f) { left = 0.0f; } else if (d > 7.0f && Roll() < 0.4f * dt) { c.dash = true; } }
@@ -67,7 +67,7 @@ public class Brain
     // Picks the next thing to do. Fresh every half second or so.
     void Choose(Sim me, Sim r, float d, bool man)
     {
-        side = Roll() < 0.5f ? -1.0f : 1.0f; float a = Roll(); float push = 0.55f + 0.3f * skill; counter = false;
+        side = Roll() < 0.5f ? -1.0f : 1.0f; float a = Roll(); float push = 0.42f + 0.33f * skill; counter = false;
         if (man && d < 4.2f && Roll() < pressure * (0.45f + 0.75f * skill) && me.guard > 30.0f) { plan = GUARD; left = Roll(0.6f, 1.2f); return; } // he keeps swinging: let him
         if (man && leapT <= 0.0f && !r.mageOut && r.downT <= 0.0f && d > 3.2f && Flat(r.mageX - me.x, r.mageZ - me.z) < 15.0f)
         {
@@ -85,7 +85,7 @@ public class Brain
         if (r.blocking && a < 0.40f) { plan = SMASH; blows = 1; left = 1.2f; return; }
         if (a < push) { plan = STRIKE; blows = Roll() < 0.35f ? 2 : 3; left = 1.2f; return; }
         if (a < push + 0.12f) { plan = SMASH; blows = 1; left = 1.2f; return; }
-        if (a < push + 0.27f) { plan = GUARD; left = Roll(0.4f, 0.9f); return; }
+        if (a < push + 0.40f) { plan = GUARD; left = Roll(0.5f, 1.1f); return; }
         plan = AWAY; left = Roll(0.3f, 0.7f);
     }
 
