@@ -139,6 +139,22 @@ foe_every = 2.4             # enemy spirit: seconds between arrivals
 foe_most = 3                # enemy spirit: how many at once
 foe_hunt = 0.5              # enemy spirit: share that fly up at the mage
 
+# ---- The match ----
+guard_regen = 13            # guard regained per second while you are not blocking
+guard_wear = 15             # guard lost per blocked cut. Heavy cuts cost 1.6 times as much
+fighter_health = 260        # swordsman: health
+mage_life = 60              # mage: how much sword damage puts her out of the round
+rounds_to_win = 2           # rounds needed to win the match
+round_wait = 1.8            # seconds of getting ready before each round
+enemy_skill = 0.45          # how good the enemy team is. 0 = sleepy, 1 = ruthless
+enemy_tell = 0.18           # seconds of extra warning before the enemy swordsman's cuts. 0 = as fast as yours
+enemy_spell_tell = 0.45     # seconds of extra warning before enemy spells land
+mage_pace = 2               # seconds between a computer mage's spells, roughly
+foe_damage = 8              # spirit: damage per bite, in a match
+partner_helps = 1           # 1 = the computer plays your partner. 0 = your partner stands still
+partner_skill = 0.45        # how good your partner is, 0 to 1
+stone_damage = 8            # stone: damage when it rises under an enemy
+
 # ---- Sound ----
 step_volume = 0.35          # loudness of footsteps. 0 = off
 swing_volume = 0.8          # loudness of the sword swing. 0 = off
@@ -146,6 +162,7 @@ swing_lead = 0.10           # seconds the swing sound starts before the blade mo
 
 # ---- Camera ----
 cam_distance = 4.0          # metres behind you
+cam_match = 0.9             # match: metres further back
 cam_height = 1.6            # metres above your feet
 cam_shoulder = 0.7          # metres to the side
 cam_follow = 14             # higher = stuck to you, lower = floatier
@@ -155,3 +172,6 @@ cam_fov = 64                # degrees
 mouse_sens = 1              # mouse look speed
 stick_sens = 220            # stick look speed, degrees per second
 flick_degrees = 1.5         # dot only: how far the dot must be moving to choose the side of a side cut
+
+# ---- Picture ----
+smooth_fps = 1              # 1 = lowers the picture sharpness a little if the game drops below 60 frames a second. 0 = never

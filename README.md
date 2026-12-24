@@ -2,7 +2,7 @@
 
 A 2v2 anime arena game. Each team has one sword fighter and one mage. The sword fighter is fast, technical melee. The mage casts from a spell book: changing the arena, summoning minions and dealing damage.
 
-**Where it is now:** one swordsman, a first try at the mage, enemy spirits that attack them both, one arena and one sandbag. You play both characters yourself, switching with Tab.
+**Where it is now:** full 2v2 matches against the computer. You play the swordsman or the mage, switching with Tab, and the computer plays the other three. First to two rounds wins. Couch and online play come next.
 
 ## Open it
 
@@ -25,15 +25,17 @@ A 2v2 anime arena game. Each team has one sword fighter and one mage. The sword 
 | **Switch to the mage and back** | Tab | Select / Share |
 | Mage: look, drift, up, down | Mouse, WASD, Space, Left Shift | Sticks, A, B |
 | Mage: pick a spell | 1 star, 2 stone, 3 spirit, or scroll | D-pad left, right |
-| Mage: cast | Left click | RT |
+| Mage: cast. Point a star at the other mage to throw it at her | Left click | RT |
 | Mage: shield | Hold right click. Raise it just before a hit to throw the attacker back | LB / L1 |
-| Enemy spirits on, off | R | D-pad down |
-| Sandbag swings back | T | D-pad up |
+| New round | R | D-pad down |
+| Practice with the sandbag, and back to the fight | P | Start |
+| Practice: enemy spirits on, off | R | D-pad down |
+| Practice: sandbag swings back | T | D-pad up |
 | Hide the help text | H | |
 
 ## Tune the feel
 
-Every number that shapes the feel is in `Assets/StreamingAssets/feel.txt`. Change one and save while the game runs. It applies within a quarter of a second.
+Every number that shapes the feel is in `Assets/StreamingAssets/feel.txt`. Change one and save while the game runs. It applies within a quarter of a second. `enemy_skill` is the difficulty: 0 is sleepy, 1 is ruthless.
 
 ## Find your way around
 

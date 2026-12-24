@@ -70,9 +70,11 @@ namespace SwordAndSpirit.Game
             return clip;
         }
 
-        public void React(Sim sim, int events)
+        /// <param name="mine">false for the other team, which is a little quieter</param>
+        public void React(Sim sim, int events, bool mine)
         {
             if (sounds == null) { Build(); }
+            loud = mine ? 1f : 0.7f;
             if ((events & Sim.EV_SWING) != 0) { Play(Swing, sim.swing_volume); }
             if ((events & Sim.EV_HEAVY) != 0) { Play(HeavySwing, sim.swing_volume); }
             if ((events & Sim.EV_HIT) != 0) { Play(Hit); }
@@ -100,11 +102,13 @@ namespace SwordAndSpirit.Game
             if ((events & Sim.EV_FALL) != 0) { Play(Launch, 0.6f); }
             if ((events & Sim.EV_PAGE) != 0) { Play(Swing, 0.25f); }
             if ((events & Sim.EV_SWAP) != 0) { Play(Dash, 0.5f); }
-            if (sim.charging && !hum.isPlaying && sim.charge < 0.9f) { hum.clip = sounds[Charge, 0]; hum.volume = 0.5f; hum.Play(); }
-            if (!sim.charging && hum.isPlaying) { hum.Stop(); }
+            if ((events & Sim.EV_KO) != 0) { Play(Slam, 1f); Play(BigHit, 1f); }
+            if (mine && sim.charging && !hum.isPlaying && sim.charge < 0.9f) { hum.clip = sounds[Charge, 0]; hum.volume = 0.5f; hum.Play(); }
+            if (mine && !sim.charging && hum.isPlaying) { hum.Stop(); }
             if ((events & (Sim.EV_HURT | Sim.EV_BREAK)) != 0) { Play(Hurt); }
         }
 
-        void Play(int kind, float volume = 0.8f) { voice.PlayOneShot(sounds[kind, Random.Range(0, Variations)], volume); }
+        float loud = 1f;
+        void Play(int kind, float volume = 0.8f) { voice.PlayOneShot(sounds[kind, Random.Range(0, Variations)], volume * loud); }
     }
 }

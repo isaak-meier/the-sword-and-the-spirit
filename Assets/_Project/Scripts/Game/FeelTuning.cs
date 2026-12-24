@@ -8,14 +8,14 @@ namespace SwordAndSpirit.Game
     /// <summary>Keeps the simulation in step with StreamingAssets/feel.txt, so numbers can change while playing.</summary>
     class FeelTuning
     {
-        readonly Sim sim;
+        readonly Sim[] sims;
         readonly string path = Path.Combine(Application.streamingAssetsPath, "feel.txt");
         DateTime loaded;
         float untilCheck;
 
         public string Note { get; private set; } = "";
 
-        public FeelTuning(Sim sim) { this.sim = sim; }
+        public FeelTuning(params Sim[] sims) { this.sims = sims; }
 
         public void Tick(float dt)
         {
@@ -32,7 +32,7 @@ namespace SwordAndSpirit.Game
                 if (!File.Exists(path)) { Note = "feel.txt not found, using built-in values"; return; }
                 DateTime saved = File.GetLastWriteTimeUtc(path);
                 if (saved == loaded) { return; }
-                string unknown = FeelFile.Apply(sim, File.ReadAllText(path));
+                string text = File.ReadAllText(path), unknown = ""; foreach (Sim sim in sims) { unknown = FeelFile.Apply(sim, text); }
                 loaded = saved;
                 Note = unknown.Length > 0 ? "feel.txt: could not read " + unknown : "";
             }

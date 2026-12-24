@@ -6,10 +6,10 @@ namespace SwordAndSpirit.Presentation
     /// <summary>Builds the stone arena around the simulation's pillars and wall, and hangs the sandbag.</summary>
     public class ArenaView : MonoBehaviour
     {
-        const float WallRadius = 15.4f, BagLength = 1.44f, BagWidth = 0.74f, SkySize = 180f;
+        const float WallRadius = 22.4f, BagLength = 1.44f, BagWidth = 0.74f, SkySize = 180f;
         static readonly int[] BannerPillars = { 0, 2, 4, 6 };
 
-        Transform sandbag, rope, sky;
+        Transform sandbag, rope, sky; readonly Transform[] lines = new Transform[2];
         Material bagMaterial;
 
         public void Build(Sim sim, ArtSet art)
@@ -30,16 +30,16 @@ namespace SwordAndSpirit.Presentation
                 Transform banner = Convert.Piece("Banner", art.banner, art.bannerCloth, transform);
                 banner.SetPositionAndRotation(outward * (Sim.PILLAR_RING - 0.84f) + Vector3.up * 6.3f, Quaternion.LookRotation(-outward));
             }
-            for (int i = 0; i < 32; i++)
+            for (int i = 0; i < 48; i++)
             {
                 Transform wall = Convert.Piece("Wall", i % 4 == 0 ? art.wallTall : art.wallLow, art.stone, transform);
-                Quaternion turn = Quaternion.Euler(0f, 11.25f * (i + 0.5f), 0f);
+                Quaternion turn = Quaternion.Euler(0f, 7.5f * (i + 0.5f), 0f);
                 wall.SetPositionAndRotation(turn * Vector3.forward * WallRadius, turn * Quaternion.Euler(0f, i % 2 * 180f, 0f));
             }
             var random = new System.Random(7);
-            for (int i = 0; i < 26; i++)
+            for (int i = 0; i < 38; i++)
             {
-                float angle = (float)random.NextDouble() * 360f, size = 0.35f + 0.9f * (float)random.NextDouble(), radius = 13.6f + 0.9f * (float)random.NextDouble();
+                float angle = (float)random.NextDouble() * 360f, size = 0.35f + 0.9f * (float)random.NextDouble(), radius = 20.4f + 0.9f * (float)random.NextDouble();
                 Transform stone = Convert.Piece("Rubble", art.rubble, art.stone, transform);
                 stone.SetPositionAndRotation(Quaternion.Euler(0f, angle, 0f) * Vector3.forward * radius + Vector3.up * (0.08f * size), Quaternion.Euler(0f, angle * 7f, 0f));
                 stone.localScale = Vector3.one * size;
@@ -52,13 +52,15 @@ namespace SwordAndSpirit.Presentation
             foreach (int i in new[] { 0, 4 }) // slung between two tall pillars
             {
                 Transform line = Convert.Piece("Rope", art.rope, art.prop, transform);
-                Stretch(line, hook, new Vector3(sim.PillarX(i) * 0.93f, 7.15f, sim.PillarZ(i) * 0.93f), Vector3.up);
+                lines[i / 4] = line; Stretch(line, hook, new Vector3(sim.PillarX(i) * 0.95f, 7.15f, sim.PillarZ(i) * 0.95f), Vector3.up);
             }
         }
 
         public void Draw(Sim sim, Vector3 eye)
         {
             sky.position = eye;
+            bool practice = !sim.Fighting(); if (sandbag.gameObject.activeSelf != practice) { sandbag.gameObject.SetActive(practice); rope.gameObject.SetActive(practice); foreach (Transform cord in lines) { cord.gameObject.SetActive(practice); } }
+            if (!practice) { return; }
             Bone bag = sim.bones[Sim.B_BAG], line = sim.bones[Sim.B_ROPE];
             Stretch(sandbag, bag.a.ToUnity(), bag.b.ToUnity(), bag.up.ToUnity());
             float fat = bag.w / BagWidth;

@@ -73,7 +73,7 @@ namespace SwordAndSpirit.Editor
             UniversalRenderPipelineAsset pipeline = UniversalRenderPipelineAsset.Create(renderer);
             pipeline.supportsHDR = true;
             pipeline.msaaSampleCount = 4;
-            pipeline.shadowDistance = 34f;
+            pipeline.shadowDistance = 48f;
             pipeline.shadowCascadeCount = 2;
             Save(pipeline, Settings + "RenderPipeline.asset");
             var hidden = new SerializedObject(pipeline);

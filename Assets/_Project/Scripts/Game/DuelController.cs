@@ -7,6 +7,13 @@ namespace SwordAndSpirit.Game
     /// <summary>Runs one frame of the fight: read the controls, step the simulation, then show what happened.</summary>
     public class DuelController : MonoBehaviour
     {
+        // Everything that draws one team
+        class TeamView
+        {
+            public Transform root; public ArtSet art; public Color attackers;
+            public FighterView fighter; public SlashTrail slash; public MageView mage; public SpellView spells;
+        }
+
         [SerializeField] ArtSet art;
         [SerializeField] Camera view;
         [SerializeField] SwordAudio sound;
@@ -14,9 +21,10 @@ namespace SwordAndSpirit.Game
         public Sim Sim { get; private set; }
         public Camera View => view;
         public string FeelNote => feel.Note;
+        public float PictureScale => picture.Scale;
 
-        FeelTuning feel;
-        FighterView fighter; ArenaView arena; SlashTrail slash; HitEffects effects; MageView mage; SpellView spells;
+        Sim enemy; FeelTuning feel; readonly SteadyPicture picture = new SteadyPicture();
+        ArenaView arena; HitEffects effects; TeamView ours, theirs;
 
         void Awake()
         {
@@ -26,51 +34,68 @@ namespace SwordAndSpirit.Game
             Restart();
         }
 
+        void OnDestroy() { picture.Restore(); }
+
         void Restart()
         {
             for (int i = transform.childCount - 1; i >= 0; i--) { Destroy(transform.GetChild(i).gameObject); }
-            Sim = new Sim();
-            feel = new FeelTuning(Sim);
+            Sim = new Sim(); enemy = new Sim();
+            feel = new FeelTuning(Sim, enemy);
             feel.Reload();
-            Sim.Start();
+            Sim.Start(); enemy.Start();
+            Sim.StartMatch(enemy);
 
-            arena = Add<ArenaView>("Arena"); arena.Build(Sim, art);
-            fighter = Add<FighterView>("Fighter"); fighter.Build(art);
-            slash = Add<SlashTrail>("Slash trail"); slash.Build(art);
-            effects = Add<HitEffects>("Effects"); effects.Build(art);
-            spells = Add<SpellView>("Spells"); spells.Build(art);
-            mage = Add<MageView>("Mage"); mage.Build(art);
+            ArtSet red = TeamColours.Enemy(art);
+            arena = Add<ArenaView>("Arena", transform); arena.Build(Sim, art);
+            effects = Add<HitEffects>("Effects", transform); effects.Build(art);
+            ours = MakeTeam("Our team", art, red, false); theirs = MakeTeam("Enemy team", red, art, true);
             sound.Build();
             PlayerControls.CaptureMouse(true);
         }
 
-        T Add<T>(string label) where T : Component
+        TeamView MakeTeam(string label, ArtSet own, ArtSet other, bool isEnemy)
+        {
+            var team = new TeamView { root = new GameObject(label).transform, art = own, attackers = isEnemy ? art.spells[Sim.SPIRIT] : new Color(1f, 0.36f, 0.42f) };
+            team.root.SetParent(transform, false);
+            team.fighter = Add<FighterView>("Fighter", team.root); team.fighter.Build(own);
+            team.slash = Add<SlashTrail>("Slash trail", team.root); team.slash.Build(own);
+            team.spells = Add<SpellView>("Spells", team.root); team.spells.Build(own, other, isEnemy);
+            team.mage = Add<MageView>("Mage", team.root); team.mage.Build(own, !isEnemy);
+            return team;
+        }
+
+        static T Add<T>(string label, Transform parent) where T : Component
         {
             var child = new GameObject(label);
-            child.transform.SetParent(transform, false);
+            child.transform.SetParent(parent, false);
             return child.AddComponent<T>();
         }
 
         void Update()
         {
-            if (Sim == null || mage == null) { Restart(); } // scripts were recompiled while playing
+            if (Sim == null || theirs == null || theirs.mage == null) { Restart(); } // scripts were recompiled while playing
             float dt = Time.unscaledDeltaTime;
             feel.Tick(dt);
+            picture.Tick(dt, Sim.smooth_fps > 0.5f);
+            if (PlayerControls.PracticePressed()) { if (Sim.Fighting()) { Sim.EndMatch(); } else { Sim.StartMatch(enemy); } }
             Sim.Frame(PlayerControls.Read(Sim, dt), dt);
-
-            int events = Sim.TakeEvents();
-            sound.React(Sim, events);
-            effects.React(Sim, events);
 
             Transform eye = view.transform;
             eye.SetPositionAndRotation(new Vector3(Sim.eyeX, Sim.eyeY, Sim.eyeZ), Quaternion.Euler(Sim.lookPitch, Sim.lookYaw, Sim.eyeRoll));
             view.fieldOfView = Sim.fov;
-            fighter.Draw(Sim, dt);
             arena.Draw(Sim, eye.position);
-            slash.Draw(Sim, eye.position, dt);
+            Show(ours, Sim, eye, dt);
+            bool fighting = Sim.Fighting(); if (theirs.root.gameObject.activeSelf != fighting) { theirs.root.gameObject.SetActive(fighting); }
+            if (fighting) { Show(theirs, enemy, eye, dt); }
             effects.Draw(Sim, eye, dt);
-            spells.Draw(Sim, eye, dt);
-            mage.Draw(Sim, eye, dt);
+        }
+
+        void Show(TeamView team, Sim sim, Transform eye, float dt)
+        {
+            int events = sim.TakeEvents();
+            sound.React(sim, events, sim == Sim);
+            effects.React(sim, events, team.art, team.attackers);
+            team.fighter.Draw(sim, dt); team.slash.Draw(sim, eye.position, dt); team.spells.Draw(sim, eye, dt); team.mage.Draw(sim, eye, dt);
         }
     }
 }

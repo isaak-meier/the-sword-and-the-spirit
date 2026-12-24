@@ -14,11 +14,11 @@ namespace SwordAndSpirit.Presentation
         readonly Vector3[] vertices = new Vector3[Most * 4], motes = new Vector3[Motes];
         readonly Color[] colours = new Color[Most * 4];
         readonly Vector2[] kinds = new Vector2[Most * 4];
-        Mesh mesh; ArtSet art; int next; float owed;
+        Mesh mesh; ArtSet art, own; int next; float owed; bool warned;
 
         public void Build(ArtSet set)
         {
-            art = set;
+            art = own = set;
             var uv = new Vector2[Most * 4]; var triangles = new int[Most * 6];
             for (int i = 0; i < Most; i++)
             {
@@ -31,18 +31,20 @@ namespace SwordAndSpirit.Presentation
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 400f);
             Transform view = Convert.Piece("Effects", mesh, art.effects, transform);
             view.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            for (int i = 0; i < Motes; i++) { motes[i] = new Vector3(Random.Range(-9f, 9f), Random.Range(0.1f, 4f), Random.Range(-9f, 9f)); }
+            for (int i = 0; i < Motes; i++) { motes[i] = new Vector3(Random.Range(-13f, 13f), Random.Range(0.1f, 4f), Random.Range(-13f, 13f)); }
         }
 
-        public void React(Sim sim, int events)
+        /// <param name="look">the colours of the team these events happened to</param>
+        /// <param name="attackers">the colour of the spirits that attack this team</param>
+        public void React(Sim sim, int events, ArtSet look, Color attackers)
         {
-            Vector3 feet = new Vector3(sim.x, sim.y + 0.05f, sim.z), bag = new Vector3(sim.bagX, 1.2f, sim.bagZ);
-            Vector3 toFighter = new Vector3(sim.x - sim.bagX, 0f, sim.z - sim.bagZ).normalized;
-            Vector3 contact = bag + toFighter * 0.42f, push = new Vector3(sim.bagVX, 0f, sim.bagVZ).normalized;
+            art = look; Vector3 feet = new Vector3(sim.x, sim.y + 0.05f, sim.z), contact = sim.hitSpot.ToUnity(), push = sim.hitWay.ToUnity().normalized, stop = sim.guardSpot.ToUnity(), outward = new Vector3(stop.x - sim.x, 0f, stop.z - sim.z).normalized;
             if ((events & Sim.EV_HIT) != 0) { Burst(contact, push, 14, 6f, art.spark, 0.75f); Puff(contact, push * 1.5f, 5, 0.28f); }
-            if ((events & Sim.EV_BIGHIT) != 0) { Burst(contact, push + Vector3.up * 0.3f, 26, 9f, art.spark, 1.25f); Puff(contact, push * 2f, 9, 0.42f); Puff(new Vector3(bag.x, 0.1f, bag.z), Vector3.zero, 10, 0.5f); }
-            if ((events & Sim.EV_PARRY) != 0) { Burst(contact + toFighter * 0.35f, toFighter + Vector3.up * 0.4f, 30, 10f, art.parry, 1.5f); }
-            if ((events & Sim.EV_BLOCK) != 0) { Burst(contact + toFighter * 0.35f, toFighter, 10, 5f, art.spark, 0.6f); }
+            if ((events & Sim.EV_BIGHIT) != 0) { Burst(contact, push + Vector3.up * 0.3f, 26, 9f, art.spark, 1.25f); Puff(contact, push * 2f, 9, 0.42f); if (contact.y < 2.6f) { Puff(new Vector3(contact.x, 0.1f, contact.z), Vector3.zero, 10, 0.5f); } }
+            if ((events & Sim.EV_PARRY) != 0) { Burst(stop, outward + Vector3.up * 0.4f, 30, 10f, art.parry, 1.5f); Ring(feet, 2.4f, 0.28f, art.parry); }
+            if ((events & Sim.EV_BLOCK) != 0) { Burst(stop, outward, 10, 5f, art.spark, 0.6f); }
+            if ((events & Sim.EV_BREAK) != 0) { Burst(stop, outward + Vector3.up * 0.6f, 34, 9f, art.slash, 1.6f); }
+            if ((events & Sim.EV_KO) != 0) { Vector3 at = sim.fallen ? feet : new Vector3(sim.mageX, 0.05f, sim.mageZ); Ring(at, 7f, 0.7f, art.stripe); Burst(at + Vector3.up, Vector3.up, 46, 12f, art.slash, 3f); Puff(at, Vector3.zero, 24, 0.7f, 3f); }
             if ((events & Sim.EV_STEP) != 0) { Puff(feet, new Vector3(-sim.vx, 0f, -sim.vz) * 0.08f, 2, 0.13f); }
             if ((events & Sim.EV_DASH) != 0) { Puff(feet, new Vector3(-sim.dashX, 0.15f, -sim.dashZ) * 2.4f, 9, 0.36f); }
             if ((events & Sim.EV_JUMP) != 0) { Puff(feet, Vector3.zero, 6, 0.28f); }
@@ -51,7 +53,7 @@ namespace SwordAndSpirit.Presentation
             if ((events & Sim.EV_BLAST) != 0) { Vector3 at = sim.blast.ToUnity(); Ring(at, 4.2f, 0.40f, art.spells[Sim.STAR]); Burst(at + Vector3.up * 0.4f, Vector3.up, 34, 11f, art.spells[Sim.STAR], 2.4f); Puff(at, Vector3.zero, 16, 0.6f, 2.6f); }
             if ((events & Sim.EV_RISE) != 0) { Vector3 at = sim.rise.ToUnity(); Ring(at, 3f, 0.4f, art.dust); Puff(at, Vector3.up * 2.5f, 24, 0.7f, 2.2f); Burst(at, Vector3.up * 1.5f, 14, 9f, art.dust, 0f); }
             if ((events & Sim.EV_SPIRIT) != 0) { Vector3 at = sim.bonk.ToUnity(); Burst(at + Vector3.up * 0.3f, Vector3.up, 16, 5f, art.spells[Sim.SPIRIT], 0.9f); }
-            Vector3 foe = sim.foeSpot.ToUnity(); var red = new Color(1f, 0.36f, 0.42f);
+            Vector3 foe = sim.foeSpot.ToUnity(); var red = attackers;
             if ((events & Sim.EV_FOE) != 0) { Burst(foe + Vector3.up * 0.2f, Vector3.up, 14, 4f, red, 0.7f); }
             if ((events & Sim.EV_FOEHIT) != 0) { Burst(foe, Vector3.up * 0.3f, 12, 7f, art.spark, 0.8f); }
             if ((events & Sim.EV_FOEDOWN) != 0) { Burst(foe, Vector3.up * 0.5f, 30, 8f, red, 1.5f); Puff(foe, Vector3.up * 0.6f, 8, 0.4f); Ring(new Vector3(foe.x, 0f, foe.z), 1.8f, 0.3f, red); }
@@ -66,6 +68,7 @@ namespace SwordAndSpirit.Presentation
             if ((events & Sim.EV_MAGEHIT) != 0) { Burst(ram, (mage - ram).normalized, 16, 6f, red, 0.6f); }
             if ((events & Sim.EV_BONK) != 0) { Burst(sim.bonk.ToUnity(), Vector3.up * 0.5f, 9, 5f, art.spells[Sim.SPIRIT], 0.6f); }
             if ((events & Sim.EV_LAND) != 0) { Puff(feet, Vector3.zero, 10, 0.34f); }
+            art = own;
         }
 
         void Burst(Vector3 at, Vector3 way, int count, float speed, Color colour, float flash)
@@ -80,11 +83,18 @@ namespace SwordAndSpirit.Presentation
 
         void Ring(Vector3 at, float reach, float life, Color colour) { Add(new Bit { at = at + Vector3.up * 0.06f, life = life, size = reach, colour = colour, kind = Kind.Ring }); }
 
+        // A glint on the enemy's blade as he draws back: the moment to raise your guard
+        void Warn(Sim enemy)
+        {
+            bool winding = enemy.state == Sim.CUT && enemy.cut != Sim.STRIKE2 && enemy.t < enemy.Windup(enemy.cut); if (winding && !warned) { Vector3 tip = enemy.bones[Sim.B_BLADE].b.ToUnity(); Add(new Bit { at = tip, life = 0.24f, size = 0.85f, colour = new Color(1f, 0.35f, 0.3f), kind = Kind.Flash }); Add(new Bit { at = tip, life = 0.20f, size = 0.40f, colour = own.stripe, kind = Kind.Flash }); }
+            warned = winding;
+        }
+
         // While a jump charges, light is pulled in toward his feet. While he flies, it streams off behind him.
         void Flow(Sim sim, float dt)
         {
             Vector3 feet = new Vector3(sim.x, sim.y, sim.z); float rate = sim.charging ? 30f + 110f * sim.charge : sim.super && Mathf.Abs(sim.vy) > 7f ? 90f : 0f;
-            owed = rate > 0f ? owed + rate * dt : 0f;
+            if (rate <= 0f) { return; } owed += rate * dt;
             while (owed >= 1f)
             {
                 owed -= 1f;
@@ -112,7 +122,7 @@ namespace SwordAndSpirit.Presentation
         {
             if (sim.freeze > 0f) { dt *= 0.15f; } // everything holds its breath on a hit
             Vector3 right = eye.right, up = eye.up, look = eye.forward;
-            Flow(sim, dt);
+            Flow(sim, dt); if (sim.rival != null) { Flow(sim.rival, dt); Warn(sim.rival); }
             for (int i = 0; i < Most; i++)
             {
                 if (i >= Most - Motes) { DrawMote(i, i - (Most - Motes), right, up, dt); continue; }
@@ -140,7 +150,7 @@ namespace SwordAndSpirit.Presentation
         {
             float t = Time.time * 0.5f + i;
             motes[i] += new Vector3(0.7f + 0.4f * Mathf.Sin(t), 0.12f * Mathf.Sin(t * 2.1f), 0.25f * Mathf.Cos(t * 1.3f)) * dt;
-            if (motes[i].x > 9f) { motes[i] = new Vector3(-9f, Random.Range(0.1f, 4f), Random.Range(-9f, 9f)); }
+            if (motes[i].x > 13f) { motes[i] = new Vector3(-13f, Random.Range(0.1f, 4f), Random.Range(-13f, 13f)); }
             float turn = t * 3f; Vector3 a = right * Mathf.Cos(turn) + up * Mathf.Sin(turn), u = up * Mathf.Cos(turn) - right * Mathf.Sin(turn);
             Color c = art.stripe; c.a = 0.8f;
             Quad(slot, motes[i], a * 0.028f, u * (0.012f * (0.4f + Mathf.Abs(Mathf.Sin(t * 4f)))), c, Kind.Streak, 0f);

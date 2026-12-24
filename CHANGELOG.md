@@ -5,6 +5,13 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- An enemy team: a swordsman and a mage who play by your rules. He guards, parries, punishes button mashing and super jumps at your mage. She casts, shields and drifts
+- Matches: health, knockouts in slow motion, first to two rounds. P switches to practice with the sandbag
+- The computer plays whichever of your two characters you are not playing
+- Hits stagger, heavy cuts throw, and a full combo into a raised guard bounces off
+- The mage can throw stars at the other mage. Magic knocks a mage down; the sword finishes her
+- Red rings show where enemy magic will land, and a glint shows when an enemy cut is coming
+- The picture gets slightly less sharp if the game drops below 60 frames a second
 - The sword cuts the mage's stones along the line of the blade. A side cut leaves a stump, a second cut or an overhead clears it
 - Enemy spirits (R): hoppers go for the swordsman, hunters fly up and ram the mage. Swords, stars, stones and friendly spirits all hurt them
 - The mage's shield: hold right click. Raised just in time, it throws the attacker back
@@ -29,6 +36,7 @@ First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 - Background rocks no longer hide the sky
 
 ### Changed
+- The arena is about half again as wide, and in a match the camera stands further back
 - The combo is faster, and starts over after a pause of about two thirds of a second
 - Moved from a grey-box prototype to a full project on Unity's Universal Render Pipeline
 - Work continues in Unity; the Unreal copy stays in the history

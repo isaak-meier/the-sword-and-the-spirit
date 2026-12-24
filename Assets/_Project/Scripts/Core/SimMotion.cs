@@ -340,6 +340,7 @@ public partial class Sim
         }
         Pose goal = IdlePose(); float speed = M.Sqrt(vx * vx + vz * vz); float rate = 13.0f;
         if (state == DASH) { goal = RunPose(); goal.lean = 26.0f; goal.squash = 0.86f; rate = 34.0f; }
+        else if (state == KO) { goal = Hold(0.44f, 0.86f, 0.04f, 84.0f, -34.0f, -6.0f, 0.0f, Vec(0.0f, 0.0f, 1.0f)); rate = 9.0f; } // the sword falls to his side
         else if (state == STUN) { goal.lean = -20.0f; goal.blade = Norm(Vec(-0.2f, -0.35f, 0.9f)); rate = 26.0f; }
         else if (charging) { goal = Mix(GuardPose(), ChargePose(), Smooth(charge * 2.5f)); rate = 26.0f; }
         else if (blocking) { goal = GuardPose(); rate = 45.0f; }
@@ -411,6 +412,8 @@ public partial class Sim
             V heel = Sub(foot, Add(Mul(toe[i], 0.08f), Mul(sole[i], 0.04f))); bones[n + 2] = Piece(heel, Add(heel, Mul(toe[i], 0.25f)), sole[i], 0.12f);
         }
 
+        if (fallen) { LayDown(Smooth(fallT / 0.5f)); }
+
         // Sandbag on its rope
         V bag = Vec(prevBagX + (bagX - prevBagX) * alpha, 1.15f, prevBagZ + (bagZ - prevBagZ) * alpha); V hook = Vec(0.0f, 6.5f, 0.0f); V rope = Norm(Sub(hook, bag));
         float fat = 0.74f * (1.0f + bagSquash * 0.35f); float half = 0.72f * (1.0f - bagSquash * 0.25f);
@@ -423,7 +426,7 @@ public partial class Sim
     float OneHand(float go) { return Smooth(M.Max(oneHandWas + (oneHand - oneHandWas) * alpha, go * 1.6f)); }
     void StepHands()
     {
-        oneHandWas = oneHand; float want = 0.0f; if (state == DASH || y > 0.05f) { want = 1.0f; }
+        oneHandWas = oneHand; float want = 0.0f; if (state == DASH || y > 0.05f || fallen) { want = 1.0f; }
         if (state == CUT && cut == THRUST) { want = 1.0f; }
         oneHand = Chase(oneHand, want, 22.0f);
     }

@@ -2,7 +2,7 @@
 namespace SwordAndSpirit.Core
 {
 // An enemy spirit. hunter = it flies up at the mage instead of hopping at the swordsman.
-public struct Foe { public bool on; public bool hunter; public V at; public V v; public float health; public float age; public float wind; public float hurt; public float turn; public float rest; }
+public struct Foe { public bool on; public bool hunter; public V at; public V v; public float health; public float age; public float wind; public float hurt; public float turn; public float rest; public float life; }
 
 // A cut stone: which one, the plane the blade went through, and which way the pieces fly
 public struct Slice { public int stone; public V at; public V normal; public V push; public bool whole; }
@@ -104,7 +104,7 @@ public partial class Sim
                 f.at = Vec(M.Sin(a) * r, 0.0f, M.Cos(a) * r); f.v = Vec(0.0f, 3.0f, 0.0f); f.rest = 0.8f; f.hurt = 9.0f; f.turn = Deg(a) + 180.0f; foes[empty] = f; foeSpot = f.at; events = events | EV_FOE;
             }
         }
-        for (int i = 0; i < foes.Length; i++) { if (foes[i].on) { foes[i] = foes[i].hunter ? StepHunter(foes[i], i, dt) : StepHopper(foes[i], i, dt); } }
+        for (int i = 0; i < foes.Length; i++) { if (foes[i].on && Fighting()) { foes[i].life = foes[i].life + dt; if (foes[i].life > spirit_life || (foes[i].hunter && mageOut)) { foes[i].on = false; foeSpot = foes[i].at; events = events | EV_FOEDOWN; } } if (foes[i].on) { foes[i] = foes[i].hunter ? StepHunter(foes[i], i, dt) : StepHopper(foes[i], i, dt); } }
     }
 
     // On the ground: hop at the swordsman, crouch as a warning, then leap
@@ -139,7 +139,7 @@ public partial class Sim
         f.age = f.age + dt; f.hurt = f.hurt + dt; f.rest = f.rest - dt; V to = Sub(Vec(mageX, mageY - 0.35f, mageZ), f.at); float d = M.Max(0.01f, Len(to)); f.turn = TurnTo(f.turn, Deg(M.Atan2(to.x, to.z)), 200.0f * dt);
         // Fair play: it comes round to where she can see it before it strikes
         bool placed = d < 3.2f;
-        if (mageMode && f.wind <= 0.0f)
+        if ((mageMode || mageDriven) && f.wind <= 0.0f)
         {
             float cy = Rad(mageYaw + ((float)(i % 3) - 1.0f) * 16.0f); float cp = Rad(Clamp(magePitch, -10.0f, 60.0f)); V post = Vec(mageX + M.Sin(cy) * M.Cos(cp) * 3.6f, mageY - M.Sin(cp) * 3.6f, mageZ + M.Cos(cy) * M.Cos(cp) * 3.6f);
             to = Sub(post, f.at); placed = Len(to) < 0.9f; if (d < 2.4f) { to = Add(to, Mul(Sub(f.at, Vec(mageX, mageY, mageZ)), 0.8f)); } // go around her, not through her
@@ -158,16 +158,7 @@ public partial class Sim
     Foe Ram(Foe f, int i)
     {
         V back = Mul(f.v, -0.7f); wardSpot = f.at;
-        if (warding)
-        {
-            if (wardT <= ward_perfect) { ward = M.Min(ward_max, ward + 20.0f); events = events | EV_REFLECT; foes[i] = f; HurtFoe(i, 99.0f, back.x, back.z); AddShake(0.4f); return foes[i]; }
-            ward = ward - ward_cost; events = events | EV_WARDHIT; AddShake(0.35f); if (ward <= 0.0f) { ward = 0.0f; wardBroken = true; warding = false; }
-        }
-        else if (downT <= 0.0f)
-        {
-            mageHealth = mageHealth - 1; mageHurt = 0.0f; calm = 0.0f; AddShake(0.9f); events = events | EV_MAGEHIT; castDue = false; mageVX = mageVX + f.v.x * 0.5f; mageVZ = mageVZ + f.v.z * 0.5f;
-            if (mageHealth <= 0) { downT = mage_down; fallV = 1.5f; events = events | EV_FALL; }
-        }
+        if (MageStruck(Mul(f.v, 0.5f))) { foes[i] = f; HurtFoe(i, 99.0f, back.x, back.z); return foes[i]; }
         f.v = back; f.wind = 0.0f; f.rest = 1.0f; f.hurt = 0.0f; return f;
     }
 
@@ -178,12 +169,12 @@ public partial class Sim
     void StepWard(Controls c, float dt)
     {
         if (wardBroken && ward > ward_max * 0.35f) { wardBroken = false; }
-        bool want = mageMode && c.block && !wardBroken && downT <= 0.0f;
+        bool want = (mageMode || mageDriven) && c.block && !wardBroken && downT <= 0.0f;
         if (want && !warding && !wardWas) { warding = true; wardT = 0.0f; events = events | EV_WARD; }
         if (!want) { warding = false; } wardWas = c.block && !wardBroken;
         if (warding) { wardT = wardT + dt; ward = ward - ward_drain * dt; if (ward <= 0.0f) { ward = 0.0f; warding = false; wardBroken = true; } }
         else { ward = M.Min(ward_max, ward + ward_regen * dt); }
-        mageHurt = mageHurt + dt; calm = calm + dt; if (calm > 8.0f && mageHealth < (int)mage_hits && downT <= 0.0f) { mageHealth = mageHealth + 1; calm = 4.0f; } // left alone, she recovers
+        mageHurt = mageHurt + dt; calm = calm + dt; if (calm > 8.0f && mageHealth < (int)mage_hits && downT <= 0.0f && !mageOut) { mageHealth = mageHealth + 1; calm = 4.0f; } // left alone, she recovers
     }
 
     // Three hits and she drops out of the sky. On the ground she cannot cast until she floats back up.
@@ -195,7 +186,7 @@ public partial class Sim
             if (mageVY < 0.0f && mageY < 8.6f) { mageY = M.Max(mageY, 8.5f); mageVY = 0.0f; } return;
         }
         fallV = fallV - 20.0f * dt; mageY = mageY + fallV * dt;
-        if (mageY <= 1.25f) { if (fallV < -4.0f) { AddShake(1.0f); events = events | EV_LAND; } mageY = 1.25f; fallV = 0.0f; mageVX = mageVX * 0.9f; mageVZ = mageVZ * 0.9f; downT = downT - dt; if (downT <= 0.0f) { downT = 0.0f; mageHealth = (int)mage_hits; mageVY = 5.0f; } }
+        if (mageY <= 1.25f) { if (fallV < -4.0f) { AddShake(1.0f); events = events | EV_LAND; } mageY = 1.25f; fallV = 0.0f; mageVX = mageVX * 0.9f; mageVZ = mageVZ * 0.9f; if (!mageOut) { downT = downT - dt; } if (downT <= 0.0f) { downT = 0.0f; mageHealth = (int)mage_hits; mageVY = 5.0f; } }
         float r = M.Sqrt(mageX * mageX + mageZ * mageZ); if (r > ARENA_R - 1.0f) { mageX = mageX * (ARENA_R - 1.0f) / r; mageZ = mageZ * (ARENA_R - 1.0f) / r; }
     }
 }

@@ -19,6 +19,17 @@ controls  ->  Core.Sim  ->  Presentation
 2. **Tests** can check exact timings.
 3. **Online play** later: machines can replay each other's inputs and agree on the result. Whether that holds across different processors still has to be tested.
 
+## Two teams, two simulations
+
+One `Sim` is one team: a swordsman, a mage and their magic. A match is two of them, linked by `rival` and stepped together in `StepTeams`. Both teams run exactly the same code, so nothing the enemy does is a special case.
+
+- `SimDuel.cs` holds what crosses between teams: blows, health, knockouts and rounds.
+- `SimBot.cs` is the computer player. It returns `Controls`, the same button presses a person sends, so it cannot do anything a person cannot.
+- Both teams' stones sit in one shared list. Your spirits live in the *other* team's list of attackers.
+- `Sim.autoplay` lets the computer play all four. The tests use it to play whole matches and check that they replay exactly.
+
+**For couch and online play:** each of the four fighters already takes its own `Controls`. A second player or a remote one replaces a `Brain`.
+
 ## Two characters, one simulation
 
 `SimMage.cs` runs in the same fixed steps as the sword fight, so a stone she raises is solid for him in the same instant. `Sim.mageMode` says who the player controls; the other one stands still until there is a second player. `MageView` draws her hands and book, `SpellView` draws the spells.

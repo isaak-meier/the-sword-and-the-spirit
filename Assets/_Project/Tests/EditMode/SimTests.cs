@@ -246,6 +246,84 @@ namespace SwordAndSpirit.Tests
             Assert.That(sim.x, Is.EqualTo(x)); Assert.That(sim.z, Is.EqualTo(z)); Assert.That(sim.state, Is.EqualTo(Sim.MOVE));
         }
 
+        // ---- Two teams ----
+        // Both teams, face to face, with the computer asleep
+        static (Sim us, Sim them) Duel(float distance)
+        {
+            var us = new Sim { aim_dot = 0f, partner_helps = 0f, round_wait = 0f }; var them = new Sim(); us.Start(); them.Start(); us.StartMatch(them); us.phase = Sim.FIGHT;
+            us.x = them.x = 0f; us.z = us.prevZ = -distance * 0.5f; them.z = them.prevZ = distance * 0.5f; return (us, them);
+        }
+
+        // Steps both swordsmen by hand. Returns everything that happened to each.
+        static (int us, int them) Trade(Sim us, Sim them, Controls first, System.Func<float, Controls> answer, float seconds)
+        {
+            int a = 0, b = 0;
+            for (int i = 0; i < (int)(seconds / Sim.TICK); i++) { us.Step(i == 0 ? first : new Controls()); them.Step(answer(i * Sim.TICK)); a |= us.TakeEvents(); b |= them.TakeEvents(); }
+            return (a, b);
+        }
+
+        [Test]
+        public void CutsHurtTheEnemyAndGuardStopsThem()
+        {
+            var (us, them) = Duel(1.7f); Trade(us, them, new Controls { light = true }, t => new Controls(), 0.4f);
+            Assert.That(them.health, Is.EqualTo(them.fighter_health - us.side_damage)); Assert.That(us.health, Is.EqualTo(us.fighter_health));
+            var (we, they) = Duel(1.7f); Trade(we, they, new Controls(), t => new Controls { block = true }, 0.4f); var stopped = Trade(we, they, new Controls { light = true }, t => new Controls { block = true }, 0.4f);
+            Assert.That(they.health, Is.EqualTo(they.fighter_health)); Assert.That(stopped.them & Sim.EV_BLOCK, Is.Not.Zero); Assert.That(they.guard, Is.LessThan(they.guard_max));
+        }
+
+        [Test]
+        public void AParryStaggersTheAttacker()
+        {
+            var (us, them) = Duel(1.7f); var after = Trade(us, them, new Controls { light = true }, t => new Controls { block = t > 0.08f }, 0.3f);
+            Assert.That(after.them & Sim.EV_PARRY, Is.Not.Zero); Assert.That(us.state, Is.EqualTo(Sim.STUN)); Assert.That(them.health, Is.EqualTo(them.fighter_health));
+        }
+
+        [Test]
+        public void StarsHurtTheEnemyButNeverAFriend()
+        {
+            var (us, them) = Duel(1.7f); us.stars[0] = new Star { on = true, to = new V { x = 0f, y = 0.1f, z = 0f }, time = 0.05f };
+            for (int i = 0; i < 24; i++) { us.Frame(new Controls(), Sim.TICK); }
+            Assert.That(them.health, Is.LessThan(them.fighter_health)); Assert.That(us.health, Is.EqualTo(us.fighter_health));
+        }
+
+        [Test]
+        public void TheSwordFinishesAMageWhoIsDown()
+        {
+            var (us, them) = Duel(12f); them.downT = 3f; them.mageHealth = 0; them.mageY = 1.25f; them.mageX = 0f; them.mageZ = us.z + 1.5f;
+            Trade(us, them, new Controls { light = true }, t => new Controls(), 0.4f); Assert.That(them.mageLife, Is.EqualTo(them.mage_life - us.side_damage)); Assert.That(them.mageOut, Is.EqualTo(false));
+            them.mageLife = 5f; them.mageZ = us.z + 1.5f; Trade(us, them, new Controls { light = true }, t => new Controls(), 0.6f); Assert.That(them.mageOut, Is.EqualTo(true));
+        }
+
+        [Test]
+        public void AKnockoutEndsTheRoundAndTheNextOneStartsFresh()
+        {
+            var (us, them) = Duel(1.7f); them.health = 5f; us.Frame(new Controls { light = true }, Sim.TICK); for (int i = 0; i < 60; i++) { us.Frame(new Controls(), Sim.TICK); }
+            Assert.That(them.fallen, Is.EqualTo(true)); Assert.That(us.wins, Is.EqualTo(1)); Assert.That(us.phase, Is.EqualTo(Sim.OVER));
+            for (int i = 0; i < 300; i++) { us.Frame(new Controls(), 1f / 60f); }
+            Assert.That(them.fallen, Is.EqualTo(false)); Assert.That(them.health, Is.EqualTo(them.fighter_health)); Assert.That(us.wins, Is.EqualTo(1));
+        }
+
+        // The computer plays all four. Returns how the match went, down to the last number.
+        static string Watch(uint seed)
+        {
+            var us = new Sim(); var them = new Sim(); us.Start(); them.Start(); us.StartMatch(them); us.autoplay = true; us.brain.Seed(seed); them.brain.Seed(seed * 7u + 1u); int frames = 0;
+            while (!us.matchOver && frames < 60 * 600) { us.Frame(new Controls(), 1f / 60f); frames++; }
+            return us.matchOver + " " + us.wins + "-" + them.wins + " " + frames + " " + us.x.ToString("R") + " " + them.health.ToString("R");
+        }
+
+        [Test]
+        public void ComputerMatchesAlwaysFinishAndReplayExactly()
+        {
+            for (uint seed = 1; seed < 6; seed++) { string once = Watch(seed); Assert.That(once.StartsWith("True"), Is.EqualTo(true)); Assert.That(Watch(seed), Is.EqualTo(once)); }
+        }
+
+        [Test]
+        public void PracticeStillHasTheSandbagAndNoEnemies()
+        {
+            var (us, them) = Duel(6f); us.EndMatch(); us.z = us.prevZ = -1.8f; Assert.That(us.Fighting(), Is.EqualTo(false));
+            Assert.That(Play(us, new Controls { light = true }, 0.5f).events & Sim.EV_HIT, Is.Not.Zero);
+        }
+
         [Test]
         public void TuningFileAppliesAndReportsTypos()
         {

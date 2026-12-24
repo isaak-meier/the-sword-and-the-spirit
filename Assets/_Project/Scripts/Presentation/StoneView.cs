@@ -11,12 +11,12 @@ namespace SwordAndSpirit.Presentation
         const float Lasts = 3.2f;
         static readonly Color CutLit = new Color32(0xFF, 0xDC, 0xB0, 255), CutShade = new Color32(0xB9, 0x7C, 0x88, 255);
 
-        readonly Transform[] stones = new Transform[4]; readonly bool[] changed = new bool[4]; readonly Rubble[] rubble = new Rubble[16];
-        readonly ArtSet art; readonly Mesh whole; int next;
+        readonly Transform[] stones = new Transform[8]; readonly bool[] changed = new bool[8]; readonly Rubble[] rubble = new Rubble[20];
+        readonly ArtSet art, enemy; readonly Mesh whole; int next;
 
-        public StoneView(ArtSet art, Transform parent)
+        public StoneView(ArtSet art, ArtSet enemy, Transform parent)
         {
-            this.art = art; whole = Object.Instantiate(art.pillars[3]); whole.name = "Raised stone";
+            this.art = art; this.enemy = enemy; whole = Object.Instantiate(art.pillars[3]); whole.name = "Raised stone";
             Vector3[] at = whole.vertices; for (int i = 0; i < at.Length; i++) { at[i] = new Vector3(at[i].x * 0.74f, at[i].y * 0.86f, at[i].z * 0.74f); } whole.vertices = at; whole.RecalculateBounds();
             whole = Whole(whole);
             for (int i = 0; i < stones.Length; i++) { stones[i] = Convert.Piece("Raised stone", whole, art.stone, parent); }
@@ -34,6 +34,7 @@ namespace SwordAndSpirit.Presentation
         {
             for (int i = 0; i < sim.sliceCount; i++) { Slice(sim, sim.slices[i]); }
             sim.sliceCount = 0;
+            if (sim.rival != null) { for (int i = 0; i < sim.rival.sliceCount; i++) { Slice(sim, sim.rival.slices[i]); } sim.rival.sliceCount = 0; }
             for (int i = 0; i < stones.Length; i++) { DrawStone(sim, i, glow); }
             if (sim.freeze > 0f) { dt *= 0.1f; }
             foreach (Rubble r in rubble) { Fall(r, dt); }
@@ -46,7 +47,7 @@ namespace SwordAndSpirit.Presentation
             Stone s = sim.stones[i]; if (s.cuts == 0 && changed[i]) { Object.Destroy(stones[i].GetComponent<MeshFilter>().sharedMesh); stones[i].GetComponent<MeshFilter>().sharedMesh = whole; changed[i] = false; }
             float time = Time.time, jolt = s.age < 0.35f || s.age > sim.stone_life - 0.6f ? 0.02f * Mathf.Sin(time * 90f) : 0f;
             stones[i].SetPositionAndRotation(new Vector3(s.x + jolt, (up - 1f) * (Sim.STONE_H + 0.6f), s.z), Quaternion.Euler(0f, i * 97f, 0f));
-            float r = 1.3f + s.age; glow.Flat(new Vector3(s.x, 0.05f, s.z), Vector3.right * r, Vector3.forward * r, art.spells[Sim.STONE], Mathf.Clamp01(1f - s.age / 0.9f), Glow.MagicCircle, time * 2f);
+            float r = 1.3f + s.age; glow.Flat(new Vector3(s.x, 0.05f, s.z), Vector3.right * r, Vector3.forward * r, (i < 4 ? art : enemy).spells[Sim.STONE], Mathf.Clamp01(1f - s.age / 0.9f), Glow.MagicCircle, time * 2f);
         }
 
         void Slice(Sim sim, Slice s)

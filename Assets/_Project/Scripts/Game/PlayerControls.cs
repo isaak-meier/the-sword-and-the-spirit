@@ -15,6 +15,8 @@ namespace SwordAndSpirit.Game
             Cursor.visible = !on;
         }
 
+        public static bool PracticePressed() => (Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame) || (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
+
         public static Controls Read(Sim sim, float dt)
         {
             var c = new Controls();

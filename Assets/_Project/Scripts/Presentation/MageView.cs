@@ -45,9 +45,11 @@ namespace SwordAndSpirit.Presentation
         Mesh pageMesh; readonly Vector3[] pagePoints = new Vector3[(PageSteps + 1) * 4], pageNormals = new Vector3[(PageSteps + 1) * 4];
         Vector3 lag; float lastYaw, lastPitch, figureYaw, raised; int turnedFrom;
 
-        public void Build(ArtSet set)
+        /// <param name="hands">false for a mage nobody here looks through the eyes of</param>
+        public void Build(ArtSet set, bool hands = true)
         {
             art = set; glow = new GlowSheet("Mage glow", art, transform, 40);
+            figure = Convert.Piece("Mage, seen from the arena", art.mage, art.character, transform); if (!hands) { return; }
             eyes = new GameObject("Eyes").transform; eyes.SetParent(transform, false);
 
             // Left: the book lies open on her palm, thumb and little finger holding the pages
@@ -60,8 +62,6 @@ namespace SwordAndSpirit.Presentation
 
             right = new HandRig("Right hand", art, eyes, false);
             rightSleeve = Sleeve();
-
-            figure = Convert.Piece("Mage, seen from the arena", art.mage, art.character, transform);
         }
 
         Transform Sleeve() { Transform sleeve = Convert.Piece("Sleeve", art.mageSleeve, art.prop, eyes); NoShadow(sleeve); return sleeve; }
@@ -78,7 +78,7 @@ namespace SwordAndSpirit.Presentation
         public void Draw(Sim sim, Transform view, float dt)
         {
             bool inside = sim.mageMode && sim.swoop > 0.6f;
-            if (eyes.gameObject.activeSelf != inside) { eyes.gameObject.SetActive(inside); }
+            if (eyes != null && eyes.gameObject.activeSelf != inside) { eyes.gameObject.SetActive(inside); }
             glow.Begin(view);
             if (inside) { DrawHands(sim, view, dt); }
             DrawFigure(sim, dt);
@@ -186,8 +186,9 @@ namespace SwordAndSpirit.Presentation
             bool seen = !sim.mageMode || sim.swoop < 0.35f; if (figure.gameObject.activeSelf != seen) { figure.gameObject.SetActive(seen); }
             if (!seen) { return; }
             float time = Time.time; var at = new Vector3(sim.mageX, sim.mageY - 1.6f + 0.18f * Mathf.Sin(time * 1.1f), sim.mageZ);
-            float want = Mathf.Atan2(sim.x - at.x, sim.z - at.z) * Mathf.Rad2Deg; figureYaw += Sim.Wrap(want - figureYaw) * (1f - Mathf.Exp(-2.5f * dt)); // she watches him
+            float want = sim.Fighting() ? sim.mageYaw : Mathf.Atan2(sim.x - at.x, sim.z - at.z) * Mathf.Rad2Deg; figureYaw += Sim.Wrap(want - figureYaw) * (1f - Mathf.Exp((sim.Fighting() ? -9f : -2.5f) * dt)); // in practice she watches him; in a match she looks where she aims
             if (sim.downT > 0f) { at.y = sim.mageY < 1.4f ? 0.30f : sim.mageY - 1.0f; figure.SetPositionAndRotation(at, Quaternion.Euler(sim.mageY < 1.4f ? -82f : -40f, figureYaw, 0f)); return; } // knocked out of the sky
+            if (sim.castT < 0.5f) { float light = 1f - sim.castT / 0.5f; Vector3 hand = figure.TransformPoint(-0.34f, 1.25f, 0.5f); glow.Billboard(hand, 0.9f * light + 0.2f, art.spells[sim.castKind], light, Glow.Flash, time * 6f); glow.Billboard(hand, 1.1f, art.spells[sim.castKind], light * 0.7f, Glow.Soft); }
             figure.SetPositionAndRotation(at, Quaternion.Euler(8f + 2f * Mathf.Sin(time * 0.8f), figureYaw, 2f * Mathf.Sin(time * 0.6f)));
             glow.Flat(at + Vector3.down * 0.15f, Vector3.right * 1.25f, Vector3.forward * 1.25f, art.spells[sim.spell], 0.8f, Glow.MagicCircle, time * 0.4f);
         }

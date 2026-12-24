@@ -97,6 +97,21 @@ public partial class Sim
     public float foe_every = 2.4f; // enemy spirit: seconds between arrivals
     public float foe_most = 3.0f; // enemy spirit: how many at once
     public float foe_hunt = 0.5f; // enemy spirit: share that fly up at the mage
+    public float stone_damage = 8.0f; // stone: damage when it rises under an enemy
+    public float guard_regen = 13.0f; // match: guard regained per second while you are not blocking
+    public float guard_wear = 15.0f; // match: guard lost per blocked cut. Heavy cuts cost 1.6 times as much
+    public float fighter_health = 260.0f; // swordsman: health
+    public float mage_life = 60.0f; // mage: how much sword damage puts her out of the round
+    public float rounds_to_win = 2.0f; // rounds needed to win the match
+    public float round_wait = 1.8f; // seconds of getting ready before each round
+    public float enemy_skill = 0.45f; // how good the enemy team is. 0 = sleepy, 1 = ruthless
+    public float enemy_tell = 0.18f; // seconds of extra warning before the enemy swordsman's cuts. 0 = as fast as yours
+    public float enemy_spell_tell = 0.45f; // seconds of extra warning before enemy spells land
+    public float mage_pace = 2.0f; // seconds between a computer mage's spells, roughly
+    public float foe_damage = 8.0f; // spirit: damage per bite, in a match
+    public float partner_helps = 1.0f; // 1 = the computer plays your partner. 0 = your partner stands still
+    public float partner_skill = 0.45f; // how good your partner is, 0 to 1
+    public float smooth_fps = 1.0f; // 1 = lowers the picture sharpness a little if the game drops below 60 frames a second. 0 = never
     public float step_length = 1.0f; // 1 = natural. Higher = longer, slower strides
     public float strikes = 3.0f; // strikes in the left-click combo, 1 to 3. 0 = plain left and right cuts
     public float strike_window = 0.10f; // seconds after a strike in which the next click continues the combo
@@ -158,6 +173,7 @@ public partial class Sim
     public float swing_volume = 0.8f; // loudness of the sword swing. 0 = off
     public float swing_lead = 0.10f; // seconds the swing sound starts before the blade moves. Raise it if the sound feels late
     public float cam_distance = 4.0f; // metres behind you
+    public float cam_match = 0.9f; // match: metres further back
     public float cam_height = 1.6f; // metres above your feet
     public float cam_shoulder = 0.7f; // metres to the side
     public float cam_follow = 14.0f; // higher = stuck to you, lower = floatier
@@ -222,6 +238,21 @@ public partial class Sim
         if (name == "foe_every") { foe_every = value; return true; }
         if (name == "foe_most") { foe_most = value; return true; }
         if (name == "foe_hunt") { foe_hunt = value; return true; }
+        if (name == "stone_damage") { stone_damage = value; return true; }
+        if (name == "guard_regen") { guard_regen = value; return true; }
+        if (name == "guard_wear") { guard_wear = value; return true; }
+        if (name == "fighter_health") { fighter_health = value; return true; }
+        if (name == "mage_life") { mage_life = value; return true; }
+        if (name == "rounds_to_win") { rounds_to_win = value; return true; }
+        if (name == "round_wait") { round_wait = value; return true; }
+        if (name == "enemy_skill") { enemy_skill = value; return true; }
+        if (name == "enemy_tell") { enemy_tell = value; return true; }
+        if (name == "enemy_spell_tell") { enemy_spell_tell = value; return true; }
+        if (name == "mage_pace") { mage_pace = value; return true; }
+        if (name == "foe_damage") { foe_damage = value; return true; }
+        if (name == "partner_helps") { partner_helps = value; return true; }
+        if (name == "partner_skill") { partner_skill = value; return true; }
+        if (name == "smooth_fps") { smooth_fps = value; return true; }
         if (name == "step_length") { step_length = value; return true; }
         if (name == "strikes") { strikes = value; return true; }
         if (name == "strike_window") { strike_window = value; return true; }
@@ -283,6 +314,7 @@ public partial class Sim
         if (name == "swing_volume") { swing_volume = value; return true; }
         if (name == "swing_lead") { swing_lead = value; return true; }
         if (name == "cam_distance") { cam_distance = value; return true; }
+        if (name == "cam_match") { cam_match = value; return true; }
         if (name == "cam_height") { cam_height = value; return true; }
         if (name == "cam_shoulder") { cam_shoulder = value; return true; }
         if (name == "cam_follow") { cam_follow = value; return true; }
@@ -302,10 +334,10 @@ public partial class Sim
     public const int EV_PARRY = 16; public const int EV_BLOCK = 32; public const int EV_DASH = 64; public const int EV_JUMP = 128;
     public const int EV_LAND = 256; public const int EV_HURT = 512; public const int EV_BREAK = 1024; public const int EV_STEP = 2048;
     public const int EV_LAUNCH = 4096; public const int EV_SLAM = 8192; public const int EV_CAST = 16384; public const int EV_BLAST = 32768; public const int EV_RISE = 65536; public const int EV_SPIRIT = 131072; public const int EV_BONK = 262144; public const int EV_SWAP = 524288; public const int EV_PAGE = 1048576;
-    public const int EV_CUTSTONE = 1 << 21; public const int EV_FOE = 1 << 22; public const int EV_FOEHIT = 1 << 23; public const int EV_FOEDOWN = 1 << 24; public const int EV_WARD = 1 << 25; public const int EV_WARDHIT = 1 << 26; public const int EV_REFLECT = 1 << 27; public const int EV_MAGEHIT = 1 << 28; public const int EV_FALL = 1 << 29;
+    public const int EV_CUTSTONE = 1 << 21; public const int EV_FOE = 1 << 22; public const int EV_FOEHIT = 1 << 23; public const int EV_FOEDOWN = 1 << 24; public const int EV_WARD = 1 << 25; public const int EV_WARDHIT = 1 << 26; public const int EV_REFLECT = 1 << 27; public const int EV_MAGEHIT = 1 << 28; public const int EV_FALL = 1 << 29; public const int EV_KO = 1 << 30;
     public const float TICK = 1.0f / 120.0f;
-    public const float BODY_R = 0.4f; public const float BAG_R = 0.38f; public const float ARENA_R = 15.0f;
-    public const int PILLARS = 8; public const float PILLAR_R = 0.7f; public const float PILLAR_RING = 11.0f;
+    public const float BODY_R = 0.4f; public const float BAG_R = 0.38f; public const float ARENA_R = 22.0f;
+    public const int PILLARS = 8; public const float PILLAR_R = 0.7f; public const float PILLAR_RING = 16.5f;
 
     // Swordsman
     public float x = 0.0f; public float y = 0.0f; public float z = -5.0f;
@@ -375,7 +407,8 @@ public partial class Sim
     {
         if (dt > 0.1f) { dt = 0.1f; }
         if (c.swap) { SwapTo(!mageMode); }
-        if (c.foes) { foesOn = !foesOn; foeT = foe_every; if (!foesOn) { for (int i = 0; i < foes.Length; i++) { foes[i].on = false; } } }
+        if (Fighting() && matchOver && phaseT > 1.5f && (c.light || c.jump)) { NewRound(); c.light = false; c.jump = false; }
+        if (c.foes && Fighting()) { NewRound(); } else if (c.foes) { foesOn = !foesOn; foeT = foe_every; if (!foesOn) { for (int i = 0; i < foes.Length; i++) { foes[i].on = false; } } }
         mageHeld = MageInput(c, dt); if (mageMode) { c = new Controls(); } // whoever you are not playing stands still
         bool draw = cut_angle > 1.5f && DotWanted(c);
         if (!draw) { drawing = false; }
@@ -406,14 +439,14 @@ public partial class Sim
         held.moveX = c.moveX; held.moveY = c.moveY; held.block = c.block; held.jumpHeld = c.jumpHeld;
         held.light = held.light || c.light; held.heavy = held.heavy || c.heavy; held.thrust = held.thrust || c.thrust;
         held.dash = held.dash || c.dash; held.jump = held.jump || c.jump;
-        bank = bank + dt;
+        bank = bank + dt * Pace();
         while (bank >= TICK)
         {
-            Step(held); StepMage(mageHeld, TICK); mageHeld.light = false; mageHeld.spell = 0;
+            if (Fighting()) { StepTeams(held, mageHeld); } else { Step(held); StepMage(mageHeld, TICK); } mageHeld.light = false; mageHeld.spell = 0;
             held.light = false; held.heavy = false; held.thrust = false; held.dash = false; held.jump = false;
             bank = bank - TICK;
         }
-        alpha = bank / TICK;
+        alpha = bank / TICK; if (Fighting()) { rival.alpha = alpha; rival.BuildFigure(dt); if (rival.shake > 0.0f) { AddShake(rival.shake * 0.35f); rival.shake = 0.0f; } }
         Camera(dt);
         Aim();
         MageCamera(dt);
@@ -425,7 +458,7 @@ public partial class Sim
     public void Step(Controls c)
     {
         float dt = TICK;
-        ticks = ticks + 1;
+        ticks = ticks + 1; if (fallen) { c = new Controls(); bufCut = 0.0f; bufDash = 0.0f; bufJump = 0.0f; }
         prevX = x; prevY = y; prevZ = z; prevYaw = yaw; prevPose = pose; prevBagX = bagX; prevBagZ = bagZ;
 
         dotLive = DotWanted(c);
@@ -458,7 +491,7 @@ public partial class Sim
         float wx = sx * M.Cos(cr) + sy * M.Sin(cr);
         float wz = -sx * M.Sin(cr) + sy * M.Cos(cr);
 
-        t = t + dt; dashCd = dashCd - dt;
+        t = t + dt; dashCd = dashCd - dt; safeT = safeT - dt; hurtT = hurtT + dt; if (Fighting() && !blocking && state != STUN) { guard = M.Min(guard_max, guard + guard_regen * dt); } if (fallen) { fallT = fallT + dt; }
         // How far past the earliest moment for the next cut this step landed. A queued cut starts with that time already on its clock.
         float over = 0.0f;
         if (state == CUT && drawn && Recovered()) { over = t - Windup(cut) - Active(cut) - Recovery(cut) * CancelAt(cut); if (over > dt) { over = 0.0f; } } landT = landT + dt; slamT = slamT + dt;
@@ -485,7 +518,7 @@ public partial class Sim
         jumpWas = c.jumpHeld;
 
         // What can start right now
-        bool dashReady = dashCd <= 0.0f && (ground || !airDash) && state != STUN && state != DASH;
+        bool dashReady = dashCd <= 0.0f && (ground || !airDash) && state != STUN && state != DASH && state != KO;
         if (state == CUT && t < Windup(cut) + Active(cut)) { dashReady = false; }
         bool cutReady = state == MOVE || (state == CUT && Recovered()) || (state == DASH && t > dash_time * 0.6f);
         bool jumpReady = airT <= coyote && !jumping && (state == MOVE || (state == CUT && Recovered()) || state == DASH);
@@ -545,12 +578,12 @@ public partial class Sim
                 vx = dashX * keep; vz = dashZ * keep; dashCd = dash_cooldown; Enter(MOVE);
             }
         }
-        else if (t >= stunFor) { Enter(MOVE); }
+        else if (state == STUN && t >= stunFor) { Enter(MOVE); }
 
         if (state != DASH)
         {
             float dx = tx - vx; float dz = tz - vz; float dl = M.Sqrt(dx * dx + dz * dz);
-            float most = rate * dt; if (state == STUN) { most = decel * 0.35f * dt; }
+            float most = rate * dt; if (state == STUN || state == KO) { most = decel * 0.35f * dt; }
             if (dl <= most || dl < 0.0001f) { vx = tx; vz = tz; } else { vx = vx + dx / dl * most; vz = vz + dz / dl * most; }
             if (!ground)
             {
@@ -575,10 +608,10 @@ public partial class Sim
         {
             SwingSound();
             if (!cutHit) { TryHit(); }
-            HitMagic();
+            HitMagic(); HitRival();
             if (state == CUT && t >= Windup(cut) + Active(cut) + Recovery(cut)) { Enter(MOVE); }
         }
-        StepBag(dt);
+        if (BagOn()) { StepBag(dt); }
         StepPose(dt);
         StepHands();
         StepMotion(dt);
@@ -595,12 +628,14 @@ public partial class Sim
     public void Slam(float speed)
     {
         slam = Clamp((speed - 6.0f) / 26.0f, 0.15f, 1.0f); slamT = 0.0f; landT = 0.0f; freeze = 0.03f + 0.05f * slam; AddShake(0.4f + 0.8f * slam); events = events | EV_SLAM;
+        if (Fighting()) { float ex = rival.x - x; float ez = rival.z - z; float e = M.Max(0.3f, M.Sqrt(ex * ex + ez * ez)); if (e < 4.0f && rival.y < 1.5f) { rival.Suffer(x, z, 24.0f * slam * (1.0f - e / 5.0f), ex / e * 7.0f, ez / e * 7.0f, slam > 0.5f); } return; }
         float bx = bagX - x; float bz = bagZ - z; float d = M.Sqrt(bx * bx + bz * bz);
         if (d < 5.0f && d > 0.01f) { float k = super_slam * slam * (1.0f - d / 5.0f) * 1.6f / d; bagVX = bagVX + bx * k; bagVZ = bagVZ + bz * k; bagSquash = 0.5f * slam; if (bagState != 0) { bagState = 0; bagT = 0.0f; } }
     }
 
     // ---- Cuts ----
-    public float Windup(int k) { if (k == STRIKE3) { return third_windup; } if (k == OVERHEAD) { return over_windup; } if (k == THRUST) { return thrust_windup; } return side_windup; }
+    public float Windup(int k) { if (k == STRIKE3) { return third_windup; } if (swordTell > 0.0f && k != STRIKE2) { return Quick(k) + swordTell; } return Quick(k); }
+    float Quick(int k) { if (k == OVERHEAD) { return over_windup; } if (k == THRUST) { return thrust_windup; } return side_windup; }
     public float Active(int k) { if (k == STRIKE3) { return third_active; } if (k == OVERHEAD) { return over_active; } if (k == THRUST) { return thrust_active; } return side_active; }
     public float Recovery(int k) { if (k == STRIKE3) { return third_recovery; } if (k == OVERHEAD) { return over_recovery; } if (k == THRUST) { return thrust_recovery; } return side_recovery; }
     public float CancelAt(int k) { if (k == STRIKE3) { return third_cancel; } if (k == OVERHEAD) { return over_cancel; } if (k == THRUST) { return thrust_cancel; } return side_cancel; }
@@ -617,7 +652,7 @@ public partial class Sim
     // aim_dot: 0 = never, 1 = always, 2 = only while guarding (a cut thrown from guard counts as guarding)
     public bool DotWanted(Controls c)
     {
-        if (aim_dot < 0.5f) { return false; }
+        if (aim_dot < 0.5f || robot) { return false; }
         if (aim_dot < 1.5f) { return true; }
         return c.block && y <= 0.0f && vy <= 0.0f && state != STUN && state != DASH;
     }
@@ -680,7 +715,7 @@ public partial class Sim
         stepFoot = kind == STRIKE2 ? 1 : 0;
         if (kind == 0) { kind = TO_LEFT; if (lastSide == TO_LEFT) { kind = TO_RIGHT; } }
         if (kind == TO_LEFT || kind == TO_RIGHT) { lastSide = kind; }
-        cut = kind; cutHit = false; stonesCut = 0; foesCut = 0;
+        cut = kind; cutHit = false; stonesCut = 0; foesCut = 0; bodyCut = 0;
         dotCut = bufDot; swipeLock = false; cutRoll = 0.0f; cutAngle = 0.0f; if (kind == TO_LEFT) { cutAngle = 180.0f; }
         if (Angled() && IsSide(kind) && bufFlick > 0.0f) { SetAngle(bufAngle); }
         if (dotCut) { AimCut(); } else { SteerCut(wx, wz, mag); }
@@ -700,7 +735,7 @@ public partial class Sim
     // Points the cut at the dot, up and down as well as left and right.
     public void AimCut()
     {
-        float bx = bagX - x; float bz = bagZ - z;
+        float bx = MarkX() - x; float bz = MarkZ() - z;
         if (drawn)
         {
             if (tgtBag) { faceTo = Deg(M.Atan2(bx, bz)); cutPitch = tgtPitch; return; }
@@ -723,7 +758,12 @@ public partial class Sim
     {
         cutPitch = 0.0f; faceTo = yaw; if (mag > 0.3f) { faceTo = Deg(M.Atan2(wx, wz)); }
         float best = 99.0f; float want = faceTo;
-        Consider(bagX, bagZ, 0.0f, wx, wz, mag, ref best, ref want);
+        if (BagOn()) { Consider(bagX, bagZ, 0.0f, wx, wz, mag, ref best, ref want); }
+        else
+        {
+            if (!rival.fallen && M.Abs(rival.y - y) < 2.4f) { Consider(rival.x, rival.z, -1.2f, wx, wz, mag, ref best, ref want); }
+            if (!rival.mageOut && M.Abs(rival.mageY - 0.6f - (y + 1.1f)) < 3.0f) { Consider(rival.mageX, rival.mageZ, -1.0f, wx, wz, mag, ref best, ref want); }
+        }
         for (int i = 0; i < foes.Length; i++) { if (foes[i].on && M.Abs(foes[i].at.y - y) < 2.2f) { Consider(foes[i].at.x, foes[i].at.z, -1.5f, wx, wz, mag, ref best, ref want); } } // enemies first
         for (int i = 0; i < stones.Length; i++) { if (StoneTop(i) > 0.4f) { Consider(stones[i].x, stones[i].z, 0.6f, wx, wz, mag, ref best, ref want); } }
         faceTo = want;
@@ -745,7 +785,7 @@ public partial class Sim
         float dx = aimX - x; float dz = aimZ - z; float flat = M.Sqrt(dx * dx + dz * dz);
         aimYaw = camYaw; if (flat > 0.6f) { aimYaw = Deg(M.Atan2(dx, dz)); }
         aimPitch = PitchTo(aimY, flat);
-        float qx = bagX - x; float qz = bagZ - z;
+        float qx = MarkX() - x; float qz = MarkZ() - z;
         aimInReach = aimOnBag && M.Sqrt(qx * qx + qz * qz) - BAG_R < side_reach;
     }
 
@@ -757,7 +797,7 @@ public partial class Sim
     {
         float cy = Rad(camYaw); float cp = Rad(camPitch); float th = TanHalf();
         float ux = M.Sin(cy) * M.Cos(cp); float uy = -M.Sin(cp); float uz = M.Cos(cy) * M.Cos(cp);
-        float ox = camX - ux * camBack + M.Cos(cy) * cam_shoulder; float oz = camZ - uz * camBack - M.Sin(cy) * cam_shoulder;
+        float ox = camX - ux * camBack + M.Cos(cy) * CamSide(); float oz = camZ - uz * camBack - M.Sin(cy) * CamSide();
         float oy = M.Max(0.25f, camY + cam_height - uy * camBack);
         // forward + right + up, by how far the spot is from the middle
         float fx = ux + M.Cos(cy) * sx * th + M.Sin(cy) * M.Sin(cp) * sy * th;
@@ -771,7 +811,7 @@ public partial class Sim
             float h = RayPost(ox, oz, fx, fz, PillarX(i), PillarZ(i), PILLAR_R);
             if (h > skip && h < best && oy + fy * h < 5.0f) { best = h; }
         }
-        float b = RayPost(ox, oz, fx, fz, bagX, bagZ, BAG_R + pad); float by = oy + fy * b;
+        float b = RayPost(ox, oz, fx, fz, MarkX(), MarkZ(), BAG_R + pad); float by = oy + fy * b;
         if (b > skip * 0.75f && b < best && by > 0.38f - pad && by < 1.95f + pad) { best = b; castBag = true; }
         castX = ox + fx * best; castY = oy + fy * best; castZ = oz + fz * best;
     }
@@ -787,7 +827,7 @@ public partial class Sim
             if (castBag) { return true; }
         }
         // Fast strokes often pass just over or under. If any part of the line points at a nearby bag, it still counts.
-        float qx = bagX - x; float qz = bagZ - z; float reachable = M.Sqrt(qx * qx + qz * qz);
+        float qx = MarkX() - x; float qz = MarkZ() - z; float reachable = M.Sqrt(qx * qx + qz * qz);
         if (reachable < aim_range && draw_help > 0.0f)
         {
             float toBag = Deg(M.Atan2(qx, qz)); float half = Deg(M.Atan2(BAG_R, M.Max(0.5f, reachable)));
@@ -853,14 +893,14 @@ public partial class Sim
 
     public bool BagInFace(float dist)
     {
-        float bx = bagX - x; float bz = bagZ - z;
+        float bx = MarkX() - x; float bz = MarkZ() - z; if (Fighting()) { if (rival.fallen || M.Abs(rival.y - y) > 1.8f) { return false; } dist = dist - 0.2f; }
         if (M.Sqrt(bx * bx + bz * bz) > dist) { return false; }
         return M.Abs(Wrap(Deg(M.Atan2(bx, bz)) - faceTo)) < 60.0f;
     }
 
     public void TryHit()
     {
-        float p = (t - Windup(cut)) / Active(cut);
+        if (!BagOn()) { return; } float p = (t - Windup(cut)) / Active(cut);
         if (p < 0.0f || p > 1.0f) { return; }
         p = Whip(p);
         float bx = bagX - x; float bz = bagZ - z; float d = M.Sqrt(bx * bx + bz * bz);
@@ -888,7 +928,7 @@ public partial class Sim
         float fx = M.Sin(Rad(yaw)); float fz = M.Cos(Rad(yaw));
         float side = 0.0f; if (cut == TO_RIGHT) { side = 0.75f * M.Cos(Rad(cutRoll)); } if (cut == TO_LEFT) { side = -0.75f * M.Cos(Rad(cutRoll)); }
         if (cut == STRIKE1) { side = -0.6f; } if (cut == STRIKE2) { side = 0.6f; } if (cut == STRIKE3) { side = -0.2f; }
-        float k = Knock(cut);
+        hitSpot = Vec(bagX - bx / M.Max(d, 0.01f) * 0.42f, 1.2f, bagZ - bz / M.Max(d, 0.01f) * 0.42f); hitWay = Vec(fx + fz * side, 0.0f, fz - fx * side); float k = Knock(cut);
         bagVX = bagVX * 0.3f + (fx + fz * side) * k; bagVZ = bagVZ * 0.3f + (fz - fx * side) * k;
         bagSquash = 0.3f + 0.35f * M.Max(0.0f, -M.Sin(Rad(cutAngle))) * M.Abs(M.Sin(Rad(cutRoll))); if (cut == OVERHEAD || cut == STRIKE3) { bagSquash = 0.8f; }
         bagState = 0; bagT = 0.0f;
@@ -944,7 +984,8 @@ public partial class Sim
     // Something at (px, pz) hits him. Returns true if he parried.
     public bool TakeHitFrom(float px, float pz, bool bag)
     {
-        float bx = px - x; float bz = pz - z; float bl = M.Max(0.01f, M.Sqrt(bx * bx + bz * bz)); float outX = -bx / bl; float outZ = -bz / bl; if (bag) { outX = bagDirX; outZ = bagDirZ; }
+        if (Fighting()) { float ex = x - px; float ez = z - pz; float e = M.Max(0.05f, M.Sqrt(ex * ex + ez * ez)); return Suffer(px, pz, foe_damage, ex / e * 5.0f, ez / e * 5.0f, false) == PARRIED; }
+        float bx = px - x; float bz = pz - z; float bl = M.Max(0.01f, M.Sqrt(bx * bx + bz * bz)); float outX = -bx / bl; float outZ = -bz / bl; if (bag) { outX = bagDirX; outZ = bagDirZ; } guardSpot = Vec(x + bx / bl * 0.55f, y + 1.2f, z + bz / bl * 0.55f);
         bool facing = M.Abs(Wrap(Deg(M.Atan2(bx, bz)) - yaw)) < 90.0f;
         if (blocking && facing && blockT <= parry_window)
         {
@@ -966,8 +1007,8 @@ public partial class Sim
 
     public float GuardYaw()
     {
-        if (aim_dot > 0.5f) { return aimYaw; }
-        float bx = bagX - x; float bz = bagZ - z;
+        if (robot) { return camYaw; } if (aim_dot > 0.5f) { return aimYaw; }
+        float bx = MarkX() - x; float bz = MarkZ() - z;
         if (M.Sqrt(bx * bx + bz * bz) < 5.0f) { return Deg(M.Atan2(bx, bz)); }
         return camYaw;
     }
@@ -1002,8 +1043,8 @@ public partial class Sim
             if (y > PillarTop(i)) { continue; }
             if (y > PillarTop(i) - 1.5f && !(y <= 0.0f)) { SlideOff(PillarX(i), PillarZ(i), PILLAR_R + BODY_R); } else { PushOut(PillarX(i), PillarZ(i), PILLAR_R + BODY_R); }
         }
-        StoneWalls();
-        if (y < 1.9f)
+        StoneWalls(); PushApart();
+        if (y < 1.9f && BagOn())
         {
             float bx = x - bagX; float bz = z - bagZ;
             if (M.Sqrt(bx * bx + bz * bz) < BAG_R + BODY_R && bagState == 0) { bagVX = bagVX + vx * 0.05f; bagVZ = bagVZ + vz * 0.05f; }
@@ -1018,10 +1059,14 @@ public partial class Sim
     }
 
     // ---- Camera ----
+    // In a match the camera stands further back and to the side, so he does not hide his opponent
+    float CamFar() { return cam_distance + (Fighting() ? cam_match : 0.0f); }
+    float CamSide() { return cam_shoulder + (Fighting() ? cam_match * 0.45f : 0.0f); }
+
     // How far back the camera can go before a pillar or a stone gets between it and him
     float Room(float fx, float fy, float fz, float sideX, float sideZ)
     {
-        float best = cam_distance;
+        float full = CamFar(); float best = full;
         for (int i = 0; i < PILLARS + stones.Length; i++)
         {
             bool stone = i >= PILLARS; int k = i - PILLARS; float top = stone ? StoneTop(k) : PillarTop(i); if (top < 0.5f) { continue; }
@@ -1029,7 +1074,7 @@ public partial class Sim
             float ox = camX + sideX; float oz = camZ + sideZ; if ((ox - px) * (ox - px) + (oz - pz) * (oz - pz) < r * r) { continue; }
             float hit = RayPost(ox, oz, -fx, -fz, px, pz, r); if (hit > 0.0f && hit < best && camY + cam_height - fy * hit < top) { best = hit; }
         }
-        return M.Max(1.1f, best - 0.15f * (best < cam_distance ? 1.0f : 0.0f));
+        return M.Max(1.1f, best - 0.15f * (best < full ? 1.0f : 0.0f));
     }
 
     public void AddShake(float amount) { shake = M.Min(1.2f, shake + amount); }
@@ -1042,8 +1087,8 @@ public partial class Sim
         float lookDown = 0.0f; if (super) { lookDown = Clamp((py - 5.0f) * 1.1f, 0.0f, 26.0f); } tilt = tilt + (lookDown - tilt) * (1.0f - M.Exp(-3.5f * dt)); // the higher he flies, the more of the arena you see
         float cy = Rad(camYaw); float cp = Rad(M.Min(camPitch + tilt, 72.0f));
         float fx = M.Sin(cy) * M.Cos(cp); float fy = -M.Sin(cp); float fz = M.Cos(cy) * M.Cos(cp);
-        float room = Room(fx, fy, fz, M.Cos(cy) * cam_shoulder, -M.Sin(cy) * cam_shoulder); if (dt <= 0.0f) { camBack = room; } else { camBack = camBack + (room - camBack) * (1.0f - M.Exp((room < camBack ? -30.0f : -4.0f) * dt)); }
-        eyeX = camX - fx * camBack + M.Cos(cy) * cam_shoulder; eyeZ = camZ - fz * camBack - M.Sin(cy) * cam_shoulder;
+        float room = Room(fx, fy, fz, M.Cos(cy) * CamSide(), -M.Sin(cy) * CamSide()); if (dt <= 0.0f) { camBack = room; } else { camBack = camBack + (room - camBack) * (1.0f - M.Exp((room < camBack ? -30.0f : -4.0f) * dt)); }
+        eyeX = camX - fx * camBack + M.Cos(cy) * CamSide(); eyeZ = camZ - fz * camBack - M.Sin(cy) * CamSide();
         eyeY = M.Max(0.25f, camY + cam_height - fy * camBack);
         shake = shake * M.Exp(-9.0f * dt); shakeT = shakeT + dt;
         float s = shake * shake * 0.22f * cam_shake;
