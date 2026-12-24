@@ -14,7 +14,28 @@ Lb=ctypes.CDLL(os.path.join(build,'parts.so'));Lb.init();F=lambda a:a.ctypes.dat
 # part number: name, smallest corner, largest corner, detail in metres, triangle limit
 PARTS={0:('Torso',(-.36,-.24,-.24),(.36,.24,.66),.0075,0),1:('Head',(-.17,-.33,-.05),(.17,.17,.42),.0045,0),2:('UpperArm',(-.1,-.1,-.1),(.1,.1,.4),.006,0),3:('Forearm',(-.09,-.09,-.07),(.09,.09,.40),.005,0),4:('Thigh',(-.15,-.15,-.14),(.15,.15,.56),.0085,0),5:('Shin',(-.13,-.13,-.12),(.13,.13,.53),.007,0),6:('Boot',(-.09,-.07,-.05),(.09,.13,.30),.006,0),7:('Sword',(-.05,-.10,-.36),(.05,.14,1.26),.004,0),8:('Sandbag',(-.42,-.42,-.05),(.42,.42,1.52),.014,0),
 10:('PillarTallA',(-1.1,-.1,-1.1),(1.1,7.6,1.1),.045,9000),11:('PillarTallB',(-1.1,-.1,-1.1),(1.1,7.6,1.1),.045,9000),12:('PillarBrokenA',(-1.1,-.1,-1.1),(1.1,4.2,1.1),.04,6000),13:('PillarBrokenB',(-1.1,-.1,-1.1),(1.1,5.4,1.1),.04,6500),14:('WallTall',(-1.8,-.3,-.7),(1.8,2.3,.7),.04,3500),15:('WallLow',(-1.8,-.3,-.7),(1.8,1.8,.7),.04,3000),16:('Rubble',(-.45,-.4,-.4),(.45,.4,.4),.03,500)}
-MAGE={0:('MageFinger',(-.014,-.014,-.014),(.014,.014,.048),.0011,900),1:('MageFingertip',(-.014,-.014,-.014),(.014,.014,.036),.0010,900),2:('MagePalm',(-.055,-.04,-.062),(.055,.04,.110),.0021,5000),3:('MageSleeve',(-.14,-.20,-.42),(.14,.14,.03),.0032,16000),4:('SpellBook',(-.205,-.055,-.165),(.205,.055,.165),.0021,60000),5:('Spirit',(-.24,-.02,-.33),(.24,.56,.24),.0085,7000),6:('Mage',(-.55,-.12,-.55),(.55,1.80,.75),.0085,42000)}
+MAGE={2:('MageHand',(-.085,-.045,-.085),(.055,.035,.185),.00125,14000),3:('MageSleeve',(-.12,-.15,-.72),(.12,.13,.02),.0027,52000),4:('SpellBook',(-.205,-.055,-.165),(.205,.055,.165),.0021,30000),5:('Spirit',(-.24,-.02,-.33),(.24,.56,.24),.0085,7000),6:('Mage',(-.55,-.12,-.55),(.55,1.80,.75),.0085,42000)}
+CRISP=('MageHand','MageSleeve','SpellBook') # seen from up close, so their colours get clean edges
+def look(attr,k,p):
+    p=np.ascontiguousarray(p,'f4');N=np.empty_like(p);A=np.empty((len(p),6),'f4');attr(k,len(p),F(p),F(N),F(A));return N,A
+def crisp(v,f,at,rounds=3):
+    """Cuts triangles along the lines where the colour changes, then gives every triangle one flat colour."""
+    v=v.astype('f8');tint=lambda p:(np.round(at(p)[1]*255).astype('i8')*[1,256,65536,1<<24,1<<32,1<<40]).sum(1)
+    for r in range(rounds):
+        e=np.sort(np.stack([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]],1).reshape(-1,2),1);u,inv=np.unique(e,axis=0,return_inverse=True);inv=inv.reshape(-1,3)
+        a,b=v[u[:,0]],v[u[:,1]];ts=np.linspace(.04,.96,8);c=np.stack([tint(a+(b-a)*t) for t in ts],1);d=c[:,1:]!=c[:,:-1];cut=d.any(1);i=d.argmax(1)
+        lo,hi=ts[i],ts[i+1];first=c[np.arange(len(u)),i]
+        for _ in range(8): m=(lo+hi)/2;same=tint(a+(b-a)*m[:,None])==first;lo=np.where(same,m,lo);hi=np.where(same,hi,m)
+        new=np.full(len(u),-1,'i8');new[cut]=len(v)+np.arange(cut.sum());v=np.vstack([v,(a+(b-a)*hi[:,None])[cut]]);w=new[inv];out=[f[(w<0).all(1)]]
+        for q in range(3): # one, two or three cut sides
+            A,B,C,x,y,z=f[:,q],f[:,(q+1)%3],f[:,(q+2)%3],w[:,q],w[:,(q+1)%3],w[:,(q+2)%3]
+            m=(x>=0)&(y<0)&(z<0);out+=[np.stack([A,x,C],1)[m],np.stack([x,B,C],1)[m]]
+            m=(x>=0)&(y>=0)&(z<0);out+=[np.stack([x,B,y],1)[m],np.stack([A,x,y],1)[m],np.stack([A,y,C],1)[m]]
+            if q==0: m=(x>=0)&(y>=0)&(z>=0);out+=[np.stack(t,1)[m] for t in ((A,x,z),(x,B,y),(z,y,C),(x,y,z))]
+        f=np.vstack(out)
+    area=np.linalg.norm(np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]),axis=1);f=f[area>1e-10];mid=v[f].mean(1);c=tint(mid);_,c=np.unique(c,return_inverse=True)
+    key=f*(c.max()+1)+c[:,None];keep,first,inv=np.unique(key.ravel(),return_index=True,return_inverse=True);v=v[f.ravel()[first]].astype('f4');paint=at(mid)[1][first//3]
+    return v,at(v)[0],paint.astype('f4'),inv.reshape(-1,3)
 P={}
 JOBS=[(k,v,Lb.grid,Lb.attr) for k,v in PARTS.items()]+[(k,v,Lb.mgrid,Lb.mattr) for k,v in MAGE.items()]
 if len(sys.argv)>1: JOBS=[j for j in JOBS if j[1][0] in sys.argv[1:]] # name models to make only those
@@ -23,6 +44,7 @@ for k,(n,a,b,s,most),grid,attr in JOBS:
     v,f,_,_=marching_cubes(g,0,spacing=(s,)*3);v=(v+a).astype('f4')
     if most and len(f)>most: v,f=fs.simplify(v,f.astype('i4'),target_count=most)
     v=np.ascontiguousarray(v,'f4');N=np.empty_like(v);A=np.empty((len(v),6),'f4');attr(k,len(v),F(v),F(N),F(A))
+    if n in CRISP: v,N,A,f=crisp(v,f.astype('i8'),lambda p:look(attr,k,p))
     flip=(np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])*N[f].mean(1)).sum(1)<0;f=f.copy();f[flip]=f[flip][:,::-1];P[n]=(v,N,A,f.astype('u4'))
 C=lambda h:np.array([(h>>16)&255,(h>>8)&255,h&255],'f4')/255
 def save(n,v,N,A,T,uv=None,mask=None):

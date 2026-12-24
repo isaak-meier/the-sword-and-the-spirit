@@ -15,7 +15,7 @@ namespace SwordAndSpirit.Presentation
         public Mesh[] pillars = new Mesh[8];
 
         [Header("Mage")]
-        public Mesh mage, mageSleeve, magePalm, mageFinger, mageFingertip, spellBook, spirit;
+        public Mesh mage, mageSleeve, mageHand, spellBook, spirit;
 
         [Header("Materials")]
         public Material character, prop, stone, floor, bannerCloth, sky, effects;

@@ -51,6 +51,19 @@ namespace SwordAndSpirit.Presentation
             if ((events & Sim.EV_BLAST) != 0) { Vector3 at = sim.blast.ToUnity(); Ring(at, 4.2f, 0.40f, art.spells[Sim.STAR]); Burst(at + Vector3.up * 0.4f, Vector3.up, 34, 11f, art.spells[Sim.STAR], 2.4f); Puff(at, Vector3.zero, 16, 0.6f, 2.6f); }
             if ((events & Sim.EV_RISE) != 0) { Vector3 at = sim.rise.ToUnity(); Ring(at, 3f, 0.4f, art.dust); Puff(at, Vector3.up * 2.5f, 24, 0.7f, 2.2f); Burst(at, Vector3.up * 1.5f, 14, 9f, art.dust, 0f); }
             if ((events & Sim.EV_SPIRIT) != 0) { Vector3 at = sim.bonk.ToUnity(); Burst(at + Vector3.up * 0.3f, Vector3.up, 16, 5f, art.spells[Sim.SPIRIT], 0.9f); }
+            Vector3 foe = sim.foeSpot.ToUnity(); var red = new Color(1f, 0.36f, 0.42f);
+            if ((events & Sim.EV_FOE) != 0) { Burst(foe + Vector3.up * 0.2f, Vector3.up, 14, 4f, red, 0.7f); }
+            if ((events & Sim.EV_FOEHIT) != 0) { Burst(foe, Vector3.up * 0.3f, 12, 7f, art.spark, 0.8f); }
+            if ((events & Sim.EV_FOEDOWN) != 0) { Burst(foe, Vector3.up * 0.5f, 30, 8f, red, 1.5f); Puff(foe, Vector3.up * 0.6f, 8, 0.4f); Ring(new Vector3(foe.x, 0f, foe.z), 1.8f, 0.3f, red); }
+            if ((events & Sim.EV_CUTSTONE) != 0 && sim.sliceCount > 0)
+            {
+                Slice s = sim.slices[sim.sliceCount - 1]; Vector3 at = s.at.ToUnity(), way = s.push.ToUnity();
+                Burst(at, way.normalized, 22, 8f, art.spark, 1.1f); Puff(at, way * 0.5f, 12, 0.42f, 1.3f); if (s.whole) { Puff(new Vector3(at.x, 0.1f, at.z), Vector3.zero, 16, 0.55f, 2f); }
+            }
+            Vector3 mage = new Vector3(sim.mageX, sim.mageY - 0.3f, sim.mageZ), ram = sim.wardSpot.ToUnity();
+            if ((events & Sim.EV_WARDHIT) != 0) { Burst(ram, (ram - mage).normalized, 20, 7f, SpellView.WardColour, 0.9f); }
+            if ((events & Sim.EV_REFLECT) != 0) { Burst(ram, (ram - mage).normalized, 40, 12f, art.parry, 1.8f); }
+            if ((events & Sim.EV_MAGEHIT) != 0) { Burst(ram, (mage - ram).normalized, 16, 6f, red, 0.6f); }
             if ((events & Sim.EV_BONK) != 0) { Burst(sim.bonk.ToUnity(), Vector3.up * 0.5f, 9, 5f, art.spells[Sim.SPIRIT], 0.6f); }
             if ((events & Sim.EV_LAND) != 0) { Puff(feet, Vector3.zero, 10, 0.34f); }
         }

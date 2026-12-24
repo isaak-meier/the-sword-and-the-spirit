@@ -23,6 +23,10 @@ controls  ->  Core.Sim  ->  Presentation
 
 `SimMage.cs` runs in the same fixed steps as the sword fight, so a stone she raises is solid for him in the same instant. `Sim.mageMode` says who the player controls; the other one stands still until there is a second player. `MageView` draws her hands and book, `SpellView` draws the spells.
 
+`SimFoes.cs` holds everything that connects the two: the sword cutting stones, the enemy spirits, the mage's shield and her being hit. The rules only record where a blade went through a stone. `StoneView` and `MeshSlicer` then cut the actual model there and close the cut faces.
+
+`HandRig` bends one hand model with fifteen finger bones. The bone positions are the same numbers as in `Tools/ModelGenerator/mage.c`, so change both together.
+
 New models: add a `Mesh` field to `ArtSet` and a `.partmesh` with the same name. It is linked automatically.
 
 ## The figure

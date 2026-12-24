@@ -42,14 +42,14 @@ super_slam = 6              # how hard your landing throws the sandbag
 
 # ---- Left-click combo ----
 strikes = 3                 # strikes in the combo, 1 to 3. 0 = plain left and right cuts
-strike_window = 0.35        # seconds after a strike in which the next click continues the combo
+strike_window = 0.10        # seconds after a strike in which the next click continues the combo
 strike_buffer = 0.4         # seconds an early click is remembered during a strike
 
 # ---- Strikes one and two ----
-side_windup = 0.10          # seconds before the blade moves
-side_active = 0.12          # seconds the blade is dangerous
-side_recovery = 0.30        # seconds to return to neutral
-side_cancel = 0.32          # share of recovery before the next cut can start
+side_windup = 0.08          # seconds before the blade moves
+side_active = 0.10          # seconds the blade is dangerous
+side_recovery = 0.26        # seconds to return to neutral
+side_cancel = 0.18          # share of recovery before the next cut can start
 side_lunge = 3.5            # forward speed during the cut
 side_reach = 2.1            # metres
 side_arc = 130              # dot only: degrees covered, centred on the dot
@@ -58,10 +58,10 @@ side_knock = 5              # how hard the bag flies
 side_freeze = 0.05          # seconds everything stops on hit
 
 # ---- Strike three ----
-third_windup = 0.21         # seconds before the blade moves
-third_active = 0.13         # seconds the blade is dangerous
-third_recovery = 0.46       # seconds to return to neutral
-third_cancel = 0.55         # share of recovery before the next cut can start
+third_windup = 0.15         # seconds before the blade moves
+third_active = 0.11         # seconds the blade is dangerous
+third_recovery = 0.40       # seconds to return to neutral
+third_cancel = 0.50         # share of recovery before the next cut can start
 third_lunge = 5.5           # forward speed during the cut
 third_reach = 2.3           # metres
 third_arc = 90              # dot only: degrees covered, centred on the dot
@@ -124,6 +124,20 @@ stone_every = 1.0           # stone: seconds between casts
 spirit_life = 14            # spirit: seconds it stays
 spirit_damage = 3           # spirit: per headbutt
 spirit_every = 1.2          # spirit: seconds between casts
+
+# ---- Mage's shield, stones and enemy spirits ----
+stone_strikes = 2           # stone: sword cuts it takes to clear one away
+ward_max = 100              # mage's shield: full strength
+ward_drain = 26             # mage's shield: strength used per second while you hold it
+ward_regen = 18             # mage's shield: strength regained per second
+ward_cost = 24              # mage's shield: strength lost per hit it stops
+ward_perfect = 0.25         # mage's shield: seconds after raising it that throw the attacker back
+mage_hits = 3               # hits she can take before she is knocked out of the sky
+mage_down = 3.5             # seconds she spends on the ground
+foe_health = 20             # enemy spirit: strikes one and two do 10 each
+foe_every = 2.4             # enemy spirit: seconds between arrivals
+foe_most = 3                # enemy spirit: how many at once
+foe_hunt = 0.5              # enemy spirit: share that fly up at the mage
 
 # ---- Sound ----
 step_volume = 0.35          # loudness of footsteps. 0 = off

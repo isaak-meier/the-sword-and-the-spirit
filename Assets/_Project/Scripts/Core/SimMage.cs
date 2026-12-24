@@ -3,7 +3,7 @@
 namespace SwordAndSpirit.Core
 {
 public struct Star { public bool on; public V from; public V to; public float t; public float time; }
-public struct Stone { public bool on; public float x; public float z; public float age; }
+public struct Stone { public bool on; public float x; public float z; public float age; public float top; public int cuts; } // top = its height, lower once it has been cut
 public struct Spirit { public bool on; public V at; public V v; public float age; public float rest; public float turn; }
 
 public partial class Sim
@@ -36,9 +36,9 @@ public partial class Sim
 
     Controls MageInput(Controls c, float dt)
     {
-        Controls h = mageHeld; h.moveX = 0.0f; h.moveY = 0.0f; h.jumpHeld = false; h.sink = false; if (!mageMode) { h.light = false; return h; }
+        Controls h = mageHeld; h.moveX = 0.0f; h.moveY = 0.0f; h.jumpHeld = false; h.sink = false; h.block = false; if (!mageMode) { h.light = false; return h; }
         mageYaw = Wrap(mageYaw + c.lookX); magePitch = Clamp(magePitch - c.lookY, -60.0f, 86.0f);
-        h.moveX = c.moveX; h.moveY = c.moveY; h.jumpHeld = c.jumpHeld; h.sink = c.sink; h.light = h.light || c.light; if (c.spell > 0) { h.spell = c.spell; }
+        h.moveX = c.moveX; h.moveY = c.moveY; h.jumpHeld = c.jumpHeld; h.sink = c.sink; h.block = c.block; h.light = h.light || c.light; if (c.spell > 0) { h.spell = c.spell; }
         return h;
     }
 
@@ -48,20 +48,21 @@ public partial class Sim
         for (int i = 0; i < SPELLS; i++) { ready[i] = M.Max(0.0f, ready[i] - dt); }
 
         // She drifts: slow to start, slow to stop
+        if (downT > 0.0f) { c = new Controls(); }
         float r = Rad(mageYaw); float mag = M.Max(1.0f, M.Sqrt(c.moveX * c.moveX + c.moveY * c.moveY)); float sx = c.moveX / mag; float sy = c.moveY / mag;
         float tx = (sx * M.Cos(r) + sy * M.Sin(r)) * mage_speed; float tz = (sy * M.Cos(r) - sx * M.Sin(r)) * mage_speed; float ty = ((c.jumpHeld ? 1.0f : 0.0f) - (c.sink ? 1.0f : 0.0f)) * mage_speed * 0.6f;
         float k = 1.0f - M.Exp(-3.5f * dt); mageVX = mageVX + (tx - mageVX) * k; mageVY = mageVY + (ty - mageVY) * k; mageVZ = mageVZ + (tz - mageVZ) * k;
-        mageX = mageX + mageVX * dt; mageY = Clamp(mageY + mageVY * dt, 8.5f, 24.0f); mageZ = mageZ + mageVZ * dt;
+        mageX = mageX + mageVX * dt; mageZ = mageZ + mageVZ * dt; StepFall(dt); StepWard(c, dt);
         float out_ = M.Sqrt(mageX * mageX + mageZ * mageZ); if (out_ > 17.0f) { mageX = mageX * 17.0f / out_; mageZ = mageZ * 17.0f / out_; }
 
         PointAt();
         if (mageMode)
         {
             if (c.spell > 0 && c.spell <= SPELLS && c.spell - 1 != spell) { spell = c.spell - 1; spellT = 0.0f; events = events | EV_PAGE; }
-            if (c.light && ready[spell] <= 0.0f && !castDue) { castKind = spell; castT = 0.0f; castDue = true; dueX = spotX; dueZ = spotZ; ready[spell] = SpellEvery(spell); events = events | EV_CAST; }
+            if (c.light && !warding && downT <= 0.0f && ready[spell] <= 0.0f && !castDue) { castKind = spell; castT = 0.0f; castDue = true; dueX = spotX; dueZ = spotZ; ready[spell] = SpellEvery(spell); events = events | EV_CAST; }
         }
         if (castDue && castT >= CAST_LEAD) { castDue = false; Release(); } // the spell leaves when the gesture lands
-        StepStars(dt); StepStones(dt); StepSpirits(dt);
+        StepStars(dt); StepStones(dt); StepSpirits(dt); StepFoes(dt);
     }
 
     // Where her finger points on the arena floor
@@ -86,10 +87,10 @@ public partial class Sim
         if (castKind == STONE)
         {
             int slot = 0; for (int i = 0; i < stones.Length; i++) { if (!stones[i].on) { slot = i; break; } if (stones[i].age > stones[slot].age) { slot = i; } }
-            stones[slot].on = true; stones[slot].x = dueX; stones[slot].z = dueZ; stones[slot].age = 0.0f; rise = Vec(dueX, 0.0f, dueZ); events = events | EV_RISE; AddShake(0.25f);
+            stones[slot].on = true; stones[slot].x = dueX; stones[slot].z = dueZ; stones[slot].age = 0.0f; stones[slot].top = STONE_H; stones[slot].cuts = 0; rise = Vec(dueX, 0.0f, dueZ); events = events | EV_RISE; AddShake(0.25f);
             float px = x - dueX; float pz = z - dueZ;
             if (px * px + pz * pz < 1.1f && y < 0.6f && state != DASH) { ClearQueue(); blocking = false; charging = false; charge = 0.0f; Enter(MOVE); vy = stone_launch; y = 0.02f; super = true; jumping = false; airT = coyote + 1.0f; events = events | EV_LAUNCH; } // up he goes
-            Push(dueX, dueZ, 1.8f, 9.0f);
+            Push(dueX, dueZ, 1.8f, 9.0f); BlastFoes(Vec(dueX, 0.5f, dueZ), 1.4f, 12.0f);
             return;
         }
         int oldest = 0; for (int i = 0; i < spirits.Length; i++) { if (!spirits[i].on) { oldest = i; break; } if (spirits[i].age > spirits[oldest].age) { oldest = i; } }
@@ -112,7 +113,7 @@ public partial class Sim
         {
             if (!stars[i].on) { continue; }
             stars[i].t = stars[i].t + dt; if (stars[i].t < stars[i].time) { continue; }
-            stars[i].on = false; blast = stars[i].to; events = events | EV_BLAST; float hit = Push(blast.x, blast.z, star_radius, star_damage * 0.55f);
+            stars[i].on = false; blast = stars[i].to; events = events | EV_BLAST; BlastFoes(blast, star_radius, star_damage); float hit = Push(blast.x, blast.z, star_radius, star_damage * 0.55f);
             if (hit > 0.0f) { totalDamage = totalDamage + star_damage * hit; combo = combo + 1; comboT = 0.0f; }
             if (mageMode) { AddShake(0.25f); } else { AddShake(0.45f); }
         }
@@ -131,6 +132,8 @@ public partial class Sim
         return M.Min(up, Clamp((stone_life - s.age) / 0.6f, 0.0f, 1.0f));
     }
 
+    public float StoneTop(int i) { return StoneUp(i) * stones[i].top; }
+
     void StepStones(float dt) { for (int i = 0; i < stones.Length; i++) { if (!stones[i].on) { continue; } stones[i].age = stones[i].age + dt; if (stones[i].age > stone_life) { stones[i].on = false; } } }
 
     // Stones are solid: they block the way and the sandbag
@@ -138,7 +141,7 @@ public partial class Sim
     {
         for (int i = 0; i < stones.Length; i++)
         {
-            float top = StoneUp(i) * STONE_H; if (top < 0.3f) { continue; }
+            float top = StoneTop(i); if (top < 0.3f) { continue; }
             if (y < top - 0.1f) { if (y > 0.0f && y > top - 1.2f) { SlideOff(stones[i].x, stones[i].z, STONE_R + BODY_R); } else { PushOut(stones[i].x, stones[i].z, STONE_R + BODY_R); } }
             float dx = bagX - stones[i].x; float dz = bagZ - stones[i].z; float d = M.Sqrt(dx * dx + dz * dz); float r = STONE_R + BAG_R;
             if (d < r && d > 0.01f && bagState == 0)
@@ -156,7 +159,8 @@ public partial class Sim
         {
             Spirit s = spirits[i]; if (!s.on) { continue; }
             s.age = s.age + dt; s.rest = s.rest - dt; if (s.age > spirit_life) { s.on = false; spirits[i] = s; bonk = s.at; events = events | EV_BONK; continue; }
-            float dx = bagX - s.at.x; float dz = bagZ - s.at.z; float d = M.Max(0.01f, M.Sqrt(dx * dx + dz * dz)); s.turn = TurnTo(s.turn, Deg(M.Atan2(dx, dz)), 420.0f * dt);
+            float goX = bagX; float goZ = bagZ; int prey = NearestFoe(s.at, 9.0f); if (prey >= 0) { goX = foes[prey].at.x; goZ = foes[prey].at.z; } float wide = prey >= 0 ? 0.24f : BAG_R;
+            float dx = goX - s.at.x; float dz = goZ - s.at.z; float d = M.Max(0.01f, M.Sqrt(dx * dx + dz * dz)); s.turn = TurnTo(s.turn, Deg(M.Atan2(dx, dz)), 420.0f * dt);
             if (s.at.y <= 0.0f && s.rest <= 0.0f)
             {
                 float go = 3.4f; float up = 2.6f; if (d < 1.9f) { go = 6.5f; up = 3.2f; } // close enough: throw yourself at it
@@ -164,9 +168,10 @@ public partial class Sim
             }
             bool flying = s.at.y > 0.0f; s.v.y = s.v.y - 17.0f * dt; s.at = Add(s.at, Mul(s.v, dt));
             if (s.at.y < 0.0f) { s.at.y = 0.0f; s.v = Vec(0.0f, 0.0f, 0.0f); if (flying) { s.rest = M.Max(s.rest, 0.08f); } }
-            if (d < BAG_R + 0.34f && s.at.y > 0.02f && s.rest < 0.1f)
+            if (d < wide + 0.34f && s.at.y > 0.02f && s.rest < 0.1f)
             {
-                bagVX = bagVX + dx / d * 3.2f; bagVZ = bagVZ + dz / d * 3.2f; bagSquash = M.Max(bagSquash, 0.35f); totalDamage = totalDamage + spirit_damage; if (bagState == 1) { bagState = 0; bagT = 0.0f; }
+                if (prey >= 0) { HurtFoe(prey, spirit_damage * 2.5f, dx / d * 4.0f, dz / d * 4.0f); }
+                else { bagVX = bagVX + dx / d * 3.2f; bagVZ = bagVZ + dz / d * 3.2f; bagSquash = M.Max(bagSquash, 0.35f); totalDamage = totalDamage + spirit_damage; if (bagState == 1) { bagState = 0; bagT = 0.0f; } }
                 s.v = Vec(-dx / d * 3.6f, 3.4f, -dz / d * 3.6f); s.rest = 0.75f; bonk = Vec(s.at.x + dx / d * 0.3f, s.at.y + 0.4f, s.at.z + dz / d * 0.3f); events = events | EV_BONK;
             }
             for (int j = 0; j < spirits.Length; j++) // give each other room
@@ -184,7 +189,7 @@ public partial class Sim
         if (mageMode)
         {
             float jolt = shake * shake * 0.05f * cam_shake; eyeX = mageWasX + (mageX - mageWasX) * alpha + M.Sin(shakeT * 97.0f) * jolt; eyeZ = mageWasZ + (mageZ - mageWasZ) * alpha + M.Sin(shakeT * 89.0f + 2.0f) * jolt;
-            eyeY = mageWasY + (mageY - mageWasY) * alpha + M.Sin(hover * 1.1f) * 0.10f + M.Sin(shakeT * 113.0f + 1.0f) * jolt; lookYaw = mageYaw; lookPitch = magePitch; fov = 70.0f; eyeRoll = -(mageVX * M.Cos(Rad(mageYaw)) - mageVZ * M.Sin(Rad(mageYaw))) * 0.35f;
+            eyeY = mageWasY + (mageY - mageWasY) * alpha + M.Sin(hover * 1.1f) * 0.10f * Clamp((mageY - 2.0f) * 0.3f, 0.0f, 1.0f) + M.Sin(shakeT * 113.0f + 1.0f) * jolt; lookYaw = mageYaw; lookPitch = magePitch; fov = 70.0f; eyeRoll = -(mageVX * M.Cos(Rad(mageYaw)) - mageVZ * M.Sin(Rad(mageYaw))) * 0.35f; if (downT > 0.0f) { eyeRoll = eyeRoll + 9.0f * Smooth(downT); }
         }
         if (swoop >= 1.0f) { return; }
         swoop = M.Min(1.0f, swoop + dt / 0.55f); float k = swoop * swoop * (3.0f - 2.0f * swoop); k = k * k * (3.0f - 2.0f * k);

@@ -12,6 +12,7 @@ namespace SwordAndSpirit.Game
         [SerializeField] SwordAudio sound;
 
         public Sim Sim { get; private set; }
+        public Camera View => view;
         public string FeelNote => feel.Note;
 
         FeelTuning feel;
@@ -68,7 +69,7 @@ namespace SwordAndSpirit.Game
             arena.Draw(Sim, eye.position);
             slash.Draw(Sim, eye.position, dt);
             effects.Draw(Sim, eye, dt);
-            spells.Draw(Sim, eye);
+            spells.Draw(Sim, eye, dt);
             mage.Draw(Sim, eye, dt);
         }
     }

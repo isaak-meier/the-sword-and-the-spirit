@@ -31,7 +31,7 @@ namespace SwordAndSpirit.Tests
         public void FirstStrikeLandsOnTime()
         {
             var result = Play(Fight(1.8f), new Controls { light = true }, 1f);
-            Assert.That(result.firstHit, Is.EqualTo(0.18f).Within(0.02f));
+            Assert.That(result.firstHit, Is.EqualTo(0.15f).Within(0.02f));
         }
 
         [Test]
@@ -49,7 +49,7 @@ namespace SwordAndSpirit.Tests
         {
             Assert.That(Strikes(3, 0.3f), Is.EqualTo("5 6 7"));
             Assert.That(Strikes(4, 0.3f), Is.EqualTo("5 6 7 5"));
-            Assert.That(Strikes(2, 1.5f), Is.EqualTo("5 5")); // too slow: the combo starts over
+            Assert.That(Strikes(2, 0.65f), Is.EqualTo("5 5")); // too slow: the combo starts over
             var sim = new Sim();
             Assert.That(sim.Damage(Sim.STRIKE1), Is.LessThan(sim.Damage(Sim.STRIKE3)));
         }
@@ -183,6 +183,59 @@ namespace SwordAndSpirit.Tests
             Sim sim = Mage(Sim.STONE, 0f, -6f); float top = 0f;
             for (int i = 0; i < 90; i++) { sim.Frame(new Controls(), 1f / 60f); top = System.Math.Max(top, sim.y); }
             Assert.That(3f, Is.LessThan(top));
+        }
+
+        static Sim BesideStone()
+        {
+            Sim sim = Fight(6f); sim.stones[0] = new Stone { on = true, x = 0f, z = -4.4f, age = 1f, top = Sim.STONE_H }; return sim;
+        }
+
+        [Test]
+        public void TheSwordCutsStones()
+        {
+            Sim once = BesideStone(); Play(once, new Controls { light = true }, 0.5f);
+            Assert.That(once.stones[0].on, Is.EqualTo(true)); Assert.That(once.stones[0].top, Is.LessThan(1.6)); // the top slid off
+            Play(once, new Controls { light = true }, 0.5f);
+            Assert.That(once.stones[0].on, Is.EqualTo(false));
+            Sim heavy = BesideStone(); Play(heavy, new Controls { heavy = true }, 0.8f);
+            Assert.That(heavy.stones[0].on, Is.EqualTo(false)); // one heavy cut is enough
+        }
+
+        [Test]
+        public void TheSwordCutsDownEnemySpirits()
+        {
+            Sim sim = Fight(6f); sim.foes[0] = new Foe { on = true, health = sim.foe_health, at = new V { x = 0f, y = 0f, z = -4.6f }, hurt = 9f, rest = 9f };
+            int events = Play(sim, new Controls { light = true }, 0.3f).events; Assert.That(events & Sim.EV_FOEHIT, Is.Not.Zero);
+            sim.foes[0].at = new V { x = 0f, y = 0f, z = sim.z + 1.4f }; sim.foes[0].rest = 9f;
+            events = Play(sim, new Controls { light = true }, 0.6f).events; Assert.That(events & Sim.EV_FOEDOWN, Is.Not.Zero);
+        }
+
+        // Sends one flying enemy at the mage. She raises her shield when it starts to charge, or keeps it down.
+        static (Sim sim, int events) Raid(int count, bool shield, float late)
+        {
+            Sim sim = Fight(6f); sim.SwapTo(true); int events = 0;
+            for (int n = 0; n < count; n++)
+            {
+                sim.foes[0] = new Foe { on = true, hunter = true, health = 10f, at = new V { x = sim.mageX, y = sim.mageY - 3f, z = sim.mageZ + 4f }, hurt = 9f, age = 2f };
+                for (int i = 0; i < 480 && sim.foes[0].on; i++) { float w = sim.foes[0].wind; sim.Frame(new Controls { block = shield && w > late && w < 1.2f }, Sim.TICK); int e = sim.TakeEvents(); events |= e; if ((e & (Sim.EV_MAGEHIT | Sim.EV_WARDHIT)) != 0) { break; } }
+            }
+            return (sim, events);
+        }
+
+        [Test]
+        public void TheShieldStopsAttackersAndGoodTimingThrowsThemBack()
+        {
+            Assert.That(Raid(1, false, 0f).events & Sim.EV_MAGEHIT, Is.Not.Zero);
+            var early = Raid(1, true, 0.05f); Assert.That(early.events & Sim.EV_WARDHIT, Is.Not.Zero); Assert.That(early.events & Sim.EV_MAGEHIT, Is.EqualTo(0));
+            var timed = Raid(1, true, 0.76f); Assert.That(timed.events & Sim.EV_REFLECT, Is.Not.Zero); Assert.That(timed.sim.foes[0].on, Is.EqualTo(false));
+        }
+
+        [Test]
+        public void ThreeHitsKnockTheMageDownAndSheGetsBackUp()
+        {
+            var raid = Raid(3, false, 0f); Assert.That(raid.events & Sim.EV_FALL, Is.Not.Zero); raid.sim.foes[0].on = false; float low = 99f;
+            for (int i = 0; i < 900; i++) { raid.sim.Frame(new Controls(), Sim.TICK); low = System.Math.Min(low, raid.sim.mageY); }
+            Assert.That(low, Is.LessThan(1.5)); Assert.That(8.4f, Is.LessThan(raid.sim.mageY)); Assert.That(raid.sim.mageHealth, Is.EqualTo(3));
         }
 
         [Test]

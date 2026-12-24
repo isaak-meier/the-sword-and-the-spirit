@@ -29,6 +29,7 @@ namespace SwordAndSpirit.Game
                 c.jump = k.spaceKey.wasPressedThisFrame;
                 c.jumpHeld = k.spaceKey.isPressed;
                 if (k.tKey.wasPressedThisFrame) { sim.bagFights = !sim.bagFights; }
+                c.foes = k.rKey.wasPressedThisFrame;
                 c.swap = k.tabKey.wasPressedThisFrame;
                 c.sink = k.leftShiftKey.isPressed;
                 if (k.digit1Key.wasPressedThisFrame) { c.spell = 1; }
@@ -67,6 +68,7 @@ namespace SwordAndSpirit.Game
                 c.jump |= g.buttonSouth.wasPressedThisFrame;
                 c.jumpHeld |= g.buttonSouth.isPressed;
                 c.light |= sim.mageMode && g.rightTrigger.wasPressedThisFrame;
+                c.foes |= g.dpad.down.wasPressedThisFrame;
                 c.swap |= g.selectButton.wasPressedThisFrame;
                 c.sink |= g.buttonEast.isPressed;
                 if (g.dpad.right.wasPressedThisFrame) { c.spell = (sim.spell + 1) % Sim.SPELLS + 1; }

@@ -25,6 +25,7 @@ public struct Controls
     public bool light; public bool heavy; public bool thrust; public bool dash; public bool jump; // pressed this frame
     public bool block; public bool jumpHeld; public bool lightHeld; // held
     public bool swap; public int spell;          // swap = change character. spell = 1, 2 or 3 to pick one, 0 = no change
+    public bool foes;                            // turn enemy spirits on or off
     public bool sink;                            // held: the mage drifts down
     public bool mouseLook;                       // look came from a mouse (the no-dot mode reads flicks from it)
 }
@@ -84,24 +85,36 @@ public partial class Sim
     public float spirit_life = 14.0f; // spirit: seconds it stays
     public float spirit_damage = 3.0f; // spirit: per headbutt
     public float spirit_every = 1.2f; // spirit: seconds between casts
+    public float stone_strikes = 2.0f; // stone: sword cuts it takes to clear one away
+    public float ward_max = 100.0f; // mage's shield: full strength
+    public float ward_drain = 26.0f; // mage's shield: strength used per second while you hold it
+    public float ward_regen = 18.0f; // mage's shield: strength regained per second
+    public float ward_cost = 24.0f; // mage's shield: strength lost per hit it stops
+    public float ward_perfect = 0.25f; // mage's shield: seconds after raising it that throw the attacker back
+    public float mage_hits = 3.0f; // hits she can take before she is knocked out of the sky
+    public float mage_down = 3.5f; // seconds she spends on the ground
+    public float foe_health = 20.0f; // enemy spirit: strikes one and two do 10 each
+    public float foe_every = 2.4f; // enemy spirit: seconds between arrivals
+    public float foe_most = 3.0f; // enemy spirit: how many at once
+    public float foe_hunt = 0.5f; // enemy spirit: share that fly up at the mage
     public float step_length = 1.0f; // 1 = natural. Higher = longer, slower strides
     public float strikes = 3.0f; // strikes in the left-click combo, 1 to 3. 0 = plain left and right cuts
-    public float strike_window = 0.35f; // seconds after a strike in which the next click continues the combo
+    public float strike_window = 0.10f; // seconds after a strike in which the next click continues the combo
     public float strike_buffer = 0.4f; // seconds an early click is remembered during a strike
-    public float side_windup = 0.10f; // seconds before the blade moves
-    public float side_active = 0.12f; // seconds the blade is dangerous
-    public float side_recovery = 0.30f; // seconds to return to neutral
-    public float side_cancel = 0.32f; // share of recovery before the next cut can start
+    public float side_windup = 0.08f; // seconds before the blade moves
+    public float side_active = 0.10f; // seconds the blade is dangerous
+    public float side_recovery = 0.26f; // seconds to return to neutral
+    public float side_cancel = 0.18f; // share of recovery before the next cut can start
     public float side_lunge = 3.5f; // forward speed during the cut
     public float side_reach = 2.1f; // metres
     public float side_arc = 130.0f; // dot only: degrees covered, centred on the dot
     public float side_damage = 10.0f; // also drives camera shake
     public float side_knock = 5.0f; // how hard the bag flies
     public float side_freeze = 0.05f; // seconds everything stops on hit
-    public float third_windup = 0.21f; // seconds before the blade moves
-    public float third_active = 0.13f; // seconds the blade is dangerous
-    public float third_recovery = 0.46f; // seconds to return to neutral
-    public float third_cancel = 0.55f; // share of recovery before the next cut can start
+    public float third_windup = 0.15f; // seconds before the blade moves
+    public float third_active = 0.11f; // seconds the blade is dangerous
+    public float third_recovery = 0.40f; // seconds to return to neutral
+    public float third_cancel = 0.50f; // share of recovery before the next cut can start
     public float third_lunge = 5.5f; // forward speed during the cut
     public float third_reach = 2.3f; // metres
     public float third_arc = 90.0f; // dot only: degrees covered, centred on the dot
@@ -197,6 +210,18 @@ public partial class Sim
         if (name == "spirit_life") { spirit_life = value; return true; }
         if (name == "spirit_damage") { spirit_damage = value; return true; }
         if (name == "spirit_every") { spirit_every = value; return true; }
+        if (name == "stone_strikes") { stone_strikes = value; return true; }
+        if (name == "ward_max") { ward_max = value; return true; }
+        if (name == "ward_drain") { ward_drain = value; return true; }
+        if (name == "ward_regen") { ward_regen = value; return true; }
+        if (name == "ward_cost") { ward_cost = value; return true; }
+        if (name == "ward_perfect") { ward_perfect = value; return true; }
+        if (name == "mage_hits") { mage_hits = value; return true; }
+        if (name == "mage_down") { mage_down = value; return true; }
+        if (name == "foe_health") { foe_health = value; return true; }
+        if (name == "foe_every") { foe_every = value; return true; }
+        if (name == "foe_most") { foe_most = value; return true; }
+        if (name == "foe_hunt") { foe_hunt = value; return true; }
         if (name == "step_length") { step_length = value; return true; }
         if (name == "strikes") { strikes = value; return true; }
         if (name == "strike_window") { strike_window = value; return true; }
@@ -277,6 +302,7 @@ public partial class Sim
     public const int EV_PARRY = 16; public const int EV_BLOCK = 32; public const int EV_DASH = 64; public const int EV_JUMP = 128;
     public const int EV_LAND = 256; public const int EV_HURT = 512; public const int EV_BREAK = 1024; public const int EV_STEP = 2048;
     public const int EV_LAUNCH = 4096; public const int EV_SLAM = 8192; public const int EV_CAST = 16384; public const int EV_BLAST = 32768; public const int EV_RISE = 65536; public const int EV_SPIRIT = 131072; public const int EV_BONK = 262144; public const int EV_SWAP = 524288; public const int EV_PAGE = 1048576;
+    public const int EV_CUTSTONE = 1 << 21; public const int EV_FOE = 1 << 22; public const int EV_FOEHIT = 1 << 23; public const int EV_FOEDOWN = 1 << 24; public const int EV_WARD = 1 << 25; public const int EV_WARDHIT = 1 << 26; public const int EV_REFLECT = 1 << 27; public const int EV_MAGEHIT = 1 << 28; public const int EV_FALL = 1 << 29;
     public const float TICK = 1.0f / 120.0f;
     public const float BODY_R = 0.4f; public const float BAG_R = 0.38f; public const float ARENA_R = 15.0f;
     public const int PILLARS = 8; public const float PILLAR_R = 0.7f; public const float PILLAR_RING = 11.0f;
@@ -295,7 +321,7 @@ public partial class Sim
     public float prevX = 0.0f; public float prevY = 0.0f; public float prevZ = -5.0f; public float prevYaw = 0.0f;
 
     // Super jump: hold guard, hold jump to charge, let go to launch
-    public float charge = 0.0f; public bool charging = false; public bool super = false; public float slam = 0.0f; public float slamT = 9.0f; bool jumpWas = false; float tilt = 0.0f;
+    public float charge = 0.0f; public bool charging = false; public bool super = false; public float slam = 0.0f; public float slamT = 9.0f; bool jumpWas = false; float tilt = 0.0f; float camBack = 4.0f; // camera distance right now; shorter when something is in the way
 
     // Sandbag
     public float bagX = 0.0f; public float bagZ = 0.0f; public float bagVX = 0.0f; public float bagVZ = 0.0f;
@@ -349,6 +375,7 @@ public partial class Sim
     {
         if (dt > 0.1f) { dt = 0.1f; }
         if (c.swap) { SwapTo(!mageMode); }
+        if (c.foes) { foesOn = !foesOn; foeT = foe_every; if (!foesOn) { for (int i = 0; i < foes.Length; i++) { foes[i].on = false; } } }
         mageHeld = MageInput(c, dt); if (mageMode) { c = new Controls(); } // whoever you are not playing stands still
         bool draw = cut_angle > 1.5f && DotWanted(c);
         if (!draw) { drawing = false; }
@@ -548,6 +575,7 @@ public partial class Sim
         {
             SwingSound();
             if (!cutHit) { TryHit(); }
+            HitMagic();
             if (state == CUT && t >= Windup(cut) + Active(cut) + Recovery(cut)) { Enter(MOVE); }
         }
         StepBag(dt);
@@ -652,7 +680,7 @@ public partial class Sim
         stepFoot = kind == STRIKE2 ? 1 : 0;
         if (kind == 0) { kind = TO_LEFT; if (lastSide == TO_LEFT) { kind = TO_RIGHT; } }
         if (kind == TO_LEFT || kind == TO_RIGHT) { lastSide = kind; }
-        cut = kind; cutHit = false;
+        cut = kind; cutHit = false; stonesCut = 0; foesCut = 0;
         dotCut = bufDot; swipeLock = false; cutRoll = 0.0f; cutAngle = 0.0f; if (kind == TO_LEFT) { cutAngle = 180.0f; }
         if (Angled() && IsSide(kind) && bufFlick > 0.0f) { SetAngle(bufAngle); }
         if (dotCut) { AimCut(); } else { SteerCut(wx, wz, mag); }
@@ -694,13 +722,20 @@ public partial class Sim
     public void SteerCut(float wx, float wz, float mag)
     {
         cutPitch = 0.0f; faceTo = yaw; if (mag > 0.3f) { faceTo = Deg(M.Atan2(wx, wz)); }
-        float bx = bagX - x; float bz = bagZ - z;
-        if (M.Sqrt(bx * bx + bz * bz) >= 5.0f) { return; }
-        float toBag = Deg(M.Atan2(bx, bz));
-        bool pushed = M.Abs(Wrap(toBag - faceTo)) < 70.0f;
-        bool close = M.Sqrt(bx * bx + bz * bz) < Reach(cut) + 1.0f;
-        bool looking = M.Abs(Wrap(toBag - yaw)) < 70.0f || M.Abs(Wrap(toBag - camYaw)) < 70.0f;
-        if (pushed || (close && looking)) { faceTo = toBag; }
+        float best = 99.0f; float want = faceTo;
+        Consider(bagX, bagZ, 0.0f, wx, wz, mag, ref best, ref want);
+        for (int i = 0; i < foes.Length; i++) { if (foes[i].on && M.Abs(foes[i].at.y - y) < 2.2f) { Consider(foes[i].at.x, foes[i].at.z, -1.5f, wx, wz, mag, ref best, ref want); } } // enemies first
+        for (int i = 0; i < stones.Length; i++) { if (StoneTop(i) > 0.4f) { Consider(stones[i].x, stones[i].z, 0.6f, wx, wz, mag, ref best, ref want); } }
+        faceTo = want;
+    }
+
+    // A target close to where he is heading pulls the cut in. Lower score wins.
+    void Consider(float px, float pz, float handicap, float wx, float wz, float mag, ref float best, ref float want)
+    {
+        float bx = px - x; float bz = pz - z; float d = M.Sqrt(bx * bx + bz * bz); if (d >= 5.0f) { return; }
+        float to = Deg(M.Atan2(bx, bz)); float off = M.Abs(Wrap(to - faceTo)); bool pushed = off < 70.0f; bool close = d < Reach(cut) + 1.0f;
+        bool looking = M.Abs(Wrap(to - yaw)) < 70.0f || M.Abs(Wrap(to - camYaw)) < 70.0f; if (!pushed && !(close && looking)) { return; }
+        float score = d + off * 0.03f + handicap; if (score < best) { best = score; want = to; }
     }
 
     // Finds what the dot is over: the bag, a pillar, the floor, or open air.
@@ -722,14 +757,14 @@ public partial class Sim
     {
         float cy = Rad(camYaw); float cp = Rad(camPitch); float th = TanHalf();
         float ux = M.Sin(cy) * M.Cos(cp); float uy = -M.Sin(cp); float uz = M.Cos(cy) * M.Cos(cp);
-        float ox = camX - ux * cam_distance + M.Cos(cy) * cam_shoulder; float oz = camZ - uz * cam_distance - M.Sin(cy) * cam_shoulder;
-        float oy = M.Max(0.25f, camY + cam_height - uy * cam_distance);
+        float ox = camX - ux * camBack + M.Cos(cy) * cam_shoulder; float oz = camZ - uz * camBack - M.Sin(cy) * cam_shoulder;
+        float oy = M.Max(0.25f, camY + cam_height - uy * camBack);
         // forward + right + up, by how far the spot is from the middle
         float fx = ux + M.Cos(cy) * sx * th + M.Sin(cy) * M.Sin(cp) * sy * th;
         float fy = uy + M.Cos(cp) * sy * th;
         float fz = uz - M.Sin(cy) * sx * th + M.Cos(cy) * M.Sin(cp) * sy * th;
         float fl = M.Sqrt(fx * fx + fy * fy + fz * fz); fx = fx / fl; fy = fy / fl; fz = fz / fl;
-        float skip = cam_distance * 0.85f; float best = 40.0f; castBag = false; // ignore anything between the camera and you
+        float skip = camBack * 0.85f; float best = 40.0f; castBag = false; // ignore anything between the camera and you
         if (fy < -0.001f) { float f = -oy / fy; if (f > skip && f < best) { best = f; } }
         for (int i = 0; i < PILLARS; i++)
         {
@@ -904,26 +939,29 @@ public partial class Sim
         }
     }
 
-    public void TakeHit()
+    public void TakeHit() { TakeHitFrom(bagX, bagZ, true); }
+
+    // Something at (px, pz) hits him. Returns true if he parried.
+    public bool TakeHitFrom(float px, float pz, bool bag)
     {
-        float bx = bagX - x; float bz = bagZ - z;
+        float bx = px - x; float bz = pz - z; float bl = M.Max(0.01f, M.Sqrt(bx * bx + bz * bz)); float outX = -bx / bl; float outZ = -bz / bl; if (bag) { outX = bagDirX; outZ = bagDirZ; }
         bool facing = M.Abs(Wrap(Deg(M.Atan2(bx, bz)) - yaw)) < 90.0f;
         if (blocking && facing && blockT <= parry_window)
         {
             guard = M.Min(guard_max, guard + parry_refund); freeze = 0.10f; AddShake(0.5f);
-            bagVX = -bagDirX * 10.0f; bagVZ = -bagDirZ * 10.0f; events = events | EV_PARRY;
-            return;
+            if (bag) { bagVX = -bagDirX * 10.0f; bagVZ = -bagDirZ * 10.0f; } events = events | EV_PARRY;
+            return true;
         }
         if (blocking && facing)
         {
-            guard = guard - block_cost; freeze = 0.04f; AddShake(0.3f); vx = bagDirX * 6.0f; vz = bagDirZ * 6.0f;
-            bagVX = -bagDirX * 3.0f; bagVZ = -bagDirZ * 3.0f; events = events | EV_BLOCK;
-            if (guard > 0.0f) { return; }
+            guard = guard - block_cost; freeze = 0.04f; AddShake(0.3f); vx = outX * 6.0f; vz = outZ * 6.0f;
+            if (bag) { bagVX = -bagDirX * 3.0f; bagVZ = -bagDirZ * 3.0f; } events = events | EV_BLOCK;
+            if (guard > 0.0f) { return false; }
             guard = guard_max * 0.4f; blocking = false; stunFor = 0.9f; ClearQueue(); Enter(STUN); events = events | EV_BREAK;
-            return;
+            return false;
         }
-        blocking = false; combo = 0; stunFor = 0.35f; ClearQueue(); Enter(STUN); freeze = 0.07f; AddShake(0.8f);
-        vx = bagDirX * 8.0f; vz = bagDirZ * 8.0f; events = events | EV_HURT;
+        blocking = false; charging = false; charge = 0.0f; combo = 0; stunFor = 0.35f; ClearQueue(); Enter(STUN); freeze = 0.07f; AddShake(0.8f);
+        vx = outX * 8.0f; vz = outZ * 8.0f; events = events | EV_HURT; return false;
     }
 
     public float GuardYaw()
@@ -980,6 +1018,20 @@ public partial class Sim
     }
 
     // ---- Camera ----
+    // How far back the camera can go before a pillar or a stone gets between it and him
+    float Room(float fx, float fy, float fz, float sideX, float sideZ)
+    {
+        float best = cam_distance;
+        for (int i = 0; i < PILLARS + stones.Length; i++)
+        {
+            bool stone = i >= PILLARS; int k = i - PILLARS; float top = stone ? StoneTop(k) : PillarTop(i); if (top < 0.5f) { continue; }
+            float px = stone ? stones[k].x : PillarX(i); float pz = stone ? stones[k].z : PillarZ(i); float r = stone ? STONE_R + 0.15f : PILLAR_R + 0.10f;
+            float ox = camX + sideX; float oz = camZ + sideZ; if ((ox - px) * (ox - px) + (oz - pz) * (oz - pz) < r * r) { continue; }
+            float hit = RayPost(ox, oz, -fx, -fz, px, pz, r); if (hit > 0.0f && hit < best && camY + cam_height - fy * hit < top) { best = hit; }
+        }
+        return M.Max(1.1f, best - 0.15f * (best < cam_distance ? 1.0f : 0.0f));
+    }
+
     public void AddShake(float amount) { shake = M.Min(1.2f, shake + amount); }
 
     public void Camera(float dt)
@@ -990,8 +1042,9 @@ public partial class Sim
         float lookDown = 0.0f; if (super) { lookDown = Clamp((py - 5.0f) * 1.1f, 0.0f, 26.0f); } tilt = tilt + (lookDown - tilt) * (1.0f - M.Exp(-3.5f * dt)); // the higher he flies, the more of the arena you see
         float cy = Rad(camYaw); float cp = Rad(M.Min(camPitch + tilt, 72.0f));
         float fx = M.Sin(cy) * M.Cos(cp); float fy = -M.Sin(cp); float fz = M.Cos(cy) * M.Cos(cp);
-        eyeX = camX - fx * cam_distance + M.Cos(cy) * cam_shoulder; eyeZ = camZ - fz * cam_distance - M.Sin(cy) * cam_shoulder;
-        eyeY = M.Max(0.25f, camY + cam_height - fy * cam_distance);
+        float room = Room(fx, fy, fz, M.Cos(cy) * cam_shoulder, -M.Sin(cy) * cam_shoulder); if (dt <= 0.0f) { camBack = room; } else { camBack = camBack + (room - camBack) * (1.0f - M.Exp((room < camBack ? -30.0f : -4.0f) * dt)); }
+        eyeX = camX - fx * camBack + M.Cos(cy) * cam_shoulder; eyeZ = camZ - fz * camBack - M.Sin(cy) * cam_shoulder;
+        eyeY = M.Max(0.25f, camY + cam_height - fy * camBack);
         shake = shake * M.Exp(-9.0f * dt); shakeT = shakeT + dt;
         float s = shake * shake * 0.22f * cam_shake;
         eyeX = eyeX + M.Sin(shakeT * 97.0f) * s; eyeY = eyeY + M.Sin(shakeT * 113.0f + 1.0f) * s; eyeZ = eyeZ + M.Sin(shakeT * 89.0f + 2.0f) * s;
@@ -1003,10 +1056,10 @@ public partial class Sim
 
     // ---- Sound: every effect is generated, so there are no files to import ----
     // kind: 0 swing, 1 heavy swing, 2 hit, 3 big hit, 4 parry, 5 block, 6 dash, 7 step, 8 hurt,
-    // 9 charging, 10 launch, 11 slam, 12 cast, 13 star blast, 14 stone rising, 15 spirit
+    // 9 charging, 10 launch, 11 slam, 12 cast, 13 star blast, 14 stone rising, 15 spirit, 16 stone cut, 17 shield up, 18 shield hit, 19 enemy down, 20 enemy arrives
     public static float SoundLength(int kind)
     {
-        if (kind == 9) { return 1.2f; } if (kind == 10) { return 0.8f; } if (kind == 11) { return 0.9f; } if (kind == 12) { return 0.5f; } if (kind == 13) { return 0.7f; } if (kind == 14) { return 0.7f; } if (kind == 15) { return 0.5f; }
+        if (kind == 9) { return 1.2f; } if (kind == 10) { return 0.8f; } if (kind == 11) { return 0.9f; } if (kind == 12) { return 0.5f; } if (kind == 13) { return 0.7f; } if (kind == 14) { return 0.7f; } if (kind == 15) { return 0.5f; } if (kind == 16) { return 0.6f; } if (kind == 17) { return 0.5f; } if (kind == 18) { return 0.6f; } if (kind == 19) { return 0.35f; } if (kind == 20) { return 0.6f; }
         if (kind == 4) { return 0.9f; } if (kind == 3) { return 0.45f; } if (kind == 1) { return 0.42f; } if (kind == 7) { return 0.08f; }
         return 0.26f;
     }
@@ -1029,6 +1082,11 @@ public partial class Sim
         if (kind == 13) { return M.Sin(T * (110.0f * s - 70.0f * s * s)) * M.Exp(-s * 8.0f) * 0.8f + noise * M.Exp(-s * 30.0f) * 0.4f + (M.Sin(T * 1568.0f * s) + M.Sin(T * 2093.0f * s) * 0.6f) * M.Exp(-s * 7.0f) * 0.10f; }
         if (kind == 14) { return (low * 2.4f + M.Sin(T * 52.0f * s) * 0.5f) * M.Sin(M.Min(1.0f, p * 1.3f) * 3.14159f) * 0.9f + noise * M.Exp(-s * 14.0f) * 0.12f; }
         if (kind == 15) { float f = 620.0f; if (s > 0.09f) { f = 930.0f; } if (s > 0.18f) { f = 1240.0f; } return M.Sin(T * f * s) * M.Exp(-s * 7.0f) * 0.28f; }
+        if (kind == 16) { return noise * M.Exp(-s * 60.0f) * 0.8f + M.Sin(T * (170.0f * s - 160.0f * s * s)) * M.Exp(-s * 16.0f) * 0.6f + low * 2.0f * M.Exp(-s * 7.0f) * (0.6f + 0.4f * M.Sin(T * 23.0f * s)); }
+        if (kind == 17) { return (M.Sin(T * (392.0f * s + 220.0f * s * s)) + M.Sin(T * (588.0f * s + 330.0f * s * s)) * 0.6f) * M.Min(1.0f, s * 30.0f) * M.Exp(-s * 6.0f) * 0.25f; }
+        if (kind == 18) { return (M.Sin(T * 523.0f * s) + M.Sin(T * 1244.0f * s) * 0.6f) * M.Exp(-s * 8.0f) * 0.30f + low * M.Exp(-s * 14.0f) * 1.2f; }
+        if (kind == 19) { return M.Sin(T * (700.0f * s - 900.0f * s * s)) * M.Exp(-s * 12.0f) * 0.5f + noise * M.Exp(-s * 40.0f) * 0.4f; }
+        if (kind == 20) { return (M.Sin(T * (196.0f * s - 60.0f * s * s)) + M.Sin(T * (277.0f * s - 90.0f * s * s)) * 0.7f) * M.Sin(p * 3.14159f) * 0.30f; }
         return (M.Sin(T * (210.0f * s - 260.0f * s * s)) + noise * 0.4f) * M.Exp(-s * 14.0f) * 0.6f;
     }
 

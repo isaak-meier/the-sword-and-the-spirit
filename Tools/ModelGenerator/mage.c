@@ -5,14 +5,23 @@ static const int PAL[NP][2]={{0x6B4BC0,0x372A7E},{0xFFD070,0xC27B50},{0xF0B78E,0
 static float cap3(v3 p,v3 a,v3 b,float r,float s){return rc(p,a,b,r,s);}
 static float slab(v3 p,v3 b,float r){return box(p,b,r);}
 static float mpart(int k,v3 l,float*M){for(int i=0;i<NP;i++)M[i]=9;
- if(k==0){M[SKINM]=smin(cap3(l,V(0,0,0),V(0,0,.034),.0092,.0084),ell(sub(l,V(0,0,.0)),V(.0098,.0094,.0098)),.004f);}                      // finger bone
- if(k==1){M[SKINM]=smin(cap3(l,V(0,0,0),V(0,-.0008,.022),.0084,.0066),ell(sub(l,V(0,0,.0)),V(.0088,.0086,.009)),.004f);M[PAGE]=ell(sub(l,V(0,.0058,.0215)),V(.0046,.0026,.0072));} // fingertip and nail
- if(k==2){ // palm: wrist at 0, knuckles at z=.088, back of the hand up
-  float d=slab(sub(l,V(0,0,.050)),V(.036,.0125,.036),.012);d=smin(d,cap3(l,V(0,0,-.03),V(0,0,.02),.0235,.026),.020f);for(int i=0;i<4;i++)d=smin(d,ell(sub(l,V(-.0285f+.019f*i,.004f,.084f-.004f*fabsf(i-1.3f))),V(.0105,.0095,.011)),.008f);d=smin(d,ell(sub(l,V(0,-.009,.030)),V(.034,.012,.030)),.012f);for(int i=0;i<4;i++)d+=-.0010f*ss(.004f,0,fabsf(l.x-(-.0285f+.019f*i)))*(l.y>0)*ss(.03f,.06f,l.z);M[SKINM]=d;
-  float r=sqrtf(l.x*l.x*.86f+l.y*l.y*1.15f);M[TRIM]=sqrtf((r-.0262f)*(r-.0262f)+(l.z+.012f)*(l.z+.012f)*.5f)-.0032f;}                         // bracelet
- if(k==3){ // sleeve: cuff opens at z=0, elbow at z=-.40, hangs down
-  float t=cl(-l.z/.40f,0,1),R=.090f-.040f*sqrtf(t);v3 q=V(l.x,l.y+.030f*(1-t)*(1-t)+.012f*t,l.z);float a=atan2f(q.y,q.x),r=sqrtf(q.x*q.x*1.12f+q.y*q.y*(q.y<0?.62f:1.05f));R+=.0055f*sinf(a*6+t*5)*(1-t*.7f)+.004f*sinf(t*22+a*2)*t;
-  float sh=mx(fabsf(r-R)-.0042f,mx(l.z-.012f*sinf(a*2)-.004f,-l.z-.40f));M[ROBE]=mx(sh,l.z+.020f);M[TRIM]=mx(mx(fabsf(r-R)-.0060f,l.z-.012f*sinf(a*2)-.004f),-l.z-.022f);M[INNER]=mx(mx(fabsf(r-R+.0060f)-.0030f,l.z+.004f),-l.z-.38f);}
+ if(k==2){ // right hand: wrist at 0, fingers along +z, back of the hand up, thumb toward -x. Matches HandRig.cs
+  static const float B[4][6]={{-.0270,.0035,.0880,-.085f,.0,.0810},{-.0088,.0055,.0930,-.015f,.0,.0905},{.0092,.0045,.0900,.065f,.0,.0845},{.0255,.0005,.0820,.165f,.0,.0665}};static const float FR[4]={.0082,.0084,.0080,.0071};
+  v3 e=V(l.x,l.y*1.16f,l.z);float d=cap3(e,V(0,0,-.075),V(0,0,-.004),.0215,.0205);
+  for(int i=0;i<4;i++){v3 a=V(-.0125f+.0085f*i,.001,.004),c=V(B[i][0],B[i][1]-.0015f,B[i][2]-.004f);d=smin(d,cap3(l,a,c,.0135,.0100f-.0006f*i),.014f);}
+  d=smin(d,ell(sub(l,V(.021,-.006,.036)),V(.0125,.0125,.034)),.014f);d=smin(d,ell(sub(l,V(-.019,-.008,.038)),V(.0150,.0135,.030)),.014f);d+=.0016f*ss(.034f,.006f,len(sub(l,V(.002,-.016,.052)))); // heel and thumb pads, hollow palm
+  float f=9,nail=9;for(int i=0;i<4;i++){v3 a=V(B[i][0],B[i][1],B[i][2]),w=nrm(V(B[i][3],B[i][4],1));float L=B[i][5],r=FR[i];v3 p1=add(a,mul(w,L*.46f)),p2=add(a,mul(w,L*.76f)),p3=add(a,mul(w,L-r*.80f));
+   float q=smin(cap3(l,a,p1,r*1.10f,r*.98f),cap3(l,p1,p2,r*.98f,r*.90f),.004f);q=smin(q,cap3(l,p2,p3,r*.90f,r*.72f),.004f);q=smin(q,ell(sub(l,p1),V(r*1.04f,r*1.0f,r*1.2f)),.003f);f=mn(f,smin(q,ell(sub(l,add(a,V(0,.0012,0))),V(r*1.2f,r*1.15f,r*1.4f)),.004f));
+   v3 nq=sub(l,add(p3,V(0,r*.46f,-.0010f)));nail=mn(nail,ell(nq,V(r*.56f,r*.34f,r*.95f)));}
+  d=smin(d,f,.0065f);
+  v3 t0=V(-.0215,-.0090,.0215),tw=nrm(V(-.60,-.10,.79)),t1=add(t0,mul(tw,.036)),t2=add(t1,mul(tw,.030)),t3=add(t2,mul(tw,.0185));float th=smin(cap3(l,t0,t1,.0150,.0108),cap3(l,t1,t2,.0104,.0092),.005f);th=smin(th,cap3(l,t2,t3,.0096,.0070),.004f);d=smin(d,th,.011f);
+  v3 up=nrm(V(-.42,.88,-.21));nail=mn(nail,ell(sub(l,add(add(t3,mul(tw,-.001f)),mul(up,.0046f))),V(.0052,.0038,.0088)));
+  M[SKINM]=d;M[PAGE]=nail;float r=sqrtf(e.x*e.x+e.y*e.y);M[TRIM]=sqrtf((r-.0232f)*(r-.0232f)+(l.z+.022f)*(l.z+.022f)*.55f)-.0030f;M[TRIM]=mn(M[TRIM],mx(sqrtf((r-.0228f)*(r-.0228f)+(l.z+.0315f)*(l.z+.0315f))-.0016f,-9));
+  v3 ra=add(V(B[1][0],B[1][1],B[1][2]),mul(nrm(V(B[1][3],0,1)),.0170f)),rq=sub(l,ra);float rr=sqrtf(rq.x*rq.x+rq.y*rq.y);M[TRIM]=mn(M[TRIM],mx(sqrtf((rr-.0090f)*(rr-.0090f)+rq.z*rq.z*.6f)-.0015f,-9));} // bracelets and a ring
+ if(k==3){ // sleeve: cuff opens at z=0, runs back past the elbow, hangs down
+  float t=cl(-l.z/.70f,0,1),o=cl(-l.z/.16f,0,1);float R=.046f+.036f*(1-o)*(1-o)+.022f*t;v3 q=V(l.x,l.y+.020f*(1-o)*(1-o),l.z);float a=atan2f(q.y,q.x),r=sqrtf(q.x*q.x*1.08f+q.y*q.y*(q.y<0?1-.36f*(1-o):1.05f));
+  R+=.0035f*sinf(a*5+t*9)*(1-t)+.0032f*sinf(l.z*46+a*1.5f)*ss(0,.25f,-l.z);float lip=l.z-.010f*sinf(a+1.2f);
+  float sh=mx(fabsf(r-R)-.0032f,mx(lip,-l.z-.70f));M[ROBE]=mx(sh,lip+.013f);M[TRIM]=mx(mx(fabsf(r-R)-.0046f,lip),-lip-.0145f);M[INNER]=mx(mx(fabsf(r-R+.0046f)-.0024f,lip+.003f),-l.z-.66f);}
  if(k==4){ // open book lying on its back: x across, z up the page, y out of the page
   float ax=fabsf(l.x);float s=.16f,c=.987f;v3 q=V(ax*c+l.y*s-.0f,l.y*c-ax*s,l.z); // halves tilt toward the reader
   float cov=slab(sub(q,V(.093,-.022,0)),V(.090,.0042,.128),.004);cov=mn(cov,cap3(l,V(0,-.026,-.124),V(0,-.026,.124),.0135,.0135));M[LEATHER]=cov;
@@ -38,9 +47,9 @@ void mgrid(int k,float*o,float s,int nx,int ny,int nz,float*out){
  for(int i=0;i<nx;i++)for(int j=0;j<ny;j++)for(int q=0;q<nz;q++){float M[NP];out[((size_t)i*ny+j)*nz+q]=mpart(k,V(o[0]+i*s,o[1]+j*s,o[2]+q*s),M);}}
 void mattr(int k,int n,float*P,float*N,float*A){
  #pragma omp parallel for
- for(int i=0;i<n;i++){v3 p=V(P[i*3],P[i*3+1],P[i*3+2]);float M[NP],e=k>=5?.004f:.0008f;v3 g=V(mpart(k,add(p,V(e,0,0)),M)-mpart(k,sub(p,V(e,0,0)),M),mpart(k,add(p,V(0,e,0)),M)-mpart(k,sub(p,V(0,e,0)),M),mpart(k,add(p,V(0,0,e)),M)-mpart(k,sub(p,V(0,0,e)),M));g=nrm(g);N[i*3]=g.x;N[i*3+1]=g.y;N[i*3+2]=g.z;mpart(k,p,M);int m=0;for(int j=1;j<NP;j++)if(M[j]<M[m])m=j;v3 L=C(PAL[m][0]),K=C(PAL[m][1]);
-  if(k==1&&m==PAGE){L=C(0xFFD9C8);K=C(0xC98A93);}
-  if(k==3&&m==ROBE){float t=-p.z/.40f;float a=atan2f(p.y,p.x);if(fabsf(p.z+.052f)<.0028f){L=C(0xFFD070);K=C(0xC27B50);}else if(p.z>-.052f&&fabsf(sinf(a*7))*.022f>fabsf(p.z+.037f)*1.6f){L=mul(L,1.28f);K=mul(K,1.3f);}(void)t;}
+ for(int i=0;i<n;i++){v3 p=V(P[i*3],P[i*3+1],P[i*3+2]);float M[NP],e=k>=5?.004f:k==2?.0005f:.0008f;v3 g=V(mpart(k,add(p,V(e,0,0)),M)-mpart(k,sub(p,V(e,0,0)),M),mpart(k,add(p,V(0,e,0)),M)-mpart(k,sub(p,V(0,e,0)),M),mpart(k,add(p,V(0,0,e)),M)-mpart(k,sub(p,V(0,0,e)),M));g=nrm(g);N[i*3]=g.x;N[i*3+1]=g.y;N[i*3+2]=g.z;mpart(k,p,M);int m=0;for(int j=1;j<NP;j++)if(M[j]<M[m])m=j;v3 L=C(PAL[m][0]),K=C(PAL[m][1]);
+  if(k==2&&m==PAGE){L=C(0xFFD3C4);K=C(0xC98A93);}
+if(k==3&&m==ROBE){float a=atan2f(p.y,p.x),lip=p.z-.010f*sinf(a+1.2f);if(lip<-.026f&&lip>-.0315f){L=C(0xFFD070);K=C(0xC27B50);}else if(lip>-.026f){L=mul(L,1.22f);K=mul(K,1.25f);}}
   if(k==4&&m==PAGE&&g.y>.55f){float ax=fabsf(p.x)-.092f,z=p.z;float rr=sqrtf(ax*ax+(z-.0f)*(z-.0f));if(p.x>0){float an=fmodf(z/.0115f+20,1.f);if(fabsf(z)<.092f&&fabsf(ax)<.058f-.022f*(ns(V(floorf(z/.0115f)*3.7f,2,1))>.62f)&&an<.34f){L=C(0xB08A9A);K=C(0x80607F);}}else if((rr<.056f&&rr>.0515f)||(rr<.044f&&rr>.041f)||(rr<.052f&&fabsf(sinf(atan2f(z,ax)*3))*rr<.0022f)){L=C(0xA0628C);K=C(0x70447A);}}
   if(k==4&&m==PAGE&&g.y<=.55f&&sinf(p.y*2600)>.1f){L=mul(L,.86f);K=mul(K,.86f);}
   if(k==5&&m==SOUL){float y=p.y;if(y<.12f){L=mix3(L,V(1,1,1),.4f);}if(fabsf(p.x)<.115f&&fabsf(p.x)>.08f&&fabsf(y-.205f)<.018f&&p.z>.09f){L=C(0xFFB3B8);K=C(0xC77FA6);}}

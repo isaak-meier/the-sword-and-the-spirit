@@ -38,7 +38,7 @@ namespace SwordAndSpirit.Game
             if (duel.FeelNote.Length > 0) { Label(16f * unit, 14f * unit, duel.FeelNote); }
             if (!help) { return; }
             Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click x3 combo    E overhead    Q thrust    Tab: play the mage",
-                "Right click guard    In guard: hold Space, let go to super jump    T: sandbag swings back " + (sim.bagFights ? "ON" : "OFF"));
+                "Right click guard    In guard: hold Space, let go to super jump    T: sandbag fights " + (sim.bagFights ? "ON" : "OFF") + "    R: enemy spirits " + (sim.foesOn ? "ON" : "OFF"));
         }
 
         void Panel(float unit, Sim sim, string first, string second)
@@ -59,6 +59,12 @@ namespace SwordAndSpirit.Game
         void DrawMage(Sim sim, float w, float h, float unit)
         {
             Spot(w, h, 0f, 0f, 7f * unit, Color.white);
+            float hurt = Mathf.Clamp01(1f - sim.mageHurt / 0.6f); if (sim.downT > 0f) { hurt = Mathf.Max(hurt, 0.35f); }
+            if (hurt > 0f) { Color red = new Color(0.9f, 0.15f, 0.22f, 0.5f * hurt); float edge = 70f * unit; Box(0f, 0f, w, edge, red); Box(0f, h - edge, w, edge, red); Box(0f, edge, edge, h - edge * 2f, red); Box(w - edge, edge, edge, h - edge * 2f, red); }
+            if (sim.downT > 0f) { Label(w * 0.5f - 60f * unit, h * 0.5f + 30f * unit, "Knocked down!"); }
+            Bar(w, h - 84f * unit, 300f * unit, unit, sim.ward / sim.ward_max, sim.warding ? Color.white : Teal);
+            for (int i = 0; i < (int)sim.mage_hits; i++) { Box(w * 0.5f + (i - (sim.mage_hits - 1f) * 0.5f) * 26f * unit - 9f * unit, h - 108f * unit, 18f * unit, 8f * unit, i < sim.mageHealth ? new Color(1f, 0.45f, 0.55f) : new Color(0.08f, 0.07f, 0.16f, 0.6f)); }
+            foreach (Foe foe in sim.foes) { if (foe.on && foe.hunter) { Warn(foe, w, h, unit); } }
             for (int i = 0; i < Sim.SPELLS; i++)
             {
                 float x = w * 0.5f + (i - 1) * 130f * unit - 58f * unit, y = h - 58f * unit; bool open = sim.spell == i;
@@ -66,7 +72,15 @@ namespace SwordAndSpirit.Game
                 if (open) { Box(x, y + 31f * unit, 116f * unit * (1f - Mathf.Clamp01(sim.ready[i] / sim.SpellEvery(i))), 3f * unit, Gold); }
                 Label(x + 12f * unit, y + 6f * unit, SpellNames[i]);
             }
-            if (help) { Panel(unit, sim, "Mouse look    WASD drift    Space up    Shift down    1 2 3 or scroll: pick a spell    Left click cast", "Tab: back to the swordsman    Raise a stone under him and see what happens"); }
+            if (help) { Panel(unit, sim, "Mouse look    WASD drift    Space up    Shift down    1 2 3 or scroll: pick a spell    Left click cast", "Right click: hold your shield, or raise it just in time to throw them back    Tab: swordsman    R: enemy spirits " + (sim.foesOn ? "ON" : "OFF")); }
+        }
+
+        // Marks an enemy coming for her, held at the edge of the screen when it is out of view
+        void Warn(Foe foe, float w, float h, float unit)
+        {
+            Vector3 p = duel.View.WorldToViewportPoint(new Vector3(foe.at.x, foe.at.y + 0.3f, foe.at.z)); float x = (p.x - 0.5f) * 2f, y = (p.y - 0.5f) * 2f; if (p.z < 0f) { x = -x; y = -1f; }
+            float far = Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)); bool off = p.z < 0f || far > 0.94f; if (off) { x = x / Mathf.Max(far, 0.01f) * 0.94f; y = y / Mathf.Max(far, 0.01f) * 0.94f; }
+            float beat = foe.wind > 0f ? 1.6f : 1f; Spot(w, h, x * w / h, y, (off ? 20f : 9f) * beat * unit, foe.wind > 0f ? Color.white : new Color(1f, 0.35f, 0.42f));
         }
 
         // Screen spots run from the middle; 1 = half the screen height.

@@ -7,9 +7,10 @@ namespace SwordAndSpirit.Game
     [RequireComponent(typeof(AudioSource))]
     public class SwordAudio : MonoBehaviour
     {
-        const int Rate = 44100, Kinds = 16, Variations = 3;
+        const int Rate = 44100, Kinds = 21, Variations = 3;
         const int Swing = 0, HeavySwing = 1, Hit = 2, BigHit = 3, Parry = 4, Block = 5, Dash = 6, Step = 7, Hurt = 8;
         const int Charge = 9, Launch = 10, Slam = 11, Cast = 12, Blast = 13, Rise = 14, Summon = 15;
+        const int Crack = 16, Raise = 17, Ring = 18, Pop = 19, Menace = 20;
 
         [SerializeField] AudioClip swing;
 
@@ -88,6 +89,15 @@ namespace SwordAndSpirit.Game
             if ((events & Sim.EV_RISE) != 0) { Play(Rise, 0.8f); }
             if ((events & Sim.EV_SPIRIT) != 0) { Play(Summon, 0.6f); }
             if ((events & Sim.EV_BONK) != 0) { Play(Step, 0.7f); }
+            if ((events & Sim.EV_CUTSTONE) != 0) { Play(Crack, 0.9f); }
+            if ((events & Sim.EV_FOE) != 0) { Play(Menace, 0.45f); }
+            if ((events & Sim.EV_FOEHIT) != 0) { Play(Hit); }
+            if ((events & Sim.EV_FOEDOWN) != 0) { Play(Pop, 0.8f); }
+            if ((events & Sim.EV_WARD) != 0) { Play(Raise, 0.5f); }
+            if ((events & Sim.EV_WARDHIT) != 0) { Play(Ring, 0.7f); }
+            if ((events & Sim.EV_REFLECT) != 0) { Play(Parry); }
+            if ((events & Sim.EV_MAGEHIT) != 0) { Play(Hurt); }
+            if ((events & Sim.EV_FALL) != 0) { Play(Launch, 0.6f); }
             if ((events & Sim.EV_PAGE) != 0) { Play(Swing, 0.25f); }
             if ((events & Sim.EV_SWAP) != 0) { Play(Dash, 0.5f); }
             if (sim.charging && !hum.isPlaying && sim.charge < 0.9f) { hum.clip = sounds[Charge, 0]; hum.volume = 0.5f; hum.Play(); }

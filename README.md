@@ -2,7 +2,7 @@
 
 A 2v2 anime arena game. Each team has one sword fighter and one mage. The sword fighter is fast, technical melee. The mage casts from a spell book: changing the arena, summoning minions and dealing damage.
 
-**Where it is now:** one swordsman, a first try at the mage, one arena and one sandbag. You play both characters yourself, switching with Tab.
+**Where it is now:** one swordsman, a first try at the mage, enemy spirits that attack them both, one arena and one sandbag. You play both characters yourself, switching with Tab.
 
 ## Open it
 
@@ -15,7 +15,7 @@ A 2v2 anime arena game. Each team has one sword fighter and one mage. The sword 
 | | Keyboard and mouse | Controller |
 | --- | --- | --- |
 | Move, look | WASD, mouse | Sticks |
-| Three-strike combo | Left click, three times | X / Square |
+| Three-strike combo. Pause and it starts over | Left click, three times | X / Square |
 | Overhead | E | Y / Triangle |
 | Thrust | Q | RB / R1 |
 | Guard, parry | Hold right click. Raise it just before a hit to parry | LB / L1 |
@@ -26,6 +26,8 @@ A 2v2 anime arena game. Each team has one sword fighter and one mage. The sword 
 | Mage: look, drift, up, down | Mouse, WASD, Space, Left Shift | Sticks, A, B |
 | Mage: pick a spell | 1 star, 2 stone, 3 spirit, or scroll | D-pad left, right |
 | Mage: cast | Left click | RT |
+| Mage: shield | Hold right click. Raise it just before a hit to throw the attacker back | LB / L1 |
+| Enemy spirits on, off | R | D-pad down |
 | Sandbag swings back | T | D-pad up |
 | Hide the help text | H | |
 
