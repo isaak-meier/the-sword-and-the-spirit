@@ -3,7 +3,7 @@ using UnityEngine;
 namespace SwordAndSpirit.Presentation
 {
     /// <summary>Shapes PaintedEffects.shader knows how to draw.</summary>
-    public enum Glow { Streak = 1, Dust = 2, Flash = 3, MagicCircle = 4, Soft = 5, Shockwave = 6 }
+    public enum Glow { Streak = 1, Dust = 2, Flash = 3, MagicCircle = 4, Soft = 5, Shockwave = 6, Beam = 7 }
 
     /// <summary>A pool of glowing quads redrawn every frame: magic circles, stars in flight, light on fingertips.</summary>
     public class GlowSheet
@@ -40,6 +40,12 @@ namespace SwordAndSpirit.Presentation
 
         /// <summary>Lies on a surface; a and b are its two half-widths.</summary>
         public void Flat(Vector3 at, Vector3 a, Vector3 b, Color colour, float strength, Glow kind, float spin) { Quad(at, a, b, colour, strength, kind, spin); }
+
+        /// <summary>A straight beam of light, as wide at one end as at the other.</summary>
+        public void Beam(Vector3 from, Vector3 to, float width, Color colour, float strength, float seed)
+        {
+            Vector3 along = (to - from) * 0.5f, middle = from + along; Quad(middle, along, Vector3.Cross(along, middle - eye).normalized * width, colour, strength, Glow.Beam, seed);
+        }
 
         public void Streak(Vector3 from, Vector3 to, float width, Color colour, float strength)
         {

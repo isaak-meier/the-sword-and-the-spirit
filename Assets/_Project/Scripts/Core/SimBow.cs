@@ -1,5 +1,5 @@
 // The bow. A click fires a quick, loose shot. Hold guard to aim with the dot, hold attack to draw, let go to shoot.
-// The longer the draw, the harder it hits. Let go in the moment it reaches full draw and the shot is perfect.
+// The longer the draw, the harder it hits. Let go in the moment it reaches full draw and the shot is perfect: a beam that strikes at once.
 namespace SwordAndSpirit.Core
 {
 public struct Arrow
@@ -115,14 +115,32 @@ public partial class Sim
         float loose = quick ? bow_spread : 3.0f * Clamp(1.0f - k / 0.6f, 0.0f, 1.0f); V fly = Lob(from, to, speed, bow_drop);
         if (loose > 0.0f) { float a = BowDice() * 6.2832f; float r = M.Sqrt(BowDice()) * Rad(loose); V side = Norm(Cross(Vec(0.0f, 1.0f, 0.0f), way)); V over = Cross(way, side); fly = Mul(Norm(Add(Norm(fly), Add(Mul(side, M.Cos(a) * r), Mul(over, M.Sin(a) * r)))), speed); }
         float damage = quick ? bow_quick : (bow_least + (bow_damage - bow_least) * k) * (perfect ? bow_critical : 1.0f);
-        Fly(from, fly, quick ? 0.0f : k, damage, perfect, quick, Len(Sub(to, from))); looseT = 0.0f; loosePerfect = perfect; strung = 0.0f; bowCd = quick ? bow_quick_every : bow_reload;
+        if (perfect) { Beam(from, way, damage); } else { Fly(from, fly, quick ? 0.0f : k, damage, false, quick, Len(Sub(to, from))); } looseT = 0.0f; loosePerfect = perfect; strung = 0.0f; bowCd = quick ? bow_quick_every : bow_reload;
         Tell(NOTE_LOOSE, from, way, quick ? 0.15f : k, perfect); AddShake(perfect ? 0.38f : 0.10f + 0.16f * k); Kick(perfect ? -0.30f : -0.12f * k, 0.0f);
+    }
+
+    // A perfect shot is a beam of light: dead straight, and there the moment he lets go
+    public int beams = 0; public V beamFrom, beamTo; // the last one, for effects
+    void Beam(V from, V way, float damage)
+    {
+        Arrow a = new Arrow(); a.on = true; a.v = Mul(way, bow_speed); a.power = 1.0f; a.damage = damage; a.perfect = true; a.stone = -1; V d = Mul(way, 80.0f); V end = Add(from, d);
+        for (int i = 0; i < 3; i++)
+        {
+            int what; float k = Meets(from, d, 0.08f, a.missed, out what); if (k > 1.0f) { end = Add(from, d); a.on = false; break; }
+            end = Add(from, Mul(d, k)); a.at = end; int before = a.missed; a = Struck(a, what); if (a.missed == before) { break; } // otherwise he dashed out of its way, and it goes on
+        }
+        if (a.on) { a.was = a.at; a.start = from; Keep(a); } beams = beams + 1; beamFrom = from; beamTo = end;
     }
 
     void Fly(V from, V fly, float power, float damage, bool perfect, bool quick, float far)
     {
+        Arrow a = new Arrow(); a.on = true; a.at = from; a.was = from; a.v = fly; a.power = power; a.damage = damage; a.perfect = perfect; a.quick = quick; a.stone = -1; a.start = from; a.far = far; Keep(a);
+    }
+
+    void Keep(Arrow a)
+    {
         int slot = 0; for (int i = 0; i < arrows.Length; i++) { if (!arrows[i].on) { slot = i; break; } if (arrows[i].stuck && (!arrows[slot].stuck || arrows[i].age > arrows[slot].age)) { slot = i; } }
-        Arrow a = new Arrow(); a.on = true; a.at = from; a.was = from; a.v = fly; a.power = power; a.damage = damage; a.perfect = perfect; a.quick = quick; a.stone = -1; a.start = from; a.far = far; arrowId = arrowId + 1; a.id = arrowId; arrows[slot] = a;
+        arrowId = arrowId + 1; a.id = arrowId; arrows[slot] = a;
     }
 
     // The way to shoot at this speed so that the arrow, falling as it goes, passes through a spot

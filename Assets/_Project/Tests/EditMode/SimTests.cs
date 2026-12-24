@@ -321,6 +321,42 @@ namespace SwordAndSpirit.Tests
             }
         }
 
+        static Sim Raising(int casts, float across)
+        {
+            Sim sim = new Sim(); sim.Start(); sim.mageMode = true; sim.magePitch = 45f;
+            for (int k = 0; k < casts; k++) { sim.mageYaw = k * across; Controls c = new Controls(); c.spell = Sim.STONE + 1; sim.Frame(c, 1f / 60f); c.spell = 0; c.light = true; sim.Frame(c, 1f / 60f); for (int i = 0; i < 80; i++) { sim.Frame(new Controls(), 1f / 60f); } } return sim;
+        }
+        static int Standing(Sim sim) { int n = 0; for (int i = 0; i < Sim.COLUMN; i++) { if (sim.StoneUp(i) > 0.9f) { n++; } } return n; }
+
+        [Test]
+        public void TheMagesStonesStayUntilThereAreTooMany()
+        {
+            Sim sim = Raising(4, 12f); Assert.That(Standing(sim), Is.EqualTo(4)); for (int i = 0; i < 7200; i++) { sim.Frame(new Controls(), 1f / 60f); } Assert.That(Standing(sim), Is.EqualTo(4)); // two minutes on
+            Assert.That(Standing(Raising(14, 12f)), Is.EqualTo(10));
+        }
+
+        [Test]
+        public void StonesRaisedInOnePlaceStandSideBySide()
+        {
+            Sim sim = Raising(5, 0f); Assert.That(Standing(sim), Is.EqualTo(5));
+            for (int a = 0; a < Sim.COLUMN; a++) for (int b = 0; b < a; b++) { if (sim.stones[a].on && sim.stones[b].on) { float x = sim.stones[a].x - sim.stones[b].x, z = sim.stones[a].z - sim.stones[b].z; Assert.That(1.7f - M.Sqrt(x * x + z * z), Is.LessThan(0f)); } }
+        }
+
+        [Test]
+        public void APerfectShotStrikesTheMomentItLeaves()
+        {
+            foreach (bool perfect in new[] { true, false })
+            {
+                Sim sim = new Sim(); sim.Start(); sim.z = -12f; int struck = 0; int full = (int)(sim.bow_full * 60f);
+                for (int i = 0; i < 40 + full + 6 && struck == 0; i++)
+                {
+                    sim.camPitch = 3f; sim.camYaw = 0f; Controls c = new Controls(); c.weapon = i == 0 ? Sim.BOW : 0; c.block = true; c.lightHeld = i >= 40 && i < (perfect ? 40 + full + 4 : 40 + full - 8); sim.Frame(c, 1f / 60f);
+                    bool loosed = false; for (int k = 0; k < sim.noteCount; k++) { loosed = loosed || sim.notes[k].kind == Sim.NOTE_LOOSE; if (sim.notes[k].kind == Sim.NOTE_HIT) { struck = loosed || sim.looseT < 0.01f ? 1 : 2; } } sim.noteCount = 0; if (loosed && struck == 0) { struck = 3; }
+                }
+                Assert.That(sim.beams, Is.EqualTo(perfect ? 1 : 0)); Assert.That(struck, Is.EqualTo(perfect ? 1 : 3)); // 1 = hit in the frame it was let go, 3 = still on its way
+            }
+        }
+
         [Test]
         public void TheSwordCutsDownEnemySpirits()
         {

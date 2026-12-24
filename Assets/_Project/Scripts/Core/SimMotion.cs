@@ -502,7 +502,7 @@ public partial class Sim
     {
         hand = Upper(p.hand, p.lean, p.squash); rs = Add(neck, Add(Mul(chestR, 0.225f), Mul(chestU, -0.065f))); ls = Add(neck, Add(Mul(chestR, -0.225f), Mul(chestU, -0.065f)));
         rs = Give(rs, hand); hand = Within(rs, hand, 0.640f); blade = Clear(hand, Turn(BladeOf(p), figFace));
-        V free = Upper(p.left, p.lean, p.squash); V held = Sub(hand, Mul(blade, 0.13f)); lh = Mid(free, held, Smooth(p.grip)); ls = Give(ls, lh); lh = Within(ls, lh, 0.640f);
+        V free = Upper(p.left, p.lean, p.squash); V held = Sub(hand, Mul(blade, 0.13f)); lh = Mid(free, held, Smooth(p.grip)); ls = Give(ls, lh); lh = Within(ls, lh, weapon == BOW ? 0.649f : 0.640f); // the arm that holds the bow can lock straight
     }
 
     void BuildFigure(float dt)

@@ -75,9 +75,9 @@ namespace SwordAndSpirit.Presentation
             if (s.cuts == 0 && changed[i]) { Shape(i, whole[i]); slid[i] = Vector3.zero; }
             if (s.cuts == 0 && banners[i] != null && banners[i].parent != stones[i]) { Hang(sim, i); }
             if (!seen) { return; }
-            float time = Time.time; bool moving = column ? up < 0.999f : s.age < 0.35f || s.age > sim.stone_life - 0.6f; float jolt = moving ? 0.02f * Mathf.Sin(time * 90f) : 0f;
+            float time = Time.time; bool moving = column ? up < 0.999f : s.age < 0.35f || s.sink > 0f; float jolt = moving ? 0.02f * Mathf.Sin(time * 90f) : 0f;
             stones[i].SetPositionAndRotation(new Vector3(s.x + jolt, (up - 1f) * (s.top + 0.6f), s.z), Quaternion.Euler(0f, sim.StoneYaw(i), 0f)); if (column) { return; }
-            float r = 1.3f + s.age; glow.Flat(new Vector3(s.x, 0.05f, s.z), Vector3.right * r, Vector3.forward * r, (i < 4 ? art : enemy).spells[Sim.STONE], Mathf.Clamp01(1f - s.age / 0.9f), Glow.MagicCircle, time * 2f);
+            float r = 1.3f + s.age; glow.Flat(new Vector3(s.x, 0.05f, s.z), Vector3.right * r, Vector3.forward * r, (i < Sim.OURS ? art : enemy).spells[Sim.STONE], Mathf.Clamp01(1f - s.age / 0.9f), Glow.MagicCircle, time * 2f);
         }
 
         // Gives a stone a new shape, and throws the old one away unless it is the original

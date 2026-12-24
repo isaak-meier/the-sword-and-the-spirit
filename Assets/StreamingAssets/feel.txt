@@ -139,7 +139,8 @@ mage_height = 13            # metres above the arena where she starts
 star_damage = 14            # star: also drives how hard the bag flies
 star_radius = 2.6           # star: metres
 star_every = 0.45           # star: seconds between casts
-stone_life = 9              # stone: seconds it stands
+stone_life = 0              # stone: seconds it stands. 0 = until someone cuts it down
+stone_most = 10             # stone: how many each mage can have standing, 1 to 11. One more and her oldest sinks back
 stone_launch = 15           # stone: how hard it throws the swordsman if it rises under him
 stone_every = 1.0           # stone: seconds between casts
 spirit_life = 14            # spirit: seconds it stays
@@ -212,5 +213,5 @@ flick_degrees = 1.5         # dot only: how far the dot must be moving to choose
 # ---- Picture ----
 sword = 3                   # which sword you carry: 1 round, 2 slim, 3 winged, 4 crown, 5 cross. Looks only
 enemy_sword = 4             # the same for the enemy
-sharpness = 0.85            # how finely the picture is drawn before it is sharpened up to full size. 1 = every pixel, 0.6 = fastest
+sharpness = 1               # how finely the picture is drawn before it is sharpened up to full size. 1 = every pixel, 0.6 = fastest
 smooth_fps = 1              # 1 = lowers the picture sharpness a little if the game drops below 60 frames a second. 0 = never

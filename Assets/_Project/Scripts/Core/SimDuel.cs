@@ -17,7 +17,7 @@ public partial class Sim
     public bool autoplay = false;             // true = the computer plays you as well: for tests, and for watching
     public bool mageDriven = false;           // true = the computer plays the mage
     public Brain brain = new Brain();
-    public int stoneBase = 0;                 // both teams' stones share one list. These are ours: stoneBase to stoneBase + 3
+    public int stoneBase = 0;                 // both teams' stones share one list. These are ours: stoneBase to stoneBase + 11
     public float swordTell = 0.0f; public float spellTell = 0.0f; // extra warning before this team's attacks
 
     public float health = 140.0f; public float hurtT = 9.0f; public int hurtRun = 0; public float safeT = 0.0f; public bool fallen = false; public float fallT = 0.0f;
@@ -42,7 +42,7 @@ public partial class Sim
     // ---- Setting up ----
     public void StartMatch(Sim other)
     {
-        rival = other; other.rival = this; other.robot = true; other.mageDriven = true; other.stones = stones; other.topples = topples; other.stoneBase = 4; other.brain.Seed(977u); brain.Seed(31u);
+        rival = other; other.rival = this; other.robot = true; other.mageDriven = true; other.stones = stones; other.topples = topples; other.stoneBase = OURS; other.brain.Seed(977u); brain.Seed(31u);
         matches = matches + 1; wins = 0; other.wins = 0; matchOver = false; bagFights = false; foesOn = false; NewRound();
     }
 

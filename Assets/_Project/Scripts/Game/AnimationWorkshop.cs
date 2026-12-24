@@ -32,7 +32,7 @@ namespace SwordAndSpirit.Game
         };
         static readonly Slider[] Left =
         {
-            new Slider(KeyPart.GRIP, "Holds the sword", 0f, 1f), new Slider(KeyPart.LSIDE, "Hand: left / right", -0.8f, 0.6f), new Slider(KeyPart.LUP, "Hand: down / up", 0.4f, 2f), new Slider(KeyPart.LAHEAD, "Hand: back / forward", -0.7f, 0.8f), new Slider(KeyPart.ELBOWL, "Elbow in / out", -90f, 90f),
+            new Slider(KeyPart.GRIP, "Holds the sword", 0f, 1f), new Slider(KeyPart.LSIDE, "Hand: left / right", -0.8f, 0.6f), new Slider(KeyPart.LUP, "Hand: down / up", 0.4f, 2f), new Slider(KeyPart.LAHEAD, "Hand: back / forward", -0.7f, 1.05f), new Slider(KeyPart.ELBOWL, "Elbow in / out", -90f, 90f),
         };
         // With the bow: the free hand, how the bow points, and the hand that holds it
         static readonly Slider[] Free = { Sword[0], Sword[1], Sword[2], Sword[6] };
@@ -171,7 +171,7 @@ namespace SwordAndSpirit.Game
                 return;
             }
             V d = Figure.DragToPose(Sim.Vec(by.x, by.y, by.z)); int first = held == 0 ? KeyPart.SIDE : KeyPart.LSIDE;
-            Set(first, Mathf.Clamp(grabbed[first] + d.x, -0.8f, 0.8f)); Set(first + 1, Mathf.Clamp(grabbed[first + 1] + d.y, 0.3f, 2.1f)); Set(first + 2, Mathf.Clamp(grabbed[first + 2] + d.z, -0.8f, 0.85f));
+            Set(first, Mathf.Clamp(grabbed[first] + d.x, -0.8f, 0.8f)); Set(first + 1, Mathf.Clamp(grabbed[first + 1] + d.y, 0.3f, 2.1f)); Set(first + 2, Mathf.Clamp(grabbed[first + 2] + d.z, -0.8f, held == 0 ? 0.85f : 1.05f));
         }
 
         // The spot on a level surface under the mouse

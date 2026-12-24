@@ -5,6 +5,10 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- A perfect shot is a beam of white light: dead straight, no drop, and it strikes the moment he lets go
+- The mages' stones stay until someone cuts them down. Each mage can have `stone_most` (10) standing, and one more sends her oldest back into the ground. Raised close together, they line up side by side. `stone_life` can still give them a time limit
+- The arm that holds the bow can be posed until its elbow locks
+- A sharper picture: the game draws every pixel of the screen (`sharpness = 1`) and still lowers that by itself if it falls below 60 frames a second. In the editor, Unity's Game view no longer draws at half size on Retina screens
 - However the archer is posed, he turns as a whole until the arrow on the string points at the dot, and looks at it. The arrow leaves from the string instead of the middle of his chest
 - The bow can be animated: a tab of its own in the workshop turns and tips it at any point in a shot, bends the limbs, pulls the string, and lays a hand or an arrow on the string while he carries it. After a shot it now turns, tips forward and sinks. `bow_follow` sets how long that takes. Older `moves.txt` files load and gain the follow-through
 - Legs in the animation workshop: drag either foot, or set how wide and long the stance is, where the feet sit under him, and how far toes and knees turn out. Older `moves.txt` files still load

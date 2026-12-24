@@ -58,7 +58,7 @@ public partial class Sim
         if (mageMode || mageDriven)
         {
             if (c.spell > 0 && c.spell <= SPELLS && c.spell - 1 != spell) { spell = c.spell - 1; spellT = 0.0f; events = events | EV_PAGE; }
-            if (c.light && !warding && downT <= 0.0f && ready[spell] <= 0.0f && !castDue) { castKind = spell; castT = 0.0f; castDue = true; if (spell == STAR) { dueX = starSpot.x; dueY = starSpot.y; dueZ = starSpot.z; } else { dueX = spotX; dueY = 0.0f; dueZ = spotZ; } dueMage = aimMage && spell == STAR; ready[spell] = SpellEvery(spell); events = events | EV_CAST; }
+            if (c.light && !warding && downT <= 0.0f && ready[spell] <= 0.0f && !castDue) { castKind = spell; castT = 0.0f; castDue = true; if (spell == STAR) { dueX = starSpot.x; dueY = starSpot.y; dueZ = starSpot.z; } else { dueX = spotX; dueY = 0.0f; dueZ = spotZ; if (spell == STONE) { MakeRoom(ref dueX, ref dueZ); } } dueMage = aimMage && spell == STAR; ready[spell] = SpellEvery(spell); events = events | EV_CAST; }
         }
         if (castDue && castT >= CAST_LEAD + (castKind == STONE ? spellTell : 0.0f)) { castDue = false; Release(); } // the spell leaves when the gesture lands
         StepStars(dt); StepStones(dt); StepArrows(dt); StepSpirits(dt); StepFoes(dt);
@@ -96,8 +96,7 @@ public partial class Sim
         }
         if (castKind == STONE)
         {
-            int slot = stoneBase; for (int i = stoneBase; i < stoneBase + 4; i++) { if (!stones[i].on) { slot = i; break; } if (stones[i].age > stones[slot].age) { slot = i; } }
-            stones[slot].on = true; stones[slot].x = dueX; stones[slot].z = dueZ; stones[slot].age = 0.0f; stones[slot].top = STONE_H; stones[slot].cuts = 0; rise = Vec(dueX, 0.0f, dueZ); events = events | EV_RISE; AddShake(0.25f);
+            Raise(dueX, dueZ); rise = Vec(dueX, 0.0f, dueZ); events = events | EV_RISE; AddShake(0.25f);
             if (rival != null) { float ex = rival.x - dueX; float ez = rival.z - dueZ; if (ex * ex + ez * ez < 1.3f && rival.y < 0.6f) { rival.Toss(stone_damage); } }
             float px = x - dueX; float pz = z - dueZ;
             if (px * px + pz * pz < 1.1f && y < 0.6f && state != DASH) { ClearQueue(); blocking = false; charging = false; charge = 0.0f; Enter(MOVE); vy = stone_launch; y = 0.02f; super = true; jumping = false; airT = coyote + 1.0f; events = events | EV_LAUNCH; } // up he goes

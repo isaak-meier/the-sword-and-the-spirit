@@ -80,7 +80,8 @@ public partial class Sim
     public float star_damage = 14.0f; // star: also drives how hard the bag flies
     public float star_radius = 2.6f; // star: metres
     public float star_every = 0.45f; // star: seconds between casts
-    public float stone_life = 9.0f; // stone: seconds it stands
+    public float stone_life = 0.0f; // stone: seconds it stands. 0 = until someone cuts it down
+    public float stone_most = 10.0f; // stone: how many each mage can have standing, 1 to 11
     public float stone_launch = 15.0f; // stone: how hard it throws the swordsman if it rises under him
     public float stone_every = 1.0f; // stone: seconds between casts
     public float spirit_life = 14.0f; // spirit: seconds it stays
@@ -135,7 +136,7 @@ public partial class Sim
     public float retreat_most = 5.0f;   // retreat stance: fastest step back, metres per second
     public float sword = 3.0f;       // which sword you carry: 1 round, 2 slim, 3 winged, 4 crown, 5 cross. Looks only
     public float enemy_sword = 4.0f; // the same for the enemy
-    public float sharpness = 0.85f; // how finely the picture is drawn before it is sharpened up to full size. 1 = every pixel, 0.6 = fastest
+    public float sharpness = 1.0f; // how finely the picture is drawn before it is sharpened up to full size. 1 = every pixel, 0.6 = fastest
     public float smooth_fps = 1.0f; // 1 = lowers the picture sharpness a little if the game drops below 60 frames a second. 0 = never
     public float rebound_time = 0.5f; // a cut into a raised guard bounces off: seconds before you can attack again
     public float rebound_heavy = 0.7f; // the same for the third strike and the overhead
@@ -257,6 +258,7 @@ public partial class Sim
         if (name == "star_radius") { star_radius = value; return true; }
         if (name == "star_every") { star_every = value; return true; }
         if (name == "stone_life") { stone_life = value; return true; }
+        if (name == "stone_most") { stone_most = value; return true; }
         if (name == "stone_launch") { stone_launch = value; return true; }
         if (name == "stone_every") { stone_every = value; return true; }
         if (name == "spirit_life") { spirit_life = value; return true; }

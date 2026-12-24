@@ -1,4 +1,4 @@
-// Slash arcs, sparks, flashes and dust. TEXCOORD1.x picks the shape: 0 slash, 1 streak, 2 dust, 3 flash, 4 magic circle, 5 soft light, 6 shockwave.
+// Slash arcs, sparks, flashes and dust. TEXCOORD1.x picks the shape: 0 slash, 1 streak, 2 dust, 3 flash, 4 magic circle, 5 soft light, 6 shockwave, 7 beam.
 Shader "SwordAndSpirit/Painted Effects"
 {
     Properties
@@ -52,6 +52,12 @@ Shader "SwordAndSpirit/Painted Effects"
                     float a = smoothstep(0.80, 0.70, r + (1.0 - life) * 0.55) * 0.85;
                     float lit = smoothstep(-0.35, 0.25, p.y - p.x * 0.6 + (0.5 - r) * 0.4);
                     return Out(lerp(i.colour.rgb * float3(0.76, 0.66, 0.76), min(i.colour.rgb * 1.12, 1.0), lit), a, 1.0);
+                }
+                if (kind > 6.5) // beam: a hard white core in a soft sheath, with light running along it
+                {
+                    float y = abs(p.y), run = Noise(float3(i.uv.x * 40.0 - i.uv.w * 26.0, p.y * 2.0, i.uv.w)) - 0.5, wide = 0.30 + 0.10 * run;
+                    float core = smoothstep(wide, wide * 0.55, y), sheath = (1.0 - y) * (1.0 - y) * (0.60 + 0.5 * run), ends = smoothstep(0.0, 0.004, i.uv.x);
+                    return Out(lerp(i.colour.rgb, 1.0, core), max(core, sheath) * life * ends, lerp(1.3, 3.2, core));
                 }
                 if (kind > 3.5)
                 {

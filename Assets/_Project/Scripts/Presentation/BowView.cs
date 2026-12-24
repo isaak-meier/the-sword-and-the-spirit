@@ -12,11 +12,11 @@ namespace SwordAndSpirit.Presentation
         static readonly Color Pale = new Color32(0xFF, 0xF2, 0xDC, 255), PaleShade = new Color32(0xB9, 0xA2, 0xC0, 255), Steel = new Color32(0xDD, 0xEC, 0xFA, 255), SteelShade = new Color32(0x86, 0x90, 0xC4, 255);
         static readonly Color Perfect = new Color(1f, 0.84f, 0.32f);
 
-        ArtSet art; Transform bow, nocked; readonly Transform[] cord = new Transform[2]; Transform[] flying; Mesh shape; Vector3[] points, normals; float bent = -1f; GlowSheet glow; Material bowSkin; Vector3 lastNock; bool wasReady; int[] seen; Vector3[] beside;
+        ArtSet art; Transform bow, nocked; readonly Transform[] cord = new Transform[2]; Transform[] flying; Mesh shape; Vector3[] points, normals; float bent = -1f; GlowSheet glow; Material bowSkin; Vector3 lastNock; bool wasReady; int[] seen; Vector3[] beside; int beams = -1; float beamAge = 9f; Vector3 beamA, beamB;
 
         public void Build(ArtSet art)
         {
-            this.art = art; glow = new GlowSheet("Arrow glow", art, transform, 60); bowSkin = new Material(art.prop); shape = new Mesh { name = "Bow" }; shape.MarkDynamic(); points = new Vector3[(Rings + 2) * Sides]; normals = new Vector3[points.Length]; Paint(); Bend(0f);
+            this.art = art; glow = new GlowSheet("Arrow glow", art, transform, 100); bowSkin = new Material(art.prop); shape = new Mesh { name = "Bow" }; shape.MarkDynamic(); points = new Vector3[(Rings + 2) * Sides]; normals = new Vector3[points.Length]; Paint(); Bend(0f);
             bow = Convert.Piece("Bow", shape, bowSkin, transform); Mesh string_ = Stick(new[] { 0f, 1f }, new[] { 0.0035f, 0.0035f }, Pale, PaleShade); for (int i = 0; i < 2; i++) { cord[i] = Convert.Piece("Bowstring", string_, art.stone, transform); }
             Mesh arrow = ArrowMesh(); nocked = Convert.Piece("Arrow on the string", arrow, art.prop, transform); nocked.gameObject.SetActive(false);
             flying = new Transform[24]; for (int i = 0; i < flying.Length; i++) { flying[i] = Convert.Piece("Arrow", arrow, art.prop, transform); flying[i].gameObject.SetActive(false); }
@@ -33,7 +33,7 @@ namespace SwordAndSpirit.Presentation
             Vector3 tip = Curve(1f, bent, out _); for (int i = 0; i < 2; i++) { Vector3 end = bow.TransformPoint(0f, i == 0 ? tip.y : -tip.y, tip.z); cord[i].SetPositionAndRotation(end, Quaternion.LookRotation(nock - end, along)); cord[i].localScale = new Vector3(1f, 1f, (nock - end).magnitude); }
             bool ready = held && (sim.strung > 0.55f || sim.bowArrow > 0.5f); if (nocked.gameObject.activeSelf != ready) { nocked.gameObject.SetActive(ready); }
             Vector3 rest = at + up * 0.03f, way = (rest - nock).normalized; if (ready) { nocked.SetPositionAndRotation(nock, Quaternion.LookRotation(way, up)); }
-            glow.Begin(eye); Shine(sim, ready, nock, way); for (int i = 0; i < flying.Length; i++) { Fly(sim, i); } glow.End(); lastNock = nock; wasReady = ready;
+            glow.Begin(eye); Shine(sim, ready, nock, way); for (int i = 0; i < flying.Length; i++) { Fly(sim, i); } Light(sim, wasReady ? lastNock + (at - lastNock) * 0.9f : at, dt); glow.End(); lastNock = nock; wasReady = ready;
         }
 
         // The bow warms up as it is drawn and flares in the sweet spot
@@ -42,6 +42,24 @@ namespace SwordAndSpirit.Presentation
             float k = sim.Drawn(); bool sweet = sim.Sweet(); bowSkin.SetFloat("_Glow", sweet ? 0.75f : 0f); bowSkin.SetColor("_GlowColour", Perfect); if (!ready || k <= 0f) { return; }
             Vector3 head = nock + way * (ArrowLength + 0.02f); Color c = sweet ? Perfect : Color.Lerp(art.slash, Color.white, 0.35f); float size = sweet ? 0.13f : 0.03f + 0.05f * k * k;
             glow.Billboard(head, size, c, sweet ? 0.9f : 0.55f * k, Glow.Flash, Time.time * 3f); if (sweet) { glow.Streak(nock, head, 0.05f, Perfect, 0.8f); }
+        }
+
+        // A perfect shot: white light from the bow to whatever it struck, all at once. It thins out and is gone in half a second.
+        void Light(Sim sim, Vector3 from, float dt)
+        {
+            if (beams != sim.beams) { if (beams >= 0) { beamAge = 0f; beamA = from; beamB = sim.beamTo.ToUnity(); } beams = sim.beams; } else { beamAge += dt; }
+            const float Lasts = 0.50f; if (beamAge > Lasts) { return; }
+            float t = beamAge / Lasts, thin = 1f - Mathf.SmoothStep(0f, 1f, (t - 0.22f) / 0.78f), burst = Mathf.Clamp01(1f - beamAge / 0.16f); var cold = new Color(0.78f, 0.92f, 1f); Vector3 line = beamB - beamA, way = line.normalized;
+            glow.Beam(beamA, beamB, 0.08f + 0.62f * thin * thin, cold, 0.60f * thin, t); glow.Beam(beamA, beamB, 0.02f + 0.36f * thin, Color.white, Mathf.Min(1f, thin * 2.5f), t + 0.37f);
+            Vector3 a = Vector3.Cross(way, Mathf.Abs(way.y) > 0.9f ? Vector3.right : Vector3.up).normalized, b = Vector3.Cross(way, a); float open = 1f - (1f - t) * (1f - t) * (1f - t);
+            for (int i = 0; i < 2; i++) { float r = (0.12f + 0.30f * open) * (1f - 0.3f * i); glow.Flat(beamA + way * (0.6f + 1.6f * i), a * r, b * r, Color.white, 0.5f * (1f - t) * (1f - t) * (1f - t), Glow.Shockwave, i * 2f); } // rings it leaves around itself
+            glow.Billboard(beamA, 0.34f, cold, 0.6f * thin, Glow.Soft);
+            glow.Billboard(beamB, 0.30f + 0.25f * burst, Color.white, Mathf.Clamp01(burst * 1.5f), Glow.Flash, 1.1f); glow.Billboard(beamB, 0.8f, cold, 0.7f * thin, Glow.Soft);
+            float far = line.magnitude; for (int i = 0; i < 22; i++) // motes drifting out of it
+            {
+                float w = i * 2.399f, along = (i + 0.5f) / 22f; Vector3 out_ = a * Mathf.Cos(w) + b * Mathf.Sin(w), p = beamA + line * (along * along) + out_ * (0.06f + 0.55f * open * (0.4f + 0.6f * Mathf.Repeat(i * 0.618f, 1f)));
+                glow.Streak(p - way * 0.14f, p + way * 0.14f, 0.016f, Color.white, (1f - t) * 0.9f); if (far < 0.5f) { break; }
+            }
         }
 
         void Fly(Sim sim, int i)
