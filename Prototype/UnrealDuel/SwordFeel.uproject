@@ -1,0 +1,7 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.8",
+	"Category": "",
+	"Description": "Sword feel test",
+	"Modules": [ { "Name": "SwordFeel", "Type": "Runtime", "LoadingPhase": "Default" } ]
+}

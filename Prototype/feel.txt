@@ -1,0 +1,101 @@
+# SWORD FEEL TEST: every number that shapes the feel.
+# Both engines read this file. Change a number, save, and it applies while the game runs.
+# Lines are: name = value   # what it does
+# Delete the file to go back to the built-in values.
+
+
+# ---- Aiming ----
+aim_dot = 2                 # 2 = the dot shows only while you hold guard, and cuts from guard go to it. 1 = always. 0 = never
+cut_angle = 0               # from guard: 0 = left or right cuts. 1 = click while swiping, any angle. 2 = draw the cut with left click held
+cut_queue = 3               # drawing only: how many cuts can wait their turn
+draw_help = 15              # drawing only: degrees a line may miss the bag and still count. 0 = strict
+draw_min = 0.05             # drawing only: shortest line that counts, as a share of half the screen height. Shorter is a level cut
+swing_look = 0.4            # only when cut_angle is 1: how much the mouse turns the camera during a cut. 1 = fully, 0 = not at all
+
+# ---- Movement ----
+run_speed = 7.5             # top running speed, metres per second
+accel = 80                  # how hard you push off. Higher = snappier starts
+decel = 65                  # how hard you stop. Lower = icier
+air_accel = 28              # steering while airborne
+turn_rate = 1200            # degrees per second the body turns
+jump_speed = 9              # take-off speed
+gravity = 26                # pull on the way up
+fall_gravity = 1.45         # extra pull on the way down. Higher = less floaty
+short_hop = 0.5             # speed kept if you let go of jump early
+coyote = 0.08               # seconds you can still jump after leaving the ground
+dash_speed = 20             # metres per second
+dash_time = 0.15            # seconds
+dash_cooldown = 0.22        # seconds before the next dash
+dash_exit_speed = 9         # speed you come out with if you hold a direction
+input_buffer = 0.15         # seconds an early press is remembered
+
+# ---- Side cut ----
+side_windup = 0.13          # seconds before the blade moves
+side_active = 0.09          # seconds the blade is dangerous
+side_recovery = 0.24        # seconds to return to neutral
+side_cancel = 0.3           # share of recovery before the next cut can start
+side_lunge = 3.5            # forward speed during the cut
+side_reach = 2.1            # metres
+side_arc = 130              # dot only: degrees covered, centred on the dot
+side_damage = 10            # also drives camera shake
+side_knock = 5              # how hard the bag flies
+side_freeze = 0.05          # seconds everything stops on hit
+
+# ---- Overhead ----
+over_windup = 0.30          # seconds before the blade moves
+over_active = 0.08          # seconds the blade is dangerous
+over_recovery = 0.36        # seconds to return to neutral
+over_cancel = 0.5           # share of recovery before the next cut can start
+over_lunge = 2.5            # forward speed during the cut
+over_reach = 2.2            # metres
+over_arc = 16               # dot only: degrees of forgiveness either side of the dot, combined
+over_damage = 28            # also drives camera shake
+over_knock = 3.5            # how hard the bag flies
+over_freeze = 0.10          # seconds everything stops on hit
+
+# ---- Thrust ----
+thrust_windup = 0.17        # seconds before the blade moves
+thrust_active = 0.08        # seconds the blade is dangerous
+thrust_recovery = 0.28      # seconds to return to neutral
+thrust_cancel = 0.45        # share of recovery before the next cut can start
+thrust_lunge = 12           # forward speed during the cut
+thrust_reach = 2.6          # metres
+thrust_arc = 10             # dot only: degrees of forgiveness either side of the dot, combined
+thrust_damage = 16          # also drives camera shake
+thrust_knock = 8.5          # how hard the bag flies
+thrust_freeze = 0.06        # seconds everything stops on hit
+
+# ---- All cuts ----
+attack_move = 0.35          # share of run speed you can steer with mid-cut
+aim_range = 4               # dot only: metres within which the dot gets a little help. 0 = off
+aim_angle = 5               # dot only: how near the bag the dot must be to snap to it, degrees. 0 = no help
+
+# ---- Guard ----
+block_move = 0.45           # share of run speed while blocking
+guard_max = 100             # full guard
+guard_on_hit = 14           # guard gained by landing a cut
+block_cost = 25             # guard lost per blocked hit
+parry_window = 0.15         # seconds after pressing block that count as a parry
+parry_refund = 30           # guard gained by a parry
+
+# ---- Sandbag ----
+bag_spring = 26             # how fast it swings back
+bag_damp = 1.7              # how fast it settles
+bag_warn = 0.5              # seconds of warning before it swings at you
+bag_every = 1.6             # seconds between its swings
+
+# ---- Sound ----
+swing_volume = 0.8          # loudness of the sword swing. 0 = off
+swing_lead = 0.10           # seconds the swing sound starts before the blade moves. Raise it if the sound feels late
+
+# ---- Camera ----
+cam_distance = 4.0          # metres behind you
+cam_height = 1.6            # metres above your feet
+cam_shoulder = 0.7          # metres to the side
+cam_follow = 14             # higher = stuck to you, lower = floatier
+cam_shake = 1               # shake and tilt on hits. 0 = off
+cam_dash_zoom = 9           # how much the view widens on a dash. 0 = off
+cam_fov = 64                # degrees
+mouse_sens = 1              # mouse look speed
+stick_sens = 220            # stick look speed, degrees per second
+flick_degrees = 1.5         # dot only: how far the dot must be moving to choose the side of a side cut
