@@ -5,7 +5,8 @@ namespace SwordAndSpirit.Core
 public struct Arrow
 {
     public bool on; public V at; public V was; public V v; public float age; public float power; public float damage; public bool perfect; public bool quick; public int id;
-    public bool stuck; public int stone; public int cuts; public bool inBag; public V off; public int missed; // where it is stuck. missed = bit per fighter it has already gone past
+    public bool stuck; public int stone; public int cuts; public bool inBag; public V off; public int missed; public V start; public float far; // where it was let go, and how far off the thing it was aimed at was
+    // where it is stuck. missed = bit per fighter it has already gone past
 }
 
 // Something that happened with a bow, for sounds and effects. The drawing side empties the list.
@@ -90,8 +91,22 @@ public partial class Sim
     void Nearer(V spot, V chest, V look, ref float best) { float k = Dot(Norm(Sub(spot, chest)), look); if (k > best) { best = k; quickAt = spot; } }
 
     V BowSpot() { return snapT > 0.0f || (looseT < bow_follow && !aiming) ? quickAt : bowTarget; }
-    float BowYaw() { V s = BowSpot(); float dx = s.x - x; float dz = s.z - z; if (dx * dx + dz * dz < 1.0f) { return camYaw; } return Deg(M.Atan2(dx, dz)); }
-    float BowPitch() { V s = BowSpot(); float dx = s.x - x; float dz = s.z - z; return Clamp(Deg(M.Atan2(s.y - (y + 1.42f), M.Max(1.0f, M.Sqrt(dx * dx + dz * dz)))), -60.0f, 75.0f); }
+    // Which way the arrow must point to hit it. The arrow lies a little to one side of him and at the height of his hands, so it points slightly back across.
+    float BowYaw() { V s = BowSpot(); float dx = s.x - x; float dz = s.z - z; float d = M.Sqrt(dx * dx + dz * dz); if (d < 1.0f) { return camYaw; } return Deg(M.Atan2(dx, dz) - M.Atan2(lineSide, d)); }
+    float BowPitch() { V s = BowSpot(); float dx = s.x - x; float dz = s.z - z; return Clamp(Deg(M.Atan2(s.y - (y + lineHigh), M.Max(1.0f, M.Sqrt(dx * dx + dz * dz)))), -60.0f, 75.0f); }
+
+    // A pose decides how he holds the bow, and with it which way the arrow on the string points. He turns and tips as a whole until that is where he aims, so any pose shoots straight.
+    float bowTurn = 0.0f, bowRise = 0.0f, lineSide = 0.0f, lineHigh = 1.42f; bool posing = false; // the arrow as posed: degrees right of straight ahead, degrees up, metres beside him and above his feet. posing = in the workshop
+    void ReadLine(float clock)
+    {
+        Pose p = Tilted(Hold(BOW_AIM, M.Max(0.45f, clock))); V at = figAt; float face = figFace, drop = figDrop, bob = figBob, sway = figSway, lean = figLean, roll = figRoll, low = figLow; // borrowed, and put back below
+        figAt = Vec(0.0f, 0.0f, 0.0f); figFace = 0.0f; figDrop = p.drop; figBob = 0.0f; figSway = 0.0f; figLean = 0.0f; figRoll = 0.0f; figLow = 0.0f; V rs, ls, hand, lh, blade;
+        V hip = Hips(p.lean, p.squash); V neck = Upper(Vec(0.0f, 1.45f - figDrop * 0.4f, 0.0f), p.lean, p.squash); p.grip = 0.0f; Reach(p, neck, Norm(Sub(neck, hip)), Turn(Vec(1.0f, 0.0f, 0.0f), p.twist), out rs, out ls, out hand, out lh, out blade);
+        figAt = at; figFace = face; figDrop = drop; figBob = bob; figSway = sway; figLean = lean; figRoll = roll; figLow = low;
+        lh.y = lh.y + p.slide + 0.03f; V d = Sub(lh, hand); float flat = M.Sqrt(d.x * d.x + d.z * d.z); if (flat < 0.12f) { return; } // hands together: no telling
+        float turn = Clamp(Deg(M.Atan2(d.x, d.z)), -100.0f, 100.0f); float rise = Clamp(Deg(M.Atan2(d.y, flat)) - bowTilt, -45.0f, 45.0f); float side = lh.x * M.Cos(Rad(turn)) - lh.z * M.Sin(Rad(turn)); float high = lh.y - (lh.x * M.Sin(Rad(turn)) + lh.z * M.Cos(Rad(turn))) * d.y / flat; // where its line passes him
+        if (raise < 0.02f) { bowTurn = turn; bowRise = rise; lineSide = side; lineHigh = high; } else { bowTurn = Chase(bowTurn, turn, 20.0f); bowRise = Chase(bowRise, rise, 20.0f); lineSide = Chase(lineSide, side, 20.0f); lineHigh = Chase(lineHigh, high, 20.0f); }
+    }
 
     // ---- Shooting ----
     void Loose(float k, bool perfect, bool quick)
@@ -100,14 +115,14 @@ public partial class Sim
         float loose = quick ? bow_spread : 3.0f * Clamp(1.0f - k / 0.6f, 0.0f, 1.0f); V fly = Lob(from, to, speed, bow_drop);
         if (loose > 0.0f) { float a = BowDice() * 6.2832f; float r = M.Sqrt(BowDice()) * Rad(loose); V side = Norm(Cross(Vec(0.0f, 1.0f, 0.0f), way)); V over = Cross(way, side); fly = Mul(Norm(Add(Norm(fly), Add(Mul(side, M.Cos(a) * r), Mul(over, M.Sin(a) * r)))), speed); }
         float damage = quick ? bow_quick : (bow_least + (bow_damage - bow_least) * k) * (perfect ? bow_critical : 1.0f);
-        Fly(from, fly, quick ? 0.0f : k, damage, perfect, quick); looseT = 0.0f; loosePerfect = perfect; strung = 0.0f; bowCd = quick ? bow_quick_every : bow_reload;
+        Fly(from, fly, quick ? 0.0f : k, damage, perfect, quick, Len(Sub(to, from))); looseT = 0.0f; loosePerfect = perfect; strung = 0.0f; bowCd = quick ? bow_quick_every : bow_reload;
         Tell(NOTE_LOOSE, from, way, quick ? 0.15f : k, perfect); AddShake(perfect ? 0.38f : 0.10f + 0.16f * k); Kick(perfect ? -0.30f : -0.12f * k, 0.0f);
     }
 
-    void Fly(V from, V fly, float power, float damage, bool perfect, bool quick)
+    void Fly(V from, V fly, float power, float damage, bool perfect, bool quick, float far)
     {
         int slot = 0; for (int i = 0; i < arrows.Length; i++) { if (!arrows[i].on) { slot = i; break; } if (arrows[i].stuck && (!arrows[slot].stuck || arrows[i].age > arrows[slot].age)) { slot = i; } }
-        Arrow a = new Arrow(); a.on = true; a.at = from; a.was = from; a.v = fly; a.power = power; a.damage = damage; a.perfect = perfect; a.quick = quick; a.stone = -1; arrowId = arrowId + 1; a.id = arrowId; arrows[slot] = a;
+        Arrow a = new Arrow(); a.on = true; a.at = from; a.was = from; a.v = fly; a.power = power; a.damage = damage; a.perfect = perfect; a.quick = quick; a.stone = -1; a.start = from; a.far = far; arrowId = arrowId + 1; a.id = arrowId; arrows[slot] = a;
     }
 
     // The way to shoot at this speed so that the arrow, falling as it goes, passes through a spot
@@ -144,7 +159,7 @@ public partial class Sim
             Sim r = rival; bool heavy = a.perfect; float push = heavy ? 8.0f : 1.2f + 3.0f * strong; int came = r.Suffer(r.x - px * 3.0f, r.z - pz * 3.0f, a.damage, px * push, pz * push, heavy);
             if (came == MISSED) { a.missed = a.missed | 1; return a; } // a dash goes straight past it
             a.on = false;
-            if (came == PARRIED) { V back = Lob(a.at, Vec(x, y + 1.2f, z), bow_speed * 0.6f, r.bow_drop); r.Fly(a.at, back, a.power, a.damage, false, false); r.Tell(NOTE_PARRIED, a.at, way, 1.0f, false); return a; } // knocked straight back
+            if (came == PARRIED) { V back = Lob(a.at, Vec(x, y + 1.2f, z), bow_speed * 0.6f, r.bow_drop); r.Fly(a.at, back, a.power, a.damage, false, false, 0.0f); r.Tell(NOTE_PARRIED, a.at, way, 1.0f, false); return a; } // knocked straight back
             if (came == BLOCKED) { r.guard = M.Min(guard_max, r.guard + guard_wear * 0.7f * (1.0f - strong)); Tell(NOTE_BLOCKED, a.at, way, strong, false); return a; }
             if (!heavy) { r.stunFor = 0.12f + 0.22f * strong; } Hit(a, way); return a;
         }
@@ -153,7 +168,7 @@ public partial class Sim
             Sim r = rival; r.wardSpot = a.at; a.on = false;
             if (r.warding)
             {
-                if (r.wardT <= ward_perfect) { r.events = r.events | EV_REFLECT; r.ward = M.Min(ward_max, r.ward + 20.0f); r.Fly(a.at, Lob(a.at, Vec(x, y + 1.2f, z), bow_speed * 0.6f, r.bow_drop), a.power, a.damage, false, false); return a; }
+                if (r.wardT <= ward_perfect) { r.events = r.events | EV_REFLECT; r.ward = M.Min(ward_max, r.ward + 20.0f); r.Fly(a.at, Lob(a.at, Vec(x, y + 1.2f, z), bow_speed * 0.6f, r.bow_drop), a.power, a.damage, false, false, 0.0f); return a; }
                 r.WearWard(ward_cost * (0.3f + 0.9f * strong)); Tell(NOTE_BLOCKED, a.at, way, strong, false); return a;
             }
             float hurt = a.damage * bow_mage; r.Count(Vec(r.mageX, r.mageY + 0.35f, r.mageZ), hurt, true); r.mageLife = r.mageLife - hurt; r.mageHurt = 0.0f; r.calm = 0.0f; r.events = r.events | EV_MAGEHIT;
@@ -216,11 +231,13 @@ public partial class Sim
 
     // ---- How he holds it ----
     // The bow comes up with his arms and tips with his aim
-    void StepBowPose(float dt) { raiseWas = raise; raise = Chase(raise, BowUp() ? 1.0f : 0.0f, 26.0f); bowTilt = Chase(bowTilt, BowUp() ? BowPitch() : 0.0f, 24.0f); strung = weapon == BOW && BowUp() && (aiming || snapT > 0.0f) && (pulling || snapT > 0.0f || (bowCd <= 0.05f && looseT > bow_follow)) ? Chase(strung, 1.0f, 30.0f) : 0.0f; }
+    void StepBowPose(float dt) { if (weapon == BOW) { ReadLine(BowMoment()); } raiseWas = raise; raise = Chase(raise, BowUp() ? 1.0f : 0.0f, 26.0f); bowTilt = Chase(bowTilt, BowUp() && !posing ? BowPitch() - bowRise : 0.0f, 24.0f); strung = weapon == BOW && BowUp() && (aiming || snapT > 0.0f) && (pulling || snapT > 0.0f || (bowCd <= 0.05f && looseT > bow_follow)) ? Chase(strung, 1.0f, 30.0f) : 0.0f; }
 
+    // How far the draw has come, on the clock of the key poses. 1 from letting go on: he stays turned that way through the follow-through
+    float BowMoment() { return pulling ? BowClock(pullT) : looseT < bow_follow ? 1.0f : snapT > 0.0f ? 0.45f : 0.0f; }
     Pose BowPose()
     {
-        float at = pulling ? BowClock(pullT) : looseT < bow_follow ? 1.0f + looseT / bow_follow : snapT > 0.0f ? 0.45f : 0.0f; Pose p = Tilted(Hold(BOW_AIM, at)); p.swing = p.turn; p.tip = p.pitch; p.cant = p.roll; p.turn = 0.0f; p.pitch = 90.0f; p.roll = 0.0f; p.grip = 0.0f; return p; // aiming decides how the bow points, and the pose turns it from there
+        Pose p = Tilted(Hold(BOW_AIM, pulling || looseT >= bow_follow ? BowMoment() : 1.0f + looseT / bow_follow)); p.swing = p.turn; p.tip = p.pitch; p.cant = p.roll; p.turn = 0.0f; p.pitch = 90.0f; p.roll = 0.0f; p.grip = 0.0f; return p; // aiming decides how the bow points, and the pose turns it from there
     }
     // Quick at first, then heavy: the last hand's width is the hardest
     public float BowClock(float seconds) { float u = Clamp(seconds / bow_full, 0.0f, 1.0f); return 1.0f - (1.0f - u) * (1.0f - u); }
@@ -255,7 +272,7 @@ public partial class Sim
     // Where the bow is, once the hands are known. limb and front = where the pose points its upper tip and the side away from the string
     void PlaceBow(V hand, V left, V limb, V front, V ahead, V right, Pose p)
     {
-        float up = raiseWas + (raise - raiseWas) * alpha; V y1 = Vec(0.0f, 1.0f, 0.0f); float a = Rad(bowTilt);
+        float up = raiseWas + (raise - raiseWas) * alpha; V y1 = Vec(0.0f, 1.0f, 0.0f); float a = Rad(bowTilt); ahead = Turn(ahead, bowTurn); right = Turn(right, bowTurn); // along the arrow
         V aimF = Add(Mul(ahead, M.Cos(a)), Mul(y1, M.Sin(a))); if (strung > 0.6f) { aimF = Norm(Mid(aimF, Norm(Sub(left, hand)), (strung - 0.6f) / 0.4f * 0.8f)); }
         V aimU = Add(Add(Mul(y1, M.Cos(a)), Mul(ahead, -M.Sin(a))), Mul(right, 0.16f)); 
         bowAhead = Norm(Mid(front, aimF, up)); V u = Mid(limb, aimU, up); bowUp = Norm(Sub(u, Mul(bowAhead, Dot(u, bowAhead)))); 

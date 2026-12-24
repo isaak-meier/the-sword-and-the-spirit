@@ -36,7 +36,7 @@ public partial class Sim
         x = 0.0f; y = 0.0f; under = 0.0f; z = 0.0f; vx = 0.0f; vy = 0.0f; vz = 0.0f; yaw = 0.0f; state = MOVE; t = 0.0f; blocking = false; charging = false; charge = 0.0f; super = false; fallen = false; parried = false; swordTell = 0.0f;
         hurtT = 9.0f; stopT = 9.0f; slamT = 9.0f; landT = 9.0f; cutPitch = 0.0f; cutRoll = 0.0f; breath = 0.0f; gait = 0.0f; walking = false; loose = false; footMode = 0; calmX = 0.0f; calmZ = 0.0f; body = new Body(); prevX = 0.0f; prevY = 0.0f; prevZ = 0.0f; prevYaw = 0.0f; StartMotion();
 
-        bool archer = move >= BOW_HOLD; weapon = archer ? BOW : SWORD; wanted = weapon; aiming = false; pulling = false; pullT = 0.0f; looseT = 9.0f; snapT = 0.0f; raise = 0.0f; raiseWas = 0.0f; bowTilt = 0.0f; strung = 0.0f; bowCd = 0.0f; bowTarget = Vec(0.0f, 1.42f, 30.0f);
+        bool archer = move >= BOW_HOLD; posing = true; weapon = archer ? BOW : SWORD; wanted = weapon; aiming = false; pulling = false; pullT = 0.0f; looseT = 9.0f; snapT = 0.0f; raise = 0.0f; raiseWas = 0.0f; bowTilt = 0.0f; strung = 0.0f; bowCd = 0.0f; bowTarget = Vec(0.0f, 1.42f, 30.0f);
         bool steps = Steps(move);
         if (steps) { vz = StepSpeed(move); calmZ = vz; float last = 0.0f; for (int i = 0; i < 600; i++) { last = gait; PreviewTick(); if (i > 150 && gait < last) { break; } } } // a second to get going, then start as the right foot lands
         else if (IsCut(move)) { for (int i = 0; i < 60; i++) { PreviewTick(); } cut = CutKind(move); faceTo = yaw; footing = stance; PickStep(cut); Enter(CUT); }

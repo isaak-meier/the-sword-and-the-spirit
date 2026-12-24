@@ -602,7 +602,7 @@ public partial class Sim
         if (bufDash > 0.0f && dashReady)
         {
             bufDash = 0.0f; blocking = false;
-            if (mag > 0.2f) { dashX = wx / mag; dashZ = wz / mag; } else { dashX = M.Sin(Rad(yaw)); dashZ = M.Cos(Rad(yaw)); }
+            if (mag > 0.2f) { dashX = wx / mag; dashZ = wz / mag; } else { float on = BowUp() ? yaw + bowTurn : yaw; dashX = M.Sin(Rad(on)); dashZ = M.Cos(Rad(on)); }
             if (!ground) { airDash = true; }
             ClearQueue(); Enter(DASH); vy = 0.0f; events = events | EV_DASH;
         }
@@ -629,7 +629,7 @@ public partial class Sim
             tx = wx * top; tz = wz * top;
             if (mag > 0.05f) { rate = accel; }
             if (!ground) { rate = air_accel; if (mag < 0.05f) { rate = air_accel * 0.25f; } }
-            if (BowUp()) { yaw = TurnTo(yaw, BowYaw(), turn_rate * dt); }
+            if (BowUp()) { yaw = TurnTo(yaw, BowYaw() - bowTurn, turn_rate * dt); }
             else if (blocking) { yaw = TurnTo(yaw, GuardYaw(), turn_rate * dt); }
             else if (mag > 0.1f) { yaw = TurnTo(yaw, Deg(M.Atan2(wx, wz)), turn_rate * dt); }
         }

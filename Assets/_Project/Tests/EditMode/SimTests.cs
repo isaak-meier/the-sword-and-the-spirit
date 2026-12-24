@@ -311,6 +311,17 @@ namespace SwordAndSpirit.Tests
         }
 
         [Test]
+        public void TheArrowPointsWhereItIsAimedHoweverHeIsPosed()
+        {
+            foreach (float across in new[] { -0.45f, -0.1f, 0.2f }) foreach (float pitch in new[] { -30f, 2f, 20f })
+            {
+                Sim sim = new Sim(); sim.Start(); sim.z = -9f; sim.camYaw = 40f; foreach (float[] key in sim.moves.Find("bow aim").keys) { key[KeyPart.LSIDE] = across; }
+                for (int i = 0; i < 90; i++) { sim.camPitch = pitch; sim.camYaw = 40f; Controls c = new Controls(); c.weapon = i == 0 ? Sim.BOW : 0; c.block = true; c.lightHeld = i >= 30; sim.Frame(c, 1f / 60f); }
+                V arrow = Sim.Norm(Sim.Sub(Sim.Add(sim.bowGrip, Sim.Mul(sim.bowUp, 0.03f)), sim.nock)), way = Sim.Norm(Sim.Sub(sim.bowTarget, sim.nock)); Assert.That(1f - Sim.Dot(arrow, way), Is.LessThan(0.0005f)); // within two degrees
+            }
+        }
+
+        [Test]
         public void TheSwordCutsDownEnemySpirits()
         {
             Sim sim = Fight(6f); sim.foes[0] = new Foe { on = true, health = sim.foe_health, at = new V { x = 0f, y = 0f, z = -4.6f }, hurt = 9f, rest = 9f };

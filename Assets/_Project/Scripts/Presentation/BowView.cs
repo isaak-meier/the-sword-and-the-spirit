@@ -12,7 +12,7 @@ namespace SwordAndSpirit.Presentation
         static readonly Color Pale = new Color32(0xFF, 0xF2, 0xDC, 255), PaleShade = new Color32(0xB9, 0xA2, 0xC0, 255), Steel = new Color32(0xDD, 0xEC, 0xFA, 255), SteelShade = new Color32(0x86, 0x90, 0xC4, 255);
         static readonly Color Perfect = new Color(1f, 0.84f, 0.32f);
 
-        ArtSet art; Transform bow, nocked; readonly Transform[] cord = new Transform[2]; Transform[] flying; Mesh shape; Vector3[] points, normals; float bent = -1f; GlowSheet glow; Material bowSkin;
+        ArtSet art; Transform bow, nocked; readonly Transform[] cord = new Transform[2]; Transform[] flying; Mesh shape; Vector3[] points, normals; float bent = -1f; GlowSheet glow; Material bowSkin; Vector3 lastNock; bool wasReady; int[] seen; Vector3[] beside;
 
         public void Build(ArtSet art)
         {
@@ -20,6 +20,7 @@ namespace SwordAndSpirit.Presentation
             bow = Convert.Piece("Bow", shape, bowSkin, transform); Mesh string_ = Stick(new[] { 0f, 1f }, new[] { 0.0035f, 0.0035f }, Pale, PaleShade); for (int i = 0; i < 2; i++) { cord[i] = Convert.Piece("Bowstring", string_, art.stone, transform); }
             Mesh arrow = ArrowMesh(); nocked = Convert.Piece("Arrow on the string", arrow, art.prop, transform); nocked.gameObject.SetActive(false);
             flying = new Transform[24]; for (int i = 0; i < flying.Length; i++) { flying[i] = Convert.Piece("Arrow", arrow, art.prop, transform); flying[i].gameObject.SetActive(false); }
+            seen = new int[flying.Length]; beside = new Vector3[flying.Length];
         }
 
         /// <param name="back">his torso. The bow rides there while he holds the sword</param>
@@ -32,7 +33,7 @@ namespace SwordAndSpirit.Presentation
             Vector3 tip = Curve(1f, bent, out _); for (int i = 0; i < 2; i++) { Vector3 end = bow.TransformPoint(0f, i == 0 ? tip.y : -tip.y, tip.z); cord[i].SetPositionAndRotation(end, Quaternion.LookRotation(nock - end, along)); cord[i].localScale = new Vector3(1f, 1f, (nock - end).magnitude); }
             bool ready = held && (sim.strung > 0.55f || sim.bowArrow > 0.5f); if (nocked.gameObject.activeSelf != ready) { nocked.gameObject.SetActive(ready); }
             Vector3 rest = at + up * 0.03f, way = (rest - nock).normalized; if (ready) { nocked.SetPositionAndRotation(nock, Quaternion.LookRotation(way, up)); }
-            glow.Begin(eye); Shine(sim, ready, nock, way); for (int i = 0; i < flying.Length; i++) { Fly(sim, i); } glow.End();
+            glow.Begin(eye); Shine(sim, ready, nock, way); for (int i = 0; i < flying.Length; i++) { Fly(sim, i); } glow.End(); lastNock = nock; wasReady = ready;
         }
 
         // The bow warms up as it is drawn and flares in the sweet spot
@@ -46,7 +47,11 @@ namespace SwordAndSpirit.Presentation
         void Fly(Sim sim, int i)
         {
             Arrow a = sim.arrows[i]; if (flying[i].gameObject.activeSelf != a.on) { flying[i].gameObject.SetActive(a.on); } if (!a.on) { return; }
-            Vector3 at = Vector3.Lerp(a.was.ToUnity(), a.at.ToUnity(), sim.alpha), way = a.v.ToUnity().normalized; float quiver = a.stuck ? Mathf.Exp(-a.age * 7f) * Mathf.Sin(a.age * 95f) * 5f : 0f;
+            Vector3 at = Vector3.Lerp(a.was.ToUnity(), a.at.ToUnity(), sim.alpha), way = a.v.ToUnity().normalized;
+            // The rules shoot from his chest. What you see leaves the string and closes in on that line, so it meets it right where he aimed.
+            if (seen[i] != a.id) { seen[i] = a.id; beside[i] = a.far > 2f && wasReady ? lastNock - (a.start.ToUnity() - way * (ArrowLength - 0.03f)) : Vector3.zero; }
+            if (!a.stuck && a.far > 2f) { float left = 1f - (at - a.start.ToUnity()).magnitude / a.far; if (left > 0f) { at += beside[i] * left; way = (way - beside[i] / a.far).normalized; } }
+            float quiver = a.stuck ? Mathf.Exp(-a.age * 7f) * Mathf.Sin(a.age * 95f) * 5f : 0f;
             Quaternion look = Quaternion.LookRotation(way, Mathf.Abs(way.y) > 0.98f ? Vector3.forward : Vector3.up) * Quaternion.Euler(quiver, 0f, a.stuck ? a.id * 40f : a.age * 900f); flying[i].SetPositionAndRotation(at - look * Vector3.forward * (ArrowLength - 0.03f), look);
             if (a.stuck) { flying[i].localScale = Vector3.one * Mathf.Clamp01((12f - a.age) * 2f); return; } flying[i].localScale = Vector3.one;
             float tail = Mathf.Min(a.age, a.perfect ? 0.10f : 0.05f); Vector3 from = at - a.v.ToUnity() * tail; Color c = a.perfect ? Perfect : art.slash;

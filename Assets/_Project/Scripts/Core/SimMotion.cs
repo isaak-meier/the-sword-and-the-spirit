@@ -497,6 +497,14 @@ public partial class Sim
         return Add(figAt, Turn(Vec(figSway + high * M.Sin(Rad(figRoll * 0.4f)), high * M.Cos(r), high * M.Sin(r)), figFace));
     }
 
+    // Where his shoulders and hands end up: as posed, but never further than his arms are long
+    void Reach(Pose p, V neck, V chestU, V chestR, out V rs, out V ls, out V hand, out V lh, out V blade)
+    {
+        hand = Upper(p.hand, p.lean, p.squash); rs = Add(neck, Add(Mul(chestR, 0.225f), Mul(chestU, -0.065f))); ls = Add(neck, Add(Mul(chestR, -0.225f), Mul(chestU, -0.065f)));
+        rs = Give(rs, hand); hand = Within(rs, hand, 0.640f); blade = Clear(hand, Turn(BladeOf(p), figFace));
+        V free = Upper(p.left, p.lean, p.squash); V held = Sub(hand, Mul(blade, 0.13f)); lh = Mid(free, held, Smooth(p.grip)); ls = Give(ls, lh); lh = Within(ls, lh, 0.640f);
+    }
+
     void BuildFigure(float dt)
     {
         V up = Vec(0.0f, 1.0f, 0.0f); Pose was = prevPose; was.turn = pose.turn + Wrap(prevPose.turn - pose.turn); was.roll = pose.roll + Wrap(prevPose.roll - pose.roll); Pose p = Mix(was, pose, alpha); Body b = Between(bodyWas, body, alpha);
@@ -510,12 +518,10 @@ public partial class Sim
         V hip = Hips(p.lean, p.squash); V neck = Upper(Vec(0.0f, 1.45f - figDrop * 0.4f, 0.0f), p.lean, p.squash);
         float chest = p.twist + b.chestTurn; V chestF = Turn(ahead, chest); V chestR = Turn(right, chest);
         bones[B_TORSO] = Piece(hip, neck, chestF, 0.36f);
-        V headLow = Add(neck, Mul(up, 0.05f)); bones[B_HEAD] = Piece(headLow, Add(headLow, Add(Mul(up, 0.29f), Mul(ahead, 0.03f))), Turn(ahead, chest * 0.18f * (1.0f - raise)), 0.25f);
+        V headLow = Add(neck, Mul(up, 0.05f)); bones[B_HEAD] = Piece(headLow, Add(headLow, Add(Mul(up, 0.29f), Mul(ahead, 0.03f))), Turn(ahead, chest * 0.18f * (1.0f - raise) + (weapon == BOW ? bowTurn * raise : 0.0f)), 0.25f);
 
         // Sword and arms. The shoulders give a little toward whatever the hands reach for.
-        V chestU = Norm(Sub(neck, hip)); V hand = Upper(p.hand, p.lean, p.squash); V rs = Add(neck, Add(Mul(chestR, 0.225f), Mul(chestU, -0.065f))); V ls = Add(neck, Add(Mul(chestR, -0.225f), Mul(chestU, -0.065f)));
-        rs = Give(rs, hand); hand = Within(rs, hand, 0.640f); V blade = Clear(hand, Turn(BladeOf(p), figFace)); V edge = Turn(EdgeOf(p), figFace);
-        V free = Upper(p.left, p.lean, p.squash); V held = Sub(hand, Mul(blade, 0.13f)); float grip = Smooth(p.grip); V lh = Mid(free, held, grip); ls = Give(ls, lh); lh = Within(ls, lh, 0.640f);
+        V chestU = Norm(Sub(neck, hip)); V rs, ls, hand, lh, blade; Reach(p, neck, chestU, chestR, out rs, out ls, out hand, out lh, out blade); V edge = Turn(EdgeOf(p), figFace); float grip = Smooth(p.grip);
         V along2 = blade; if (weapon == BOW) { PlaceBow(hand, lh, Turn(BladeOf(p), figFace), Turn(EdgeOf(p), figFace), ahead, right, p); }
         V re = Bend(rs, hand, 0.33f, 0.32f, Elbow(rs, hand, chestF, chestR, chestU, p.elbowR)); V le = Bend(ls, lh, 0.33f, 0.32f, Elbow(ls, lh, chestF, Mul(chestR, -1.0f), chestU, -p.elbowL));
         bones[B_BLADE] = Piece(Add(hand, Mul(blade, 0.16f)), Add(hand, Mul(blade, 1.28f)), edge, 0.022f);
