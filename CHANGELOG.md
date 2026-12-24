@@ -32,6 +32,7 @@ First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 - Tests for cut timing, reach, parrying and repeatability
 
 ### Fixed
+- Play showed an empty screen when Unity had opened a blank scene, as it can after a crash. Play now always starts the game
 - The game ran at about 50 frames a second on an M1 MacBook Air. Models carry about a tenth of the triangles with the same look, the floor shader does less work, and the picture is drawn at 85% and sharpened up
 - R no longer restarts a match
 - The mage's hands: one smooth model each instead of loose parts, with clean colours on the hands, sleeve and book

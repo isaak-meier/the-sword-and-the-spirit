@@ -16,7 +16,7 @@ namespace SwordAndSpirit.Editor
     static class ProjectSetup
     {
         const string Root = "Assets/_Project/", Settings = Root + "Settings/", Materials = Root + "Art/Materials/";
-        const string ScenePath = Root + "Scenes/Arena_Daylight.unity";
+        internal const string ScenePath = Root + "Scenes/Arena_Daylight.unity";
 
         [InitializeOnLoadMethod]
         static void OnFirstOpen()
