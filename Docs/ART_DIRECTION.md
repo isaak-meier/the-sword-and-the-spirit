@@ -8,7 +8,7 @@
 
 | Stage | Look | Status |
 | --- | --- | --- |
-| Daylight | Look 2: soft shading, thin outlines, bright sky | In the game |
+| Daylight | Look 2: soft shading, thin outlines, bright sky | Built, first run in Unity still to come |
 | Night | Look 3: moonlight, glowing blades, spell circles | When the mage arrives |
 
 ![Daylight](art-direction/look-2-painted-daylight.png)

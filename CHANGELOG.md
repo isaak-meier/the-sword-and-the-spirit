@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Not yet run in Unity. The rules and their tests have been run outside it.
+
 ### Added
 - Painted daylight stage: sky, stone arena, banners, cel shading, glow
 - The swordsman as a real 3D figure, with cloth scarf and sash
@@ -10,7 +12,7 @@
 
 ### Changed
 - Moved from a grey-box prototype to a full project on Unity's Universal Render Pipeline
-- Unity is now the engine; the Unreal copy stays in the history
+- Work continues in Unity; the Unreal copy stays in the history
 
 ## Prototype, 2026-12-23
 
