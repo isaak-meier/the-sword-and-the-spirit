@@ -25,7 +25,7 @@ namespace SwordAndSpirit.Game
         public float PictureScale => picture.Scale;
 
         Sim enemy; FeelTuning feel; MoveFile moves; AnimationWorkshop workshop; readonly SteadyPicture picture = new SteadyPicture();
-        DuelHud hud; ArenaView arena; HitEffects effects; TeamView ours, theirs;
+        DuelHud hud; PracticeMusic music; ArenaView arena; HitEffects effects; TeamView ours, theirs;
 
         void Awake()
         {
@@ -50,7 +50,7 @@ namespace SwordAndSpirit.Game
             arena = Add<ArenaView>("Arena", transform); arena.Build(Sim, art);
             effects = Add<HitEffects>("Effects", transform); effects.Build(art);
             ours = MakeTeam("Our team", art, red, false); theirs = MakeTeam("Enemy team", red, art, true);
-            sound.Build(view.transform); hud = GetComponent<DuelHud>();
+            music = Add<PracticeMusic>("Practice music", transform); music.Build(); sound.Build(view.transform); hud = GetComponent<DuelHud>();
             workshop = GetComponent<AnimationWorkshop>(); if (workshop == null) { workshop = gameObject.AddComponent<AnimationWorkshop>(); } if (workshop.Open) { workshop.End(); }
             PlayerControls.CaptureMouse(true);
         }
@@ -82,6 +82,7 @@ namespace SwordAndSpirit.Game
             if (AnimationWorkshop.Pressed()) { if (workshop.Open) { workshop.End(); } else { workshop.Begin(moves, feel, new Sim { stance = Sim.stance }, view); } Stage(workshop.Open); }
             if (staged) { if (workshop.Open) { Pose(dt); return; } Stage(false); }
             moves.Tick(dt);
+            music.Tick(!Sim.Fighting(), Sim.music_volume, dt);
             if (PlayerControls.PracticePressed()) { if (Sim.Fighting()) { Sim.EndMatch(); } else { Sim.StartMatch(enemy); } }
             Sim.Frame(PlayerControls.Read(Sim, dt), dt);
 

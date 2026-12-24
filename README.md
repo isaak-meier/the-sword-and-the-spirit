@@ -35,7 +35,7 @@ A 2v2 anime arena game. Each team has one sword fighter and one mage. The sword 
 
 ## Tune the feel
 
-Every number that shapes the feel is in `Assets/StreamingAssets/feel.txt`. Change one and save while the game runs. It applies within a quarter of a second. `enemy_skill` is the difficulty: 0 is sleepy, 1 is ruthless.
+Every number that shapes the feel is in `Assets/StreamingAssets/feel.txt`. Open it from the menu in Unity: The Sword and The Spirit > Open feel.txt. Change one and save while the game runs. It applies within a quarter of a second. `enemy_skill` is the difficulty: 0 is sleepy, 1 is ruthless.
 
 ## Change an animation
 
@@ -44,6 +44,10 @@ Press K while playing. Pick a move, then drag the dots on the swordsman: teal is
 Pick a sword at the bottom of the list on the left. That sets `sword` and `enemy_sword` in `feel.txt`.
 
 Poses are for looks only. How fast a cut is, how far it reaches and how hard it hits are in `feel.txt`.
+
+## Change the practice music
+
+Replace `Assets/_Project/Audio/Resources/Music/practice.wav` and keep its name. It loops from the last sample to the first, so cut it to whole bars. The current track is 96 bars at 130 BPM.
 
 ## Change a sound
 

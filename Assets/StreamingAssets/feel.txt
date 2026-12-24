@@ -172,6 +172,7 @@ hit_words = 1               # 1 = shows Block, Parry and Guard break where they 
 # ---- Sound ----
 step_volume = 0.35          # loudness of footsteps. 0 = off
 swing_volume = 0.8          # loudness of the sword swing. 0 = off
+music_volume = 0.35         # loudness of the practice music. 0 = off
 swing_lead = 0.10           # seconds the swing sound starts before the blade moves. Raise it if the sound feels late
 
 # ---- Camera ----

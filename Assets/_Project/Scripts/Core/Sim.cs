@@ -186,6 +186,7 @@ public partial class Sim
     public float bag_warn = 0.5f; // seconds of warning before it swings at you
     public float bag_every = 1.6f; // seconds between its swings
     public float step_volume = 0.35f; // loudness of footsteps. 0 = off
+    public float music_volume = 0.35f; // loudness of the practice music. 0 = off
     public float swing_volume = 0.8f; // loudness of the sword swing. 0 = off
     public float swing_lead = 0.10f; // seconds the swing sound starts before the blade moves. Raise it if the sound feels late
     public float cam_distance = 4.0f; // metres behind you
@@ -342,6 +343,7 @@ public partial class Sim
         if (name == "bag_damp") { bag_damp = value; return true; }
         if (name == "bag_warn") { bag_warn = value; return true; }
         if (name == "bag_every") { bag_every = value; return true; }
+        if (name == "music_volume") { music_volume = value; return true; }
         if (name == "swing_volume") { swing_volume = value; return true; }
         if (name == "swing_lead") { swing_lead = value; return true; }
         if (name == "cam_distance") { cam_distance = value; return true; }
