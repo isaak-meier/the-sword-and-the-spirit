@@ -8,14 +8,14 @@ namespace SwordAndSpirit.Presentation
     {
         const float TorsoLength = 0.5f; // metres the torso model was built at
 
-        Transform torso, head, sword; Material skin, steel;
-        readonly Transform[] arms = new Transform[4], legs = new Transform[6];
+        Transform torso, head, sword; Material skin, chest, steel;
+        readonly Transform[] arms = new Transform[4], fists = new Transform[2], legs = new Transform[6];
         ClothRibbon scarfLong, scarfShort, sashLong, sashShort;
 
         public void Build(ArtSet art)
         {
-            skin = new Material(art.character); steel = new Material(art.character); // his own copies, so he can flash without anyone else doing so
-            torso = Convert.Piece("Torso", art.torso, skin, transform);
+            skin = new Material(art.character); steel = new Material(art.character); chest = new Material(art.character); // his own copies, so he can flash without anyone else doing so
+            torso = Convert.Piece("Torso", art.torso, chest, transform);
             head = Convert.Piece("Head", art.head, skin, transform);
             sword = Convert.Piece("Sword", art.sword, steel, transform);
             for (int side = 0; side < 2; side++)
@@ -23,6 +23,7 @@ namespace SwordAndSpirit.Presentation
                 string label = side == 0 ? "Right " : "Left ";
                 arms[side * 2] = Convert.Piece(label + "upper arm", art.upperArm, skin, transform);
                 arms[side * 2 + 1] = Convert.Piece(label + "forearm", art.forearm, skin, transform);
+                fists[side] = Convert.Piece(label + "fist", art.fist, skin, transform);
                 legs[side * 3] = Convert.Piece(label + "thigh", art.thigh, skin, transform);
                 legs[side * 3 + 1] = Convert.Piece(label + "shin", art.shin, skin, transform);
                 legs[side * 3 + 2] = Convert.Piece(label + "boot", art.boot, skin, transform);
@@ -40,12 +41,14 @@ namespace SwordAndSpirit.Presentation
             Place(torso, spine);
             float length = (spine.b.ToUnity() - spine.a.ToUnity()).magnitude;
             torso.localScale = new Vector3(1f, 1f, length / TorsoLength);
+            chest.SetFloat("_Twist", sim.hipTurn * Mathf.Deg2Rad); // the waist turns with the hips, the shoulders with the arms
             Place(head, sim.bones[Sim.B_HEAD]);
             for (int side = 0; side < 2; side++)
             {
                 int arm = Sim.B_ARMS + side * 2, leg = Sim.B_LEGS + side * 3;
                 Place(arms[side * 2], sim.bones[arm]);
                 Place(arms[side * 2 + 1], sim.bones[arm + 1]);
+                Place(fists[side], sim.bones[Sim.B_FISTS + side]); fists[side].localScale = new Vector3(side == 0 ? 1f : -1f, 1f, 1f);
                 for (int i = 0; i < 3; i++) { Place(legs[side * 3 + i], sim.bones[leg + i]); }
             }
 
@@ -62,8 +65,8 @@ namespace SwordAndSpirit.Presentation
         // White for an instant when he is hurt. The sword lights up when it meets a guard, and gold when it parries.
         void Flash(Sim sim)
         {
-            if (!sim.Fighting()) { skin.SetFloat("_Glow", 0f); steel.SetFloat("_Glow", 0f); return; }
-            float hurt = Mathf.Clamp01(1f - sim.hurtT / (sim.hurtHeavy ? 0.16f : 0.10f)); skin.SetFloat("_Glow", hurt > 0f ? 0.35f + 0.55f * hurt : 0f); skin.SetColor("_GlowColour", new Color(1f, 0.96f, 0.90f));
+            if (!sim.Fighting()) { skin.SetFloat("_Glow", 0f); chest.SetFloat("_Glow", 0f); steel.SetFloat("_Glow", 0f); return; }
+            float hurt = Mathf.Clamp01(1f - sim.hurtT / (sim.hurtHeavy ? 0.16f : 0.10f)); float white = hurt > 0f ? 0.35f + 0.55f * hurt : 0f; var pale = new Color(1f, 0.96f, 0.90f); skin.SetFloat("_Glow", white); skin.SetColor("_GlowColour", pale); chest.SetFloat("_Glow", white); chest.SetColor("_GlowColour", pale);
             bool wide = sim.Rebounding(); float hot = Mathf.Max(wide ? Mathf.Clamp01(1f - sim.t / 0.40f) : 0f, Mathf.Clamp01(1f - sim.stopT / 0.30f)); bool gold = wide ? sim.parried : sim.stopT < 0.3f && sim.freeze > 0.12f;
             steel.SetFloat("_Glow", hot); steel.SetColor("_GlowColour", wide && !gold ? new Color(1f, 0.55f, 0.25f) : gold ? new Color(1f, 0.90f, 0.45f) : new Color(0.75f, 0.90f, 1f));
         }

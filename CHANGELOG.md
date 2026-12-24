@@ -5,6 +5,7 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- Animation workshop (K): pause on any of the swordsman's moves, scrub it in slow motion, and pose him by dragging his hands and the sword tip. Saves to `moves.txt`
 - A blocked cut rebounds: the blade springs back, and the attacker cannot attack again until it settles
 - Damage numbers over whoever is hit: yellow for damage you deal, red for damage you take
 - Hits, heavy hits, blocks, parries and guard breaks each have their own flash, words, camera kick and sound. Hurt fighters flash white
@@ -43,6 +44,10 @@ First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 - Background rocks no longer hide the sky
 
 ### Changed
+- The swordsman's moves are key poses in `moves.txt` instead of formulas. The timing and rules of the fight are the same
+- New run: the left arm swings from the shoulder with a bent elbow, the sword trails behind
+- New cuts: the hips turn first, the hands lead and the blade whips through. The thrust is a one-handed lunge
+- He has wrists, his waist twists, and one move flows into the next without a jump
 - The arena is about half again as wide, and in a match the camera stands further back
 - The combo is faster, and starts over after a pause of about two thirds of a second
 - Moved from a grey-box prototype to a full project on Unity's Universal Render Pipeline

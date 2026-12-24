@@ -36,6 +36,12 @@ A 2v2 anime arena game. Each team has one sword fighter and one mage. The sword 
 
 Every number that shapes the feel is in `Assets/StreamingAssets/feel.txt`. Change one and save while the game runs. It applies within a quarter of a second. `enemy_skill` is the difficulty: 0 is sleepy, 1 is ruthless.
 
+## Change an animation
+
+Press K while playing. Pick a move, then drag the dots on the swordsman: teal is his sword hand, gold the sword tip, pink his free left hand. The sliders on the right change the selected key pose. Drag a key along the timeline to change when it happens. Everything saves by itself to `Assets/StreamingAssets/moves.txt`, and both teams use it.
+
+Poses are for looks only. How fast a cut is, how far it reaches and how hard it hits are in `feel.txt`.
+
 ## Change a sound
 
 Every sound is a file in `Assets/_Project/Audio/Resources/Sounds`, named after what it is for: `block_1`, `star_cast_1`, `hit_heavy_2`. Replace a file and keep its name. To add another version of a sound, add the next number, such as `block_4`: the game picks between them. The sword swing is `Assets/_Project/Audio/SwordSwing.wav`.

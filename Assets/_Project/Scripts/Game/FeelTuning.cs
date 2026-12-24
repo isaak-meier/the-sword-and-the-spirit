@@ -14,6 +14,7 @@ namespace SwordAndSpirit.Game
         float untilCheck;
 
         public string Note { get; private set; } = "";
+        public string Text { get; private set; } = "";
 
         public FeelTuning(params Sim[] sims) { this.sims = sims; }
 
@@ -33,7 +34,7 @@ namespace SwordAndSpirit.Game
                 DateTime saved = File.GetLastWriteTimeUtc(path);
                 if (saved == loaded) { return; }
                 string text = File.ReadAllText(path), unknown = ""; foreach (Sim sim in sims) { unknown = FeelFile.Apply(sim, text); }
-                loaded = saved;
+                loaded = saved; Text = text;
                 Note = unknown.Length > 0 ? "feel.txt: could not read " + unknown : "";
             }
             catch (IOException) { } // the text editor is still saving it; try again in a moment

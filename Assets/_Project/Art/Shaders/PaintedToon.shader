@@ -11,6 +11,7 @@ Shader "SwordAndSpirit/Painted Toon"
         _Rim ("Rim light", Range(0, 1)) = 0.7
         _Outline ("Outline width", Range(0, 4)) = 1.3
         _Sway ("Wind sway", Range(0, 1)) = 0
+        _Twist ("Waist twist, radians", Float) = 0
         _Glow ("Glow", Range(0, 1)) = 0
         _GlowColour ("Glow colour", Color) = (0.45, 0.95, 1, 1)
         _HazeColour ("Haze", Color) = (0.969, 0.867, 0.753, 1)
@@ -26,13 +27,21 @@ Shader "SwordAndSpirit/Painted Toon"
 
         CBUFFER_START(UnityPerMaterial)
             float4 _HazeColour, _GlowColour;
-            float _Surface, _Softness, _Rim, _Outline, _Sway, _Glow, _Haze;
+            float _Surface, _Softness, _Rim, _Outline, _Sway, _Glow, _Haze, _Twist;
         CBUFFER_END
         TEXTURE3D(_Noise); SAMPLER(sampler_Noise);
         TEXTURE2D(_FaceTex); SAMPLER(sampler_FaceTex);
 
+        // Turns the lower end of a part that runs along z, for a waist that follows the hips
+        float3 Twist(float3 v, float height)
+        {
+            float a = _Twist * (1.0 - smoothstep(0.02, 0.36, height)), s = sin(a), c = cos(a);
+            return float3(v.x * c - v.y * s, v.x * s + v.y * c, v.z);
+        }
+
         float3 Sway(float3 p)
         {
+            p = Twist(p, p.z);
             float loose = saturate(-p.y * 0.45) * _Sway;
             p.z += loose * (0.16 * sin(_Time.y * 1.7 + p.y * 2.3 + p.x) + 0.06 * sin(_Time.y * 4.1 + p.y * 5.0));
             p.x += loose * 0.05 * sin(_Time.y * 1.1 + p.y * 1.4);
@@ -60,7 +69,7 @@ Shader "SwordAndSpirit/Painted Toon"
                 Middle o;
                 o.world = TransformObjectToWorld(Sway(i.position.xyz));
                 o.clip = TransformWorldToHClip(o.world);
-                o.normal = TransformObjectToWorldNormal(i.normal);
+                o.normal = TransformObjectToWorldNormal(Twist(i.normal, i.position.z));
                 o.lit = i.lit.rgb; o.shade = float3(i.shadeRG, i.shadeB.x); o.face = float3(i.uv, i.shadeB.y);
                 return o;
             }
@@ -141,7 +150,7 @@ Shader "SwordAndSpirit/Painted Toon"
             Middle Vert(Input i)
             {
                 Middle o;
-                float3 world = TransformObjectToWorld(Sway(i.position.xyz)), n = TransformObjectToWorldNormal(i.normal);
+                float3 world = TransformObjectToWorld(Sway(i.position.xyz)), n = TransformObjectToWorldNormal(Twist(i.normal, i.position.z));
                 float away = distance(world, GetCameraPositionWS());
                 world += n * _Outline * 0.0011 * clamp(away, 1.0, 7.0);
                 o.clip = _Outline > 0.01 ? TransformWorldToHClip(world) : float4(0, 0, 0, 0);

@@ -24,7 +24,7 @@ namespace SwordAndSpirit.Game
         void OnGUI()
         {
             Sim sim = duel.Sim;
-            if (sim == null || Event.current.type != EventType.Repaint) { return; }
+            if (sim == null || duel.Posing || Event.current.type != EventType.Repaint) { return; }
             float w = Screen.width, h = Screen.height, unit = h / 900f;
             if (text == null) { text = new GUIStyle(GUI.skin.label); }
             text.fontSize = Mathf.RoundToInt(15f * unit);
@@ -47,7 +47,7 @@ namespace SwordAndSpirit.Game
         {
             float y = sim.Fighting() ? 92f * unit : 14f * unit; string sharp = duel.PictureScale < sim.sharpness - 0.01f ? " at " + Mathf.RoundToInt(duel.PictureScale * 100f) + "% sharpness" : "";
             Box(8f * unit, y, 850f * unit, 74f * unit, new Color(0.08f, 0.07f, 0.16f, 0.6f));
-            Label(16f * unit, y + 4f * unit, Mathf.RoundToInt(1f / Mathf.Max(0.001f, smoothDt)) + " fps" + sharp + "      H hides this");
+            Label(16f * unit, y + 4f * unit, Mathf.RoundToInt(1f / Mathf.Max(0.001f, smoothDt)) + " fps" + sharp + "      H hides this      K: animation workshop");
             Label(16f * unit, y + 26f * unit, first); Label(16f * unit, y + 48f * unit, second);
         }
 

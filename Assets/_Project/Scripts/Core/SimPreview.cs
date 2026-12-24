@@ -1,0 +1,62 @@
+// Shows one move by itself, frozen at any moment, for the animation workshop. It runs the same code as the game, so what you see is what you get.
+namespace SwordAndSpirit.Core
+{
+public partial class Sim
+{
+    const float WalkPace = 1.7f;
+
+    static int CutKind(int move) { return move == CUTS + 1 ? STRIKE2 : move == CUTS + 2 ? STRIKE3 : move == CUTS + 3 ? OVERHEAD : move == CUTS + 4 ? THRUST : STRIKE1; }
+    float StepSpeed(int move) { return move == RUN ? run_speed : WalkPace; }
+
+    // How long a move takes. Walk and run: one step of each foot
+    public float MoveSeconds(int move)
+    {
+        if (move >= CUTS) { int k = CutKind(move); return Windup(k) + Active(k) + Recovery(k); }
+        if (move == WALK || move == RUN) { return (1.25f + 0.27f * StepSpeed(move)) * step_length / StepSpeed(move); }
+        return 1.0f;
+    }
+
+    // From seconds to the clock the key poses use, and back
+    public float MoveClock(int move, float seconds) { if (move >= CUTS) { return CutClock(CutKind(move), seconds); } return move == WALK || move == RUN ? seconds / MoveSeconds(move) : 0.0f; }
+    public float MoveMoment(int move, float clock)
+    {
+        float low = 0.0f; float high = MoveSeconds(move); for (int i = 0; i < 24; i++) { float mid = (low + high) * 0.5f; if (MoveClock(move, mid) < clock) { low = mid; } else { high = mid; } } return (low + high) * 0.5f;
+    }
+
+    // Poses the figure as it looks this many seconds into a move. trail, if given, receives where the sword tip and both hands were at every moment up to then: 3 points each.
+    public void Preview(int move, float seconds, V place, System.Collections.Generic.List<V> trail)
+    {
+        x = 0.0f; y = 0.0f; z = 0.0f; vx = 0.0f; vy = 0.0f; vz = 0.0f; yaw = 0.0f; state = MOVE; t = 0.0f; blocking = false; charging = false; charge = 0.0f; super = false; fallen = false; parried = false; swordTell = 0.0f;
+        hurtT = 9.0f; stopT = 9.0f; slamT = 9.0f; landT = 9.0f; cutPitch = 0.0f; cutRoll = 0.0f; breath = 0.0f; gait = 0.0f; walking = false; loose = false; footMode = 0; calmX = 0.0f; calmZ = 0.0f; body = new Body(); prevX = 0.0f; prevY = 0.0f; prevZ = 0.0f; prevYaw = 0.0f; StartMotion();
+
+        bool steps = move == WALK || move == RUN;
+        if (steps) { vz = StepSpeed(move); calmZ = vz; float last = 0.0f; for (int i = 0; i < 600; i++) { last = gait; PreviewTick(); if (i > 150 && gait < last) { break; } } } // a second to get going, then start as the right foot lands
+        else if (move >= CUTS) { for (int i = 0; i < 60; i++) { PreviewTick(); } cut = CutKind(move); stepFoot = cut == STRIKE2 ? 1 : 0; Enter(CUT); }
+        else
+        {
+            if (move == DASHING) { state = DASH; } if (move == GUARDING) { blocking = true; } if (move == CHARGING) { charging = true; charge = 1.0f; }
+            if (move == SOARING || move == DIVING) { super = true; y = 1.0f; vy = move == SOARING ? 14.0f : -9.0f; }
+            for (int i = 0; i < 90; i++) { PreviewTick(); }
+        }
+
+        int whole = (int)(seconds / TICK); if (trail != null) { trail.Clear(); }
+        for (int i = 0; i <= whole; i++)
+        {
+            PreviewTick(); if (trail == null) { continue; }
+            alpha = 1.0f; BuildFigure(0.0f); V back = Vec(place.x - x, place.y - y, place.z - z); trail.Add(Add(bones[B_BLADE].b, back)); trail.Add(Add(bones[B_FISTS].a, back)); trail.Add(Add(bones[B_FISTS + 1].a, back));
+        }
+        alpha = Clamp(seconds / TICK - whole, 0.0f, 1.0f);
+
+        // Bring him back to his mark, feet and all
+        V d = Vec(place.x - (prevX + (x - prevX) * alpha), place.y - y, place.z - (prevZ + (z - prevZ) * alpha)); x = x + d.x; z = z + d.z; y = y + d.y; prevX = prevX + d.x; prevZ = prevZ + d.z; prevY = prevY + d.y;
+        for (int i = 0; i < 2; i++) { feet[i].at = Add(feet[i].at, d); feet[i].from = Add(feet[i].from, d); }
+        body.footR = Add(body.footR, d); body.footL = Add(body.footL, d); bodyWas.footR = Add(bodyWas.footR, d); bodyWas.footL = Add(bodyWas.footL, d);
+        BuildFigure(0.0f); events = 0;
+    }
+
+    void PreviewTick() { prevX = x; prevY = y; prevZ = z; prevYaw = yaw; prevPose = pose; t = t + TICK; x = x + vx * TICK; z = z + vz * TICK; StepPose(TICK); StepMotion(TICK); }
+
+    // Turns a drag in the world into a change of a hand's place in the current pose
+    public V DragToPose(V d) { return Tip(Turn(d, -figFace), -(pose.lean + figLean)); }
+}
+}

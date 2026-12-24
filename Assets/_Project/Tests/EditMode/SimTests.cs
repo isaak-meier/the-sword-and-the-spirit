@@ -340,6 +340,40 @@ namespace SwordAndSpirit.Tests
         }
 
         [Test]
+        public void MovesSurviveSavingAndLoading()
+        {
+            var book = MoveBook.Standard(); book.Find("cut 1").keys[1][KeyPart.TWIST] = 51.5f; string text = book.Write();
+            var again = MoveBook.Standard(); Assert.That(again.Read(text), Is.EqualTo("")); Assert.That(again.Write(), Is.EqualTo(text)); Assert.That(again.Find("cut 1").keys[1][KeyPart.TWIST], Is.EqualTo(51.5f));
+        }
+
+        [Test]
+        public void ABadLineInTheMovesFileIsReportedAndTheMoveStillPlays()
+        {
+            var book = MoveBook.Standard(); int keys = book.Find("cut 1").keys.Count;
+            Assert.That(book.Read("[cut 1]\n0 1 2 oops\n"), Is.EqualTo("line 2")); Assert.That(book.Find("cut 1").keys.Count, Is.EqualTo(keys));
+        }
+
+        [Test]
+        public void TheWorkshopShowsWhatTheGamePlays()
+        {
+            foreach (int move in new[] { Sim.CUTS, Sim.CUTS + 3, Sim.CUTS + 4 })
+            {
+                Sim game = Fight(6f), shown = Fight(6f); for (int i = 0; i < 90; i++) { game.Step(new Controls()); } int k = move - Sim.CUTS;
+                game.Step(new Controls { light = k == 0, heavy = k == 3, thrust = k == 4 });
+                for (int i = 0; i < 30; i++) { game.Step(new Controls()); }
+                Assert.That(game.state, Is.EqualTo(Sim.CUT)); shown.Preview(move, game.t - Sim.TICK * 0.5f, Sim.Vec(0f, 0f, 0f), null);
+                Assert.That(Sim.Len(Sim.Sub(shown.pose.hand, game.pose.hand)), Is.LessThan(0.03)); Assert.That(System.Math.Abs(shown.pose.turn - game.pose.turn), Is.LessThan(8.0));
+            }
+        }
+
+        [Test]
+        public void NewPosesNeverChangeTheFight()
+        {
+            Sim plain = Fight(1.6f), odd = Fight(1.6f); foreach (Move m in odd.moves.moves) { foreach (float[] key in m.keys) { key[KeyPart.TURN] += 90f; key[KeyPart.UP] += 0.3f; } }
+            var one = Play(plain, new Controls { light = true }, 1f); var two = Play(odd, new Controls { light = true }, 1f); Assert.That(two.firstHit, Is.EqualTo(one.firstHit)); Assert.That(odd.x, Is.EqualTo(plain.x)); Assert.That(odd.z, Is.EqualTo(plain.z));
+        }
+
+        [Test]
         public void TuningFileAppliesAndReportsTypos()
         {
             var sim = new Sim();

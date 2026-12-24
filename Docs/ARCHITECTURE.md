@@ -42,7 +42,11 @@ New models: add a `Mesh` field to `ArtSet` and a `.partmesh` with the same name.
 
 ## The figure
 
-`SimMotion.cs` works out the body from the fight's timing, not from recorded animation: where each foot plants, how weight shifts, and the path of every cut. Changing a cut's speed never needs new art. `FighterView` puts models on those bones. When hand-made animation arrives, it replaces `SimMotion` and `FighterView`; the rules stay as they are.
+The upper body follows key poses from `Assets/StreamingAssets/moves.txt`. `Moves.cs` reads them and draws a smooth curve through them. Cuts run on their own clock (0 = button, 1 = the blade turns dangerous, 2 = it stops, 3 = back to rest), so changing a cut's speed in `feel.txt` never needs new poses.
+
+`SimMotion.cs` does the rest: it blends from whatever he was doing into the next move, plants the feet, shifts his weight and bends elbows and knees to fit. `FighterView` puts models on those bones. The rules never read any of it, and the test `NewPosesNeverChangeTheFight` keeps it that way.
+
+`AnimationWorkshop.cs` is the editor (K). It shows moves through `SimPreview.cs`, which runs the same code as the game. `StandardMoves.cs` is the built-in copy behind "Show original" and "Reset this move". To make the current moves the new original, copy the text of `moves.txt` into it.
 
 ## Hits, blocks and the rebound
 

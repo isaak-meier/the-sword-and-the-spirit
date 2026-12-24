@@ -8,7 +8,7 @@ namespace SwordAndSpirit.Presentation
         public static ArtSet Enemy(ArtSet art)
         {
             ArtSet other = Object.Instantiate(art); other.name = "Enemy team";
-            other.torso = Repaint(art.torso, false); other.head = Repaint(art.head, true); other.upperArm = Repaint(art.upperArm, false); other.forearm = Repaint(art.forearm, false);
+            other.torso = Repaint(art.torso, false); other.head = Repaint(art.head, true); other.upperArm = Repaint(art.upperArm, false); other.forearm = Repaint(art.forearm, false); other.fist = Repaint(art.fist, false);
             other.thigh = Repaint(art.thigh, false); other.shin = Repaint(art.shin, false); other.boot = Repaint(art.boot, false); other.mage = Repaint(art.mage, false);
             other.cloth = new Color32(0xF0, 0x46, 0x4C, 255); other.clothShade = new Color32(0x8E, 0x1E, 0x48, 255);
             other.stripe = new Color32(0x3A, 0x1E, 0x30, 255); other.stripeShade = new Color32(0x20, 0x10, 0x22, 255);

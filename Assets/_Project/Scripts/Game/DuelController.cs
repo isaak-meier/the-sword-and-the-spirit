@@ -20,10 +20,11 @@ namespace SwordAndSpirit.Game
 
         public Sim Sim { get; private set; }
         public Camera View => view;
-        public string FeelNote => feel.Note;
+        public string FeelNote => feel.Note.Length > 0 ? feel.Note : moves.Note;
+        public bool Posing => workshop != null && workshop.Open;
         public float PictureScale => picture.Scale;
 
-        Sim enemy; FeelTuning feel; readonly SteadyPicture picture = new SteadyPicture();
+        Sim enemy; FeelTuning feel; MoveFile moves; AnimationWorkshop workshop; readonly SteadyPicture picture = new SteadyPicture();
         DuelHud hud; ArenaView arena; HitEffects effects; TeamView ours, theirs;
 
         void Awake()
@@ -41,6 +42,7 @@ namespace SwordAndSpirit.Game
             Sim = new Sim(); enemy = new Sim();
             feel = new FeelTuning(Sim, enemy);
             feel.Reload();
+            moves = new MoveFile(); moves.Reload(); Sim.moves = enemy.moves = moves.Book; // both teams share one set of moves
             Sim.Start(); enemy.Start();
             Sim.StartMatch(enemy);
 
@@ -49,6 +51,7 @@ namespace SwordAndSpirit.Game
             effects = Add<HitEffects>("Effects", transform); effects.Build(art);
             ours = MakeTeam("Our team", art, red, false); theirs = MakeTeam("Enemy team", red, art, true);
             sound.Build(view.transform); hud = GetComponent<DuelHud>();
+            workshop = GetComponent<AnimationWorkshop>(); if (workshop == null) { workshop = gameObject.AddComponent<AnimationWorkshop>(); } if (workshop.Open) { workshop.End(); }
             PlayerControls.CaptureMouse(true);
         }
 
@@ -76,6 +79,9 @@ namespace SwordAndSpirit.Game
             float dt = Time.unscaledDeltaTime;
             feel.Tick(dt);
             picture.Tick(dt, Sim.sharpness, Sim.smooth_fps > 0.5f);
+            if (AnimationWorkshop.Pressed()) { if (workshop.Open) { workshop.End(); } else { workshop.Begin(moves, new Sim(), feel.Text, view); } Stage(workshop.Open); }
+            if (staged) { if (workshop.Open) { Pose(dt); return; } Stage(false); }
+            moves.Tick(dt);
             if (PlayerControls.PracticePressed()) { if (Sim.Fighting()) { Sim.EndMatch(); } else { Sim.StartMatch(enemy); } }
             Sim.Frame(PlayerControls.Read(Sim, dt), dt);
 
@@ -87,6 +93,19 @@ namespace SwordAndSpirit.Game
             bool fighting = Sim.Fighting(); if (theirs.root.gameObject.activeSelf != fighting) { theirs.root.gameObject.SetActive(fighting); }
             if (fighting) { Show(theirs, enemy, eye, dt); }
             effects.Draw(Sim, eye, dt);
+        }
+
+        // The workshop borrows your swordsman and hides everyone else. The fight waits, frozen, until it closes.
+        bool staged;
+        void Stage(bool on)
+        {
+            staged = on; effects.gameObject.SetActive(!on); ours.mage.gameObject.SetActive(!on); ours.spells.gameObject.SetActive(!on); theirs.root.gameObject.SetActive(!on && Sim.Fighting());
+        }
+
+        void Pose(float dt)
+        {
+            workshop.Tick(dt); Transform eye = view.transform; arena.Draw(workshop.Figure, eye.position);
+            ours.fighter.Draw(workshop.Figure, dt); ours.slash.Draw(workshop.Figure, eye.position, dt);
         }
 
         void Show(TeamView team, Sim sim, Transform eye, float dt)

@@ -16,6 +16,7 @@ MonoBehaviour:
   head: {fileID: -8670151273213183110, guid: ac188dbfbb4d84a328bfef56f6e36dbc, type: 3}
   upperArm: {fileID: -8670151273213183110, guid: 03c4acb8e0c3c438b946f2089b487d48, type: 3}
   forearm: {fileID: -8670151273213183110, guid: 6022c4303cb1e4e548eb51a885f4d5de, type: 3}
+  fist: {fileID: -8670151273213183110, guid: 74923206a44dc4cee80c4e6c138619d4, type: 3}
   thigh: {fileID: -8670151273213183110, guid: 9f34f6e03b2c34f4e8784df83dd88941, type: 3}
   shin: {fileID: -8670151273213183110, guid: 8e59eab7987bd4a7a979836497db2459, type: 3}
   boot: {fileID: -8670151273213183110, guid: 41d9742cc977a4bea80d14e1de7c9dbf, type: 3}

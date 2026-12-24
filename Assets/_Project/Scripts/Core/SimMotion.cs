@@ -4,10 +4,11 @@ namespace SwordAndSpirit.Core
 {
 public struct Pose
 {
-    public V hand;                      // sword hand, relative to the body
-    public V blade; public V edge;      // where the blade points, and which way its cutting edge faces
-    public float lean; public float twist; // body, degrees
-    public float squash;                // 1 = normal height
+    public V hand; public float turn; public float pitch; public float roll; // sword hand, where the blade points, and which way its edge faces. See KeyPart
+    public V left; public float grip;                                       // left hand: 1 = on the sword, 0 = free, at left
+    public float lean; public float twist; public float hips; public float drop; // body, degrees and metres
+    public float squash;                                                    // 1 = normal height
+    public float elbowR; public float elbowL;
 }
 
 // One foot. at = the ball of the foot; down = degrees the toes point down.
@@ -21,7 +22,7 @@ public struct Foot
 public struct Body
 {
     public V footR; public V footL; public float yawR; public float yawL; public float downR; public float downL;
-    public float drop; public float bob; public float sway; public float lean; public float roll; public float hipTurn; public float chestTurn; public float arms; public float go; public float low;
+    public float drop; public float bob; public float sway; public float lean; public float roll; public float hipTurn; public float chestTurn; public float low;
 }
 
 public partial class Sim
@@ -31,7 +32,7 @@ public partial class Sim
 
     // Pieces of the figure, by position in bones[]
     public const int B_TORSO = 0; public const int B_HEAD = 1; public const int B_BLADE = 2; public const int B_ARMS = 3; public const int B_LEGS = 7;
-    public const int B_BAG = 13; public const int B_ROPE = 14; public const int BONES = 15;
+    public const int B_FISTS = 13; public const int B_BAG = 15; public const int B_ROPE = 16; public const int BONES = 17;
     public Bone[] bones = new Bone[BONES];
     public float drawYaw = 0.0f;
 
@@ -43,7 +44,7 @@ public partial class Sim
 
     void StartMotion()
     {
-        pose = IdlePose(); prevPose = pose; poseFrom = pose;
+        pose = Hold(IDLE, 0.0f); prevPose = pose; lastPose = pose; source = -1; fadeFor = 0.0f; stride = 0.0f; grown = 0.0f;
         for (int i = 0; i < 2; i++) { feet[i].at = Rest(i, 0.0f); feet[i].yaw = yaw; feet[i].planted = true; feet[i].s = 1.0f; }
         body.drop = 0.05f; Gather(); bodyWas = body;
     }
@@ -71,7 +72,7 @@ public partial class Sim
         if (!grounded || state == DASH) { FreeFeet(dt); walking = false; loose = true; }
         else
         {
-            if (loose) { loose = false; for (int i = 0; i < 2; i++) { feet[i].from = feet[i].at; feet[i].s = 0.0f; feet[i].planted = false; } gait = 0.88f; if (landT < 0.02f) { gait = 0.95f; } }
+            if (loose) { loose = false; for (int i = 0; i < 2; i++) { feet[i].from = feet[i].at; feet[i].s = 0.0f; feet[i].planted = false; } gait = 0.88f; if (landT < 0.02f) { gait = 0.95f; } source = -1; } // the arms blend across the new count too
             bool walk = state == MOVE && speed > 0.6f; int mode = walk ? 1 : state == CUT ? 1 + cut : 0;
             if (mode != footMode || (state == CUT && t < TICK * 1.5f)) { footMode = mode; for (int i = 0; i < 2; i++) { if (!feet[i].planted) { feet[i].from = feet[i].at; feet[i].s = 0.0f; } } }
             if (state == CUT) { CutFeet(dt, face); walking = false; }
@@ -95,11 +96,10 @@ public partial class Sim
         body.sway = Chase(body.sway, M.Cos(beat) * (0.030f - 0.012f * sprint) * move, 25.0f);
         body.hipTurn = Chase(body.hipTurn, -M.Cos(beat + 0.5f) * 9.0f * move * go, 25.0f);
         body.chestTurn = Chase(body.chestTurn, M.Cos(beat + 0.3f) * (5.0f + 8.0f * sprint) * move, 25.0f);
-        body.arms = Chase(body.arms, M.Cos(beat + 0.3f) * move, 28.0f);
-        body.go = Chase(body.go, state == MOVE && grounded ? go : 0.0f, 14.0f);
-        float drop = 0.05f + 0.05f * go; if (state == CUT) { drop = cut == STRIKE3 ? 0.20f : 0.13f; } if (blocking) { drop = 0.11f; } if (charging) { drop = 0.13f + 0.26f * Smooth(charge * 1.2f); }
+        stride = gait;
+        float drop = pose.drop;
         if (slamT < 0.45f && grounded) { drop = M.Max(drop, 0.40f * slam * (1.0f - Smooth((slamT - 0.12f) / 0.33f))); }
-        body.drop = Chase(body.drop, drop, 18.0f);
+        body.drop = Chase(body.drop, drop, 26.0f);
 
         // Lean into a start or a turn, and back when braking
         calmX = Chase(calmX, vx, 8.0f); calmZ = Chase(calmZ, vz, 8.0f);
@@ -145,6 +145,7 @@ public partial class Sim
             {
                 bool right = Dot(Sub(feet[0].at, feet[1].at), way) < 0.0f;
                 gait = Frac(duty + (right ? 0.0f : 0.5f));
+                source = -1;
             }
         }
         float on = speed * dt / length; gait = Frac(gait + on);
@@ -193,7 +194,7 @@ public partial class Sim
     void CutFeet(float dt, V face)
     {
         float w = Windup(cut); float land = w + Active(cut) * 0.55f; int i = stepFoot; int o = 1 - i; V side = Turn(Vec(1.0f, 0.0f, 0.0f), yaw); V here = Vec(x, 0.0f, z);
-        float reach = cut == STRIKE3 ? 0.50f : cut == THRUST ? 0.52f : 0.36f;
+        float reach = cut == STRIKE3 || cut == OVERHEAD ? 0.52f : cut == THRUST ? 0.56f : 0.44f;
         if (t < land && t > w * 0.2f)
         {
             if (feet[i].planted) { Lift(i); }
@@ -203,8 +204,13 @@ public partial class Sim
         }
         if (t >= land && !feet[i].planted) { Plant(i, true); }
         if (feet[i].planted) { feet[i].down = Chase(feet[i].down, 0.0f, 40.0f); }
+        if (feet[i].planted && t >= land)
+        {
+            // A long lunge carries him past his own step, so the front foot skids along under him
+            float ahead = Dot(Sub(feet[i].at, here), face); float least = cut == THRUST ? 0.46f : cut == STRIKE3 || cut == OVERHEAD ? 0.30f : 0.16f; if (ahead < least) { feet[i].at = Add(feet[i].at, Mul(face, least - ahead)); }
+        }
 
-        V back = Add(here, Add(Mul(face, -0.34f), Mul(side, Side(o) * 0.16f)));
+        V back = Add(here, Add(Mul(face, cut == THRUST ? -0.46f : -0.40f), Mul(side, Side(o) * 0.16f)));
         if (feet[o].planted)
         {
             float away = Dot(Sub(here, feet[o].at), face);
@@ -245,53 +251,57 @@ public partial class Sim
     }
 
     // ---- Poses ----
-    public void Enter(int s) { state = s; t = 0.0f; poseFrom = pose; }
+    public MoveBook moves = MoveBook.Standard();
+    public const int IDLE = 0, WALK = 1, RUN = 2, DASHING = 3, GUARDING = 4, CHARGING = 5, SOARING = 6, DIVING = 7, CUTS = 8;
+    public static readonly string[] MoveNames = { "idle", "walk", "run", "dash", "guard", "charge", "soar", "dive", "cut 1", "cut 2", "cut 3", "overhead", "thrust" };
+    static int MoveOf(int k) { if (k == STRIKE2 || k == TO_RIGHT) { return CUTS + 1; } if (k == STRIKE3) { return CUTS + 2; } if (k == OVERHEAD) { return CUTS + 3; } if (k == THRUST) { return CUTS + 4; } return CUTS; }
+    Move Named(int i) { Move m = moves.Find(MoveNames[i]); return m != null ? m : moves.moves[0]; }
 
-    // by, bp = blade direction in degrees: by turns it right, bp raises it
-    static Pose Hold(float hx, float hy, float hz, float by, float bp, float lean, float twist, V edge)
+    float stride = 0.0f; float grown = 0.0f; // where in the arm swing he is, and how much of the run shows
+    int source = -1; Pose lastPose = new Pose(); Pose gap = new Pose(); Pose drift = new Pose(); float fadeT = 0.0f; float fadeFor = 0.0f;
+
+    public void Enter(int s) { state = s; t = 0.0f; source = -1; }
+
+    // One key pose of a move, at a moment between its keys
+    public static Pose At(Move m, float at)
     {
-        Pose p = new Pose(); float a = Rad(by); float b = Rad(bp);
-        p.hand = Vec(hx, hy, hz); p.blade = Vec(M.Sin(a) * M.Cos(b), M.Sin(b), M.Cos(a) * M.Cos(b)); p.edge = edge; p.lean = lean; p.twist = twist; p.squash = 1.0f; return p;
+        Pose p = new Pose(); p.squash = 1.0f;
+        p.hand = Vec(m.Value(KeyPart.SIDE, at), m.Value(KeyPart.UP, at), m.Value(KeyPart.AHEAD, at)); p.turn = m.Value(KeyPart.TURN, at); p.pitch = m.Value(KeyPart.PITCH, at); p.roll = m.Value(KeyPart.ROLL, at);
+        p.left = Vec(m.Value(KeyPart.LSIDE, at), m.Value(KeyPart.LUP, at), m.Value(KeyPart.LAHEAD, at)); p.grip = m.Value(KeyPart.GRIP, at);
+        p.lean = m.Value(KeyPart.LEAN, at); p.twist = m.Value(KeyPart.TWIST, at); p.hips = m.Value(KeyPart.HIPS, at); p.drop = m.Value(KeyPart.DROP, at); p.elbowR = m.Value(KeyPart.ELBOWR, at); p.elbowL = m.Value(KeyPart.ELBOWL, at);
+        return p;
     }
-    static Pose IdlePose() { return Hold(0.27f, 1.00f, 0.40f, -14.0f, 42.0f, 3.0f, 12.0f, Vec(0.0f, -1.0f, 0.3f)); }
-    static Pose RunPose() { return Hold(0.44f, 0.90f, -0.16f, 158.0f, -10.0f, 11.0f, 8.0f, Vec(0.2f, -1.0f, 0.0f)); }
-    static Pose ChargePose() { return Hold(0.40f, 0.78f, -0.22f, 165.0f, 4.0f, 26.0f, 22.0f, Vec(0.2f, -1.0f, 0.0f)); }  // coiled, sword behind
-    static Pose SoarPose() { return Hold(0.34f, 0.74f, -0.20f, 172.0f, -48.0f, -7.0f, 6.0f, Vec(0.0f, -0.4f, -1.0f)); }   // rising, chest open, sword trailing
-    static Pose DivePose() { return Hold(0.46f, 1.12f, -0.12f, 140.0f, 34.0f, 20.0f, 10.0f, Vec(0.2f, -1.0f, 0.0f)); }    // coming down, sword high
-    static Pose GuardPose() { return Hold(-0.26f, 1.18f, 0.46f, 68.0f, 28.0f, -2.0f, -14.0f, Vec(0.1f, 0.0f, 1.0f)); }
+    Pose Hold(int i, float at) { return At(Named(i), at); }
+
+    // a * ka + b * kb, number by number
+    static Pose Sum(Pose a, float ka, Pose b, float kb)
+    {
+        Pose p = new Pose(); p.hand = Add(Mul(a.hand, ka), Mul(b.hand, kb)); p.left = Add(Mul(a.left, ka), Mul(b.left, kb)); p.turn = a.turn * ka + b.turn * kb; p.pitch = a.pitch * ka + b.pitch * kb; p.roll = a.roll * ka + b.roll * kb;
+        p.grip = a.grip * ka + b.grip * kb; p.lean = a.lean * ka + b.lean * kb; p.twist = a.twist * ka + b.twist * kb; p.hips = a.hips * ka + b.hips * kb; p.drop = a.drop * ka + b.drop * kb; p.squash = a.squash * ka + b.squash * kb;
+        p.elbowR = a.elbowR * ka + b.elbowR * kb; p.elbowL = a.elbowL * ka + b.elbowL * kb; return p;
+    }
+    static Pose Mix(Pose a, Pose b, float k) { return Sum(a, 1.0f - k, b, k); }
+
+    static V BladeOf(Pose p) { float a = Rad(p.turn); float b = Rad(p.pitch); return Vec(M.Sin(a) * M.Cos(b), M.Sin(b), M.Cos(a) * M.Cos(b)); }
+    static V EdgeOf(Pose p)
+    {
+        float a = Rad(p.turn); float b = Rad(p.pitch); float r = Rad(p.roll); V under = Vec(M.Sin(a) * M.Sin(b), -M.Cos(b), M.Cos(a) * M.Sin(b));
+        return Add(Mul(under, M.Cos(r)), Mul(Vec(M.Cos(a), 0.0f, -M.Sin(a)), M.Sin(r)));
+    }
 
     static V Cross(V a, V b) { return Vec(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
     static V Spin(V p, V axis, float rad) { float c = M.Cos(rad); return Add(Add(Mul(p, c), Mul(Cross(axis, p), M.Sin(rad))), Mul(axis, Dot(axis, p) * (1.0f - c))); }
-
-    // Turns from one direction to another at an even pace. Near-opposites go over the top, never through the body.
-    static V Toward(V a, V b, float k)
-    {
-        a = Norm(a); b = Norm(b); if (k <= 0.0f) { return a; } if (k >= 1.0f) { return b; }
-        V n = Cross(a, b); float sin = Len(n); float angle = M.Atan2(sin, Dot(a, b)); if (angle < 0.002f) { return Norm(Mid(a, b, k)); }
-        if (sin > 0.0001f) { n = Mul(n, 1.0f / sin); }
-        float opposed = Smooth((angle - 2.2f) / 0.8f);
-        if (opposed > 0.0f) { V over = Cross(a, Vec(0.25f, 0.8f, 0.5f)); if (Len(over) > 0.05f) { n = Norm(Mid(n, Norm(over), opposed)); } }
-        V end = Spin(a, n, angle); return Norm(Add(Spin(a, n, angle * k), Mul(Sub(b, end), k)));
-    }
-    static Pose Mix(Pose a, Pose b, float k)
-    {
-        Pose p = new Pose(); p.hand = Mid(a.hand, b.hand, k);
-        float r = M.Sqrt(p.hand.x * p.hand.x + p.hand.z * p.hand.z); // keep the hands outside the chest
-        if (r < 0.30f && r > 0.001f && p.hand.y < 1.5f) { p.hand.z = p.hand.z + (0.30f - r); }
-        p.blade = Toward(a.blade, b.blade, k); p.edge = Toward(a.edge, b.edge, k);
-        p.lean = a.lean + (b.lean - a.lean) * k; p.twist = a.twist + (b.twist - a.twist) * k; p.squash = a.squash + (b.squash - a.squash) * k; return p;
-    }
 
     // ---- Cuts ----
     // A blade has weight: it starts slow, whips through the middle and is still moving when it leaves.
     static float Whip(float u) { u = Clamp(u, 0.0f, 1.0f); float c = u * u * u; float q = u * u; return (c - 2.0f * q + u) * 0.25f + 3.0f * q - 2.0f * c + (c - q) * 0.55f; }
 
-    // How far through its path the blade is, u seconds after the cut turns dangerous. 1 = the end; a little more is follow-through.
+    // How far through its path the blade is, u seconds after the cut turns dangerous. 1 = the end of the dangerous part, 2 = back to rest.
     public float BladePath(float u)
     {
         float a = Active(cut); if (u <= a) { return Whip(u / a); }
-        float extra = cut == THRUST ? 0.04f : cut == OVERHEAD ? 0.05f : 0.15f;
-        return 1.0f + extra * (1.0f - M.Exp(-(u - a) * 0.55f / a / extra));
+        float r = Recovery(cut); float v = Clamp((u - a) / r, 0.0f, 1.0f); float s = M.Min(0.55f * r / a, 2.6f); // leaves the cut at the speed it arrived with
+        return 1.0f + (v * v * v - 2.0f * v * v + v) * s + 3.0f * v * v - 2.0f * v * v * v;
     }
 
     // The angle of a sideways cut along its path. 0 = straight ahead, positive = to his right.
@@ -303,65 +313,92 @@ public partial class Sim
         return -120.0f + 240.0f * p;
     }
 
-    // Where the sword and body are during a cut. p: 0 = drawn back, 1 = fully through.
-    public Pose CutPose(int k, float p)
+    // A cut runs on its own clock: 0 = the button, 1 = the blade turns dangerous, 2 = it stops being dangerous, 3 = back to rest.
+    // Key poses sit on that clock, so changing a cut's speed in feel.txt never needs new poses.
+    public float CutClock(int k, float seconds)
     {
-        float early = Clamp(p + 0.7f * p * (1.0f - p), 0.0f, 1.2f); // hips and shoulders lead, the blade follows
-        if (k == OVERHEAD) { return Swept(150.0f - 185.0f * p, 90.0f, -1.0f, 0.50f, Vec(0.04f, 1.32f, 0.08f), -9.0f + 32.0f * early, 10.0f - 16.0f * early); }
-        if (k == STRIKE3) { return Swept(152.0f - 194.0f * p, 66.0f, -1.0f, 0.52f, Vec(0.04f, 1.30f - 0.12f * p, 0.08f), -11.0f + 38.0f * early, 34.0f - 62.0f * early); }
-        if (k == THRUST)
-        {
-            float tip = Rad(cutPitch); float push = -0.28f + 1.02f * p; Pose q = Hold(0.32f - 0.24f * p, 1.14f + 0.08f * p + M.Sin(tip) * push, M.Cos(tip) * push, 0.0f, cutPitch, -4.0f + 22.0f * early, 38.0f - 62.0f * early, Vec(0.0f, -1.0f, 0.0f));
-            return q;
-        }
-        float a = Sweep(p); float way = k == STRIKE1 || k == TO_LEFT ? -1.0f : 1.0f; float body = Sweep(early) * 0.40f;
-        if (k == STRIKE1) { return Swept(a, 33.0f, way, 0.53f, Vec(0.0f, 1.17f, 0.06f), 1.0f + 13.0f * early, body); }
-        if (k == STRIKE2) { return Swept(a, 17.0f, way, 0.53f, Vec(0.0f, 1.12f + 0.06f * p, 0.06f), 11.0f - 8.0f * early, body); }
-        return Swept(a, 0.0f, way, 0.53f, Vec(0.0f, 1.16f, 0.06f), 4.0f + 6.0f * p, body);
+        float w = Windup(k); if (seconds < w) { float u = seconds / w; return u + u * u - u * u * u; } // off at once, settling as it loads
+        int was = cut; cut = k; float p = BladePath(seconds - w); cut = was; return 1.0f + p;
     }
 
-    // A blade on a tilted circle around the chest. tilt: 0 = flat, 90 = straight up and down.
-    static Pose Swept(float angle, float tilt, float way, float radius, V centre, float lean, float twist)
+    // Where the sword and body are during a cut. p: 0 = drawn back, 1 = fully through, 2 = back to rest.
+    public Pose CutPose(int k, float p)
     {
-        float a = Rad(angle); Pose p = new Pose(); p.squash = 1.0f; p.lean = lean; p.twist = twist;
-        p.blade = RollBy(Vec(M.Sin(a), 0.0f, M.Cos(a)), tilt); p.edge = Mul(RollBy(Vec(M.Cos(a), 0.0f, -M.Sin(a)), tilt), way);
-        V reach = Mul(p.blade, radius); reach.y = reach.y * 0.72f; p.hand = Add(centre, reach); return p;
+        Move m = Named(MoveOf(k)); float at = Clamp(1.0f + p, 0.0f, 3.0f); Pose q = At(m, at);
+        // The cutting edge faces the way the blade travels
+        float mid = Clamp(at, 1.15f, 1.85f); float dt = M.Cos(Rad(m.Value(KeyPart.PITCH, mid))) * (m.Value(KeyPart.TURN, mid + 0.08f) - m.Value(KeyPart.TURN, mid - 0.08f)); float dp = m.Value(KeyPart.PITCH, mid + 0.08f) - m.Value(KeyPart.PITCH, mid - 0.08f);
+        if (k != THRUST && M.Abs(dt) + M.Abs(dp) > 0.5f) { q.roll = q.roll + Deg(M.Atan2(dt, -dp)) * Smooth(at / 0.8f) * (1.0f - Smooth((at - 2.35f) / 0.55f)); }
+        if (k == THRUST && cutPitch != 0.0f) { q.hand.y = q.hand.y + M.Sin(Rad(cutPitch)) * q.hand.z; q.pitch = q.pitch + cutPitch * Smooth(at) * (1.0f - Smooth((at - 2.3f) / 0.6f)); }
+        return q;
+    }
+
+    // A quick push that dies away: 0 at once, 1 after a few hundredths, then fading
+    static float Jolt(float since, float fade) { return since < 0.0f ? 0.0f : (1.0f - M.Exp(-since * 75.0f)) * M.Exp(-since * fade); }
+
+    // What he should look like right now, before blending from whatever he was doing. kind says which move that is.
+    Pose Wanted(float dt, out int kind, out float blend)
+    {
+        float pace = M.Min(run_speed, M.Sqrt(vx * vx + vz * vz)); if (state == DASH) { grown = pace; } else { grown = Chase(grown, state == MOVE && !blocking ? pace : 0.0f, 12.0f); }
+        if (state == CUT) { kind = 100 + cut; blend = Windup(cut); return CutPose(cut, CutClock(cut, t) - 1.0f); }
+        Pose p = Hold(IDLE, 0.0f); kind = 0; blend = 0.20f;
+        if (state == KO) { kind = 1; blend = 0.35f; p.hand = Vec(0.44f, 0.86f, 0.04f); p.turn = 84.0f; p.pitch = -34.0f; p.grip = 0.0f; p.left = Vec(-0.42f, 0.92f, 0.05f); p.lean = -6.0f; return p; } // the sword falls to his side
+        if (Rebounding())
+        {
+            // The blade springs back along its own path, past where it started, shivers, and comes down slowly
+            kind = 2; blend = 0.03f; float all = parried ? 0.42f : 0.36f; float u = Clamp(t / (stunFor * all), 0.0f, 1.0f); float back = 1.0f - (1.0f - u) * (1.0f - u) * (1.0f - u); float hum = M.Sin(t * 82.0f) * M.Exp(-t * 9.0f);
+            Pose q = CutPose(cut, bounceP + (-(parried ? 0.10f : 0.03f) - bounceP) * back);
+            q.lean = q.lean - (parried ? 34.0f : 20.0f) * back; q.twist = q.twist + hum * 7.0f; q.hips = q.hips * (1.0f - 0.5f * back); q.hand.y = q.hand.y + (parried ? 0.16f : 0.07f) * back + hum * 0.02f; q.turn = q.turn + hum * 7.0f; q.pitch = q.pitch + hum * 9.0f;
+            return Mix(q, p, Smooth((t / stunFor - 0.62f) / 0.38f));
+        }
+        if (state == STUN)
+        {
+            // Thrown toward the side the blow came from, hardest at first
+            kind = 3; blend = 0.07f; float hard = (hurtHeavy ? 1.0f : 0.72f) * (1.0f - 0.45f * Clamp(t / M.Max(0.05f, stunFor), 0.0f, 1.0f));
+            p.hand = Vec(0.42f + 0.10f * hurtSide, 0.96f, 0.18f); p.turn = 40.0f + 30.0f * hurtSide; p.pitch = -28.0f; p.lean = -38.0f * hard; p.twist = -46.0f * hurtSide * hard; p.hips = p.twist * 0.35f; p.squash = 1.0f - 0.07f * hard;
+            p.grip = 0.0f; p.left = Vec(-0.46f + 0.06f * hurtSide, 1.16f + 0.10f * hard, 0.16f + 0.12f * hard); return p;
+        }
+        if (state == DASH) { kind = 4; blend = 0.05f; p = Hold(DASHING, 0.0f); p.squash = 0.88f; }
+        else if (charging) { kind = 5; blend = 0.09f; p = Mix(Hold(GUARDING, 0.0f), Hold(CHARGING, 0.0f), Smooth(charge * 2.5f)); p.drop = p.drop + 0.20f * Smooth(charge * 1.2f - 0.2f); }
+        else if (blocking)
+        {
+            kind = 6; blend = 0.08f; p = Hold(GUARDING, 0.0f); float give = (stopHeavy ? 1.2f : 0.8f) * Jolt(stopT, 11.0f); // the blow drives his guard back
+            p.hand.z = p.hand.z - 0.20f * give; p.hand.y = p.hand.y + 0.06f * give; p.lean = p.lean - 22.0f * give; p.twist = p.twist - 16.0f * give; p.hips = p.hips - 6.0f * give;
+        }
+        else if (super) { kind = 7; blend = 0.12f; p = Mix(Hold(DIVING, 0.0f), Hold(SOARING, 0.0f), Smooth((vy + 9.0f) / 16.0f)); }
+        else if (y > 0.05f) { kind = 8; blend = 0.16f; p = Mix(Mix(p, Hold(RUN, 0.0f), Smooth(M.Sqrt(vx * vx + vz * vz) / run_speed)), Hold(DIVING, 0.0f), 0.25f * Smooth(-vy / 7.0f)); p.grip = 0.0f; p.squash = 1.0f + Clamp(vy * 0.012f, -0.04f, 0.10f); }
+        else
+        {
+            // Standing, walking and running are one move: how fast he steps decides how much of each shows
+            Pose walk = Hold(WALK, stride); Pose run = Hold(RUN, stride); p = Mix(p, Mix(walk, run, Smooth((grown - 1.2f) / (run_speed * 0.55f))), Smooth(grown / 1.5f)); p.hand.y = p.hand.y + 0.006f * M.Sin(breath * 1.9f - 0.6f);
+        }
+        if (slamT < 0.55f && y <= 0.0f && state == MOVE) { float k = Jolt(slamT, 0.0f) * (1.0f - Smooth((slamT - 0.22f) / 0.33f)); p.lean = p.lean + (24.0f - p.lean) * k; p.squash = p.squash * (1.0f - 0.10f * slam * k); }
+        if (landT < 0.40f && state != DASH) { p.squash = p.squash * (1.0f - 0.24f * Jolt(landT, 13.0f)); }
+        return p;
     }
 
     void StepPose(float dt)
     {
-        if (state == CUT)
+        int kind; float blend; Pose want = Wanted(dt, out kind, out blend);
+        if (source < 0 || kind != source)
         {
-            float w = Windup(cut); float a = Active(cut); float r = Recovery(cut);
-            if (t < w) { float u = t / w; float q = u + u * u - u * u * u; pose = Mix(poseFrom, CutPose(cut, 0.0f), q); return; } // off at once, settling as it loads
-            float e = Smooth(((t - w - a) / r - 0.30f) / 0.70f);
-            pose = Mix(CutPose(cut, BladePath(t - w)), IdlePose(), e);
-            return;
+            // A new move starts from exactly where he is, moving the way he was already moving. The difference then melts away.
+            if (source != kind) { gap = Sum(pose, 1.0f, want, -1.0f); gap.turn = Wrap(gap.turn); gap.roll = Wrap(gap.roll); drift = Sum(pose, 1.0f / dt, lastPose, -1.0f / dt); drift.turn = Wrap(drift.turn * dt) / dt; drift.roll = 0.0f; fadeT = 0.0f; fadeFor = blend; }
+            source = kind;
         }
-        Pose goal = IdlePose(); float speed = M.Sqrt(vx * vx + vz * vz); float rate = 13.0f;
-        if (state == DASH) { goal = RunPose(); goal.lean = 26.0f; goal.squash = 0.86f; rate = 34.0f; }
-        else if (state == KO) { goal = Hold(0.44f, 0.86f, 0.04f, 84.0f, -34.0f, -6.0f, 0.0f, Vec(0.0f, 0.0f, 1.0f)); rate = 9.0f; } // the sword falls to his side
-        else if (Rebounding())
+        lastPose = pose; fadeT = fadeT + dt;
+        if (fadeT < fadeFor)
         {
-            // The blade springs back along its own path, past where it started, shivers, and comes down slowly
-            float all = parried ? 0.42f : 0.36f; float u = Clamp(t / (stunFor * all), 0.0f, 1.0f); float out_ = 1.0f - (1.0f - u) * (1.0f - u) * (1.0f - u); float over = parried ? 0.30f : 0.10f;
-            Pose back = CutPose(cut, bounceP - (bounceP + over) * out_); float fade = M.Exp(-t * 9.0f); float hum = M.Sin(t * 82.0f) * fade;
-            back.lean = back.lean - (parried ? 34.0f : 20.0f) * out_; back.twist = back.twist + hum * 7.0f; back.hand.y = back.hand.y + (parried ? 0.16f : 0.07f) * out_ + hum * 0.02f; back.blade = Norm(Add(back.blade, Vec(hum * 0.10f, hum * 0.14f, 0.0f)));
-            pose = Mix(back, IdlePose(), Smooth((t / stunFor - 0.62f) / 0.38f)); if (t < 0.03f) { pose = Mix(poseFrom, pose, t / 0.03f); } return;
+            float u = fadeT / fadeFor; float a = 2.0f * u * u * u - 3.0f * u * u + 1.0f; float b = M.Min(fadeFor, 0.14f) * (u * u * u - 2.0f * u * u + u);
+            want = Sum(want, 1.0f, Sum(gap, a, drift, b), 1.0f);
         }
-        else if (state == STUN)
-        {
-            // Thrown toward the side the blow came from, hardest at first
-            float hard = (hurtHeavy ? 1.0f : 0.72f) * (1.0f - 0.45f * Clamp(t / M.Max(0.05f, stunFor), 0.0f, 1.0f)); goal = Hold(0.40f + 0.10f * hurtSide, 0.96f, 0.18f, 40.0f + 30.0f * hurtSide, -28.0f, -38.0f * hard, -46.0f * hurtSide * hard, Vec(0.0f, -1.0f, 0.2f)); goal.squash = 1.0f - 0.07f * hard; rate = 38.0f;
-        }
-        else if (charging) { goal = Mix(GuardPose(), ChargePose(), Smooth(charge * 2.5f)); rate = 26.0f; }
-        else if (blocking) { goal = GuardPose(); rate = 45.0f; if (stopT < 0.30f) { float give = (stopHeavy ? 1.0f : 0.65f) * M.Exp(-stopT * 11.0f); goal.hand.z = goal.hand.z - 0.20f * give; goal.hand.y = goal.hand.y + 0.06f * give; goal.lean = goal.lean - 22.0f * give; goal.twist = goal.twist - 16.0f * give; rate = 60.0f; } } // the blow drives his guard back
-        else if (super) { goal = Mix(DivePose(), SoarPose(), Smooth((vy + 9.0f) / 16.0f)); rate = vy > 10.0f ? 24.0f : 8.0f; }
-        else { goal = Mix(goal, RunPose(), Smooth(speed / run_speed)); }
-        if (slamT < 0.40f && y <= 0.0f && state == MOVE) { goal.lean = 24.0f; goal.squash = 1.0f - 0.10f * slam; rate = 40.0f; }
-        if (y > 0.0f && state == MOVE) { goal.squash = 1.0f + Clamp(vy * 0.012f, -0.04f, 0.10f); }
-        if (landT < 0.10f) { goal.squash = 0.80f; rate = 32.0f; }
-        pose = Mix(pose, goal, 1.0f - M.Exp(-rate * dt));
+        pose = Shape(want);
+    }
+
+    // Keeps the hands outside the chest, whatever the curves do
+    static Pose Shape(Pose p)
+    {
+        float r = M.Sqrt(p.hand.x * p.hand.x + p.hand.z * p.hand.z); if (r < 0.22f && r > 0.001f && p.hand.y < 1.42f) { p.hand.z = p.hand.z + (0.22f - r); }
+        p.grip = Clamp(p.grip, 0.0f, 1.0f); return p;
     }
 
     // ---- The figure: where every piece of the body is for the drawn frame ----
@@ -389,32 +426,29 @@ public partial class Sim
 
     void BuildFigure(float dt)
     {
-        V up = Vec(0.0f, 1.0f, 0.0f); Pose p = Mix(prevPose, pose, alpha); Body b = Between(bodyWas, body, alpha);
+        V up = Vec(0.0f, 1.0f, 0.0f); Pose was = prevPose; was.turn = pose.turn + Wrap(prevPose.turn - pose.turn); was.roll = pose.roll + Wrap(prevPose.roll - pose.roll); Pose p = Mix(was, pose, alpha); Body b = Between(bodyWas, body, alpha);
         figAt = Vec(prevX + (x - prevX) * alpha, prevY + (y - prevY) * alpha, prevZ + (z - prevZ) * alpha);
         figFace = prevYaw + Wrap(yaw - prevYaw) * alpha; drawYaw = figFace;
         figDrop = b.drop; figBob = b.bob; figSway = b.sway; figLean = b.lean; figRoll = b.roll; figLow = b.low;
         V ahead = Turn(Vec(0.0f, 0.0f, 1.0f), figFace); V right = Turn(Vec(1.0f, 0.0f, 0.0f), figFace);
 
-        V hipR = Turn(right, b.hipTurn); V[] ankle = { default, default }; V[] toe = { default, default }; V[] sole = { default, default };
+        V hipR = Turn(right, b.hipTurn + p.hips); V[] ankle = { default, default }; V[] toe = { default, default }; V[] sole = { default, default };
         for (int i = 0; i < 2; i++) { PlaceFoot(b, i, out ankle[i], out toe[i], out sole[i]); }
         V hip = Hips(p.lean, p.squash); V neck = Upper(Vec(0.0f, 1.45f - figDrop * 0.4f, 0.0f), p.lean, p.squash);
         float chest = p.twist + b.chestTurn; V chestF = Turn(ahead, chest); V chestR = Turn(right, chest);
         bones[B_TORSO] = Piece(hip, neck, chestF, 0.36f);
         V headLow = Add(neck, Mul(up, 0.05f)); bones[B_HEAD] = Piece(headLow, Add(headLow, Add(Mul(up, 0.29f), Mul(ahead, 0.03f))), Turn(ahead, chest * 0.18f), 0.25f);
 
-        // Sword
-        V hand = Upper(Add(p.hand, Vec(0.0f, 0.02f * b.arms * b.go, -0.13f * b.arms * b.go)), p.lean, p.squash);
-        V blade = Turn(p.blade, figFace); V edge = Turn(p.edge, figFace);
-        V rs = Add(neck, Add(Mul(chestR, 0.23f), Mul(up, -0.06f))); V ls = Add(neck, Add(Mul(chestR, -0.23f), Mul(up, -0.06f)));
-        hand = Within(rs, hand, 0.645f); blade = Clear(hand, blade);
+        // Sword and arms. The shoulders give a little toward whatever the hands reach for.
+        V chestU = Norm(Sub(neck, hip)); V hand = Upper(p.hand, p.lean, p.squash); V rs = Add(neck, Add(Mul(chestR, 0.225f), Mul(chestU, -0.065f))); V ls = Add(neck, Add(Mul(chestR, -0.225f), Mul(chestU, -0.065f)));
+        rs = Give(rs, hand); hand = Within(rs, hand, 0.640f); V blade = Clear(hand, Turn(BladeOf(p), figFace)); V edge = Turn(EdgeOf(p), figFace);
+        V free = Upper(p.left, p.lean, p.squash); V held = Sub(hand, Mul(blade, 0.13f)); float grip = Smooth(p.grip); V lh = Mid(free, held, grip); ls = Give(ls, lh); lh = Within(ls, lh, 0.640f);
+        V re = Bend(rs, hand, 0.33f, 0.32f, Elbow(rs, hand, chestF, chestR, chestU, p.elbowR)); V le = Bend(ls, lh, 0.33f, 0.32f, Elbow(ls, lh, chestF, Mul(chestR, -1.0f), chestU, -p.elbowL));
         bones[B_BLADE] = Piece(Add(hand, Mul(blade, 0.16f)), Add(hand, Mul(blade, 1.28f)), edge, 0.022f);
-
-        // Arms: right hand leads, left joins the grip except when running or reaching
-        V hang = Add(Mul(up, -1.0f), Mul(ahead, -0.35f)); V re = Bend(rs, hand, 0.33f, 0.32f, Add(hang, Mul(right, 0.6f)));
-        V free = Upper(Vec(-0.33f + 0.10f * Clamp(b.arms, 0.0f, 1.0f) * b.go, 0.98f + (0.10f + 0.12f * b.arms) * b.go, 0.06f + 0.34f * b.arms * b.go), p.lean, p.squash);
-        V lt = Mid(Sub(hand, Mul(blade, 0.13f)), free, OneHand(b.go)); V lh = Within(ls, lt, 0.645f); V le = Bend(ls, lh, 0.33f, 0.32f, Add(hang, Mul(right, -0.6f)));
-        bones[B_ARMS] = Piece(rs, re, ahead, 0.13f); bones[B_ARMS + 1] = Piece(re, hand, ahead, 0.10f);
-        bones[B_ARMS + 2] = Piece(ls, le, ahead, 0.13f); bones[B_ARMS + 3] = Piece(le, lh, ahead, 0.10f);
+        V foreR = Norm(Sub(hand, re)); V foreL = Norm(Sub(lh, le)); V thumb = Add(chestU, Mul(ahead, 0.8f)); thumb = Norm(Sub(thumb, Mul(foreL, Dot(thumb, foreL))));
+        bones[B_ARMS] = Piece(rs, re, foreR, 0.13f); bones[B_ARMS + 1] = Piece(re, hand, blade, 0.10f); bones[B_FISTS] = Piece(hand, Add(hand, Mul(blade, 0.1f)), foreR, 0.10f);
+        V along2 = Norm(Mid(thumb, blade, grip)); bones[B_ARMS + 2] = Piece(ls, le, foreL, 0.13f); bones[B_ARMS + 3] = Piece(le, lh, along2, 0.10f); bones[B_FISTS + 1] = Piece(lh, Add(lh, Mul(along2, 0.1f)), foreL, 0.10f);
+        hipTurn = Wrap(b.hipTurn + p.hips - chest);
 
         for (int i = 0; i < 2; i++)
         {
@@ -433,21 +467,23 @@ public partial class Sim
         bones[B_ROPE] = Piece(Add(bag, Mul(rope, half)), hook, Vec(0.0f, 0.0f, 1.0f), 0.05f);
     }
 
-    // How much the left hand lets go. Blended, so it never snaps on or off the grip.
-    float oneHand = 0.0f, oneHandWas = 0.0f;
-    float OneHand(float go) { return Smooth(M.Max(oneHandWas + (oneHand - oneHandWas) * alpha, go * 1.6f)); }
-    void StepHands()
+    public float hipTurn = 0.0f; // how far the hips are turned from the chest in the drawn frame, degrees. The torso twists by this much
+
+    // Shoulders slide up to a hand's width toward a far reach
+    static V Give(V shoulder, V hand) { V d = Sub(hand, shoulder); float l = Len(d); return Add(shoulder, Mul(d, 0.075f * Smooth((l - 0.42f) / 0.24f) / M.Max(l, 0.01f))); }
+
+    // Which way an elbow points: down and out, behind him when the hand is low, in front when it is over his head
+    static V Elbow(V shoulder, V hand, V front, V outward, V up, float swing)
     {
-        oneHandWas = oneHand; float want = 0.0f; if (state == DASH || y > 0.05f || fallen) { want = 1.0f; }
-        if (state == CUT && cut == THRUST) { want = 1.0f; }
-        oneHand = Chase(oneHand, want, 22.0f);
+        V d = Norm(Sub(hand, shoulder)); float high = Smooth((Dot(d, up) + 0.25f) / 0.9f);
+        V way = Add(Add(Mul(up, -1.0f), Mul(outward, 0.38f + 0.45f * high)), Mul(front, -0.45f + 1.05f * high)); if (swing != 0.0f) { way = Spin(way, d, Rad(swing)); } return way;
     }
 
     static Body Between(Body a, Body b, float k)
     {
         Body o = b; o.footR = Mid(a.footR, b.footR, k); o.footL = Mid(a.footL, b.footL, k); o.yawR = a.yawR + Wrap(b.yawR - a.yawR) * k; o.yawL = a.yawL + Wrap(b.yawL - a.yawL) * k;
         o.downR = a.downR + (b.downR - a.downR) * k; o.downL = a.downL + (b.downL - a.downL) * k; o.drop = a.drop + (b.drop - a.drop) * k; o.bob = a.bob + (b.bob - a.bob) * k; o.sway = a.sway + (b.sway - a.sway) * k;
-        o.lean = a.lean + (b.lean - a.lean) * k; o.roll = a.roll + (b.roll - a.roll) * k; o.hipTurn = a.hipTurn + (b.hipTurn - a.hipTurn) * k; o.chestTurn = a.chestTurn + (b.chestTurn - a.chestTurn) * k; o.arms = a.arms + (b.arms - a.arms) * k; o.go = a.go + (b.go - a.go) * k; o.low = a.low + (b.low - a.low) * k;
+        o.lean = a.lean + (b.lean - a.lean) * k; o.roll = a.roll + (b.roll - a.roll) * k; o.hipTurn = a.hipTurn + (b.hipTurn - a.hipTurn) * k; o.chestTurn = a.chestTurn + (b.chestTurn - a.chestTurn) * k; o.low = a.low + (b.low - a.low) * k;
         return o;
     }
 
@@ -457,7 +493,7 @@ public partial class Sim
     // Where a point on the blade is at any moment of the current cut. along = metres from the hand toward the tip.
     public V CutPoint(float p, float along)
     {
-        Pose q = CutPose(cut, p); V hand = Upper(q.hand, q.lean, q.squash); return Add(hand, Mul(Clear(hand, Turn(q.blade, drawYaw)), along));
+        Pose q = CutPose(cut, p); V hand = Upper(q.hand, q.lean, q.squash); return Add(hand, Mul(Clear(hand, Turn(BladeOf(q), drawYaw)), along));
     }
 
     // ---- Geometry ----

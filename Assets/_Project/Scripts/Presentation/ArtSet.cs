@@ -7,7 +7,7 @@ namespace SwordAndSpirit.Presentation
     public class ArtSet : ScriptableObject
     {
         [Header("Fighter")]
-        public Mesh torso, head, upperArm, forearm, thigh, shin, boot, sword;
+        public Mesh torso, head, upperArm, forearm, fist, thigh, shin, boot, sword;
 
         [Header("Arena")]
         public Mesh sandbag, rope, banner, wallTall, wallLow, rubble;

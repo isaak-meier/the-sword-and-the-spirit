@@ -369,7 +369,7 @@ public partial class Sim
     public int combo = 0; public float comboT = 0.0f; public float totalDamage = 0.0f; public float landT = 1.0f;
     public float bufCut = 0.0f; public int bufCutKind = 0; public float bufDash = 0.0f; public float bufJump = 0.0f;
     public bool jumping = false; public bool blockWas = false;
-    public Pose pose = new Pose(); public Pose poseFrom = new Pose(); public Pose prevPose = new Pose();
+    public Pose pose = new Pose(); public Pose prevPose = new Pose();
     public float prevX = 0.0f; public float prevY = 0.0f; public float prevZ = -5.0f; public float prevYaw = 0.0f;
 
     // Super jump: hold guard, hold jump to charge, let go to launch
@@ -634,7 +634,6 @@ public partial class Sim
         }
         if (BagOn()) { StepBag(dt); }
         StepPose(dt);
-        StepHands();
         StepMotion(dt);
     }
 
