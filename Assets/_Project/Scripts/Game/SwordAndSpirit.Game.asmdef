@@ -1,0 +1,1 @@
+{ "name": "SwordAndSpirit.Game", "rootNamespace": "SwordAndSpirit.Game", "references": ["SwordAndSpirit.Core", "SwordAndSpirit.Presentation", "Unity.InputSystem"], "autoReferenced": true }

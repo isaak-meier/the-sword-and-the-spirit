@@ -1,0 +1,1 @@
+{ "name": "SwordAndSpirit.Editor", "rootNamespace": "SwordAndSpirit.Editor", "references": ["SwordAndSpirit.Core", "SwordAndSpirit.Game", "SwordAndSpirit.Presentation", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"], "includePlatforms": ["Editor"], "autoReferenced": true }
