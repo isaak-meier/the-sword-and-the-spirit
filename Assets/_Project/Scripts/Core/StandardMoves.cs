@@ -22,7 +22,8 @@ static class StandardMoves
 # toes, knees            both turned out (+) or in (-), in degrees
 # bend, sback            the bow: limbs bent further (1 = as at full draw), and string further back, in metres
 # onstr, arrow           1 = his free hand holds the string; 1 = an arrow lies on it. Shooting does both by itself
-# slide                  the bow moved up through his hand, in metres
+# slide                  the bow moved up through his hand, or his right hand further up the spear, in metres
+# apart                  the spear: his hands further apart on the shaft, in metres
 ";
     public const string Text = @"
 [idle]
@@ -153,6 +154,94 @@ static class StandardMoves
 [bow dive]
 #   at    side      up   ahead    turn   pitch    roll    lean   twist    hips    drop    grip   lside     lup  lahead  elbowR  elbowL
      0    0.46    1.32   -0.08     -30      58     -36      17      -8      -4    0.06       0   -0.46    1.26     0.2      10      10
+
+[spear]
+#   at   side     up  ahead   turn  pitch   roll   lean  twist   hips   drop   grip  lside    lup lahead elbowR elbowL   wide   long  fside fahead   toes  knees   bend  sback  onstr  arrow  slide  apart
+     0   0.27   0.93  -0.02    -13     13      0      5     38     26   0.09      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0      0
+
+[spear walk] loop
+#   at   side     up  ahead   turn  pitch   roll   lean  twist   hips   drop   grip  lside    lup lahead elbowR elbowL   wide   long  fside fahead   toes  knees   bend  sback  onstr  arrow  slide  apart
+     0   0.27   0.92  -0.05    -13     11      0      5     32     16   0.09      1  -0.34   0.95   0.18      0      0      0      0      0      0      0      0      0      0      0      0      0      0
+   0.5   0.27   0.95   0.02    -13     14      0      5     28     14   0.09      1  -0.34   0.95   0.18      0      0      0      0      0      0      0      0      0      0      0      0      0      0
+
+[spear run] loop
+#   at   side     up  ahead   turn  pitch   roll   lean  twist   hips   drop   grip  lside    lup lahead elbowR elbowL   wide   long  fside fahead   toes  knees   bend  sback  onstr  arrow  slide  apart
+     0   0.37    0.9  -0.22    170     10      0     15     10      4    0.1      0  -0.14   1.18   0.33      0      6      0      0      0      0      0      0      0      0      0      0   0.42      0
+  0.25   0.38   0.88   -0.1    170      7      0     15      7      3    0.1      0  -0.28   1.04   0.18      0      0      0      0      0      0      0      0      0      0      0      0   0.42      0
+   0.5   0.37    0.9   0.02    170      5      0     15      3      3    0.1      0  -0.31   1.06  -0.24      0     -8      0      0      0      0      0      0      0      0      0      0   0.42      0
+  0.75   0.38   0.88   -0.1    170      7      0     15      7      3    0.1      0  -0.29   1.01   0.05      0      0      0      0      0      0      0      0      0      0      0      0   0.42      0
+
+[spear dash]
+#   at   side     up  ahead   turn  pitch   roll   lean  twist   hips   drop   grip  lside    lup lahead elbowR elbowL   wide   long  fside fahead   toes  knees   bend  sback  onstr  arrow  slide  apart
+     0   0.38   0.98  -0.28    172     12      0     31     24     10   0.13      0  -0.12    1.1   0.38      0      0      0      0      0      0      0      0      0      0      0      0   0.42      0
+
+[spear spin]
+#   at   side     up  ahead   turn  pitch   roll   lean  twist   hips   drop   grip  lside    lup lahead elbowR elbowL   wide   long  fside fahead   toes  knees   bend  sback  onstr  arrow  slide  apart
+     0   0.04   1.24   0.52     90      0      0      2    -14      6   0.13      0  -0.34   1.02    0.3      0      0   0.08      0      0      0      0      0      0      0      0      0  0.525      0
+
+[spear charge]
+#   at   side     up  ahead   turn  pitch   roll   lean  twist   hips   drop   grip  lside    lup lahead elbowR elbowL   wide   long  fside fahead   toes  knees   bend  sback  onstr  arrow  slide  apart
+     0   0.36    0.8   -0.2    168     10      0     27     26     12    0.2      0   -0.2   0.92   0.36      0      0      0      0      0      0      0      0      0      0      0      0   0.42      0
+
+[spear soar]
+#   at   side     up  ahead   turn  pitch   roll   lean  twist   hips   drop   grip  lside    lup lahead elbowR elbowL   wide   long  fside fahead   toes  knees   bend  sback  onstr  arrow  slide  apart
+     0   0.34   0.86  -0.18    174    -48      0     -7      8      0   0.05      0  -0.44   0.98  -0.14      0      0      0      0      0      0      0      0      0      0      0      0   0.42      0
+
+[spear dive]
+#   at   side     up  ahead   turn  pitch   roll   lean  twist   hips   drop   grip  lside    lup lahead elbowR elbowL   wide   long  fside fahead   toes  knees   bend  sback  onstr  arrow  slide  apart
+     0    0.3   1.52   -0.1     -6    -38      0     16     34     14   0.06      1  -0.34   0.95   0.18      0      0      0      0      0      0      0      0      0      0      0      0      0  -0.08
+
+[jab 1]
+#   at   side     up  ahead   turn  pitch   roll   lean  twist   hips   drop   grip  lside    lup lahead elbowR elbowL   wide   long  fside fahead   toes  knees   bend  sback  onstr  arrow  slide  apart
+     0   0.27   0.93  -0.02    -13     13      0      5     38     26   0.09      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0      0
+  0.55   0.33   1.02  -0.24     -9      5      0      5     46     30   0.11      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0      0
+     1   0.34   1.06  -0.26     -9      3      0      5     48     31   0.12      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0      0
+   1.5   0.13    1.2   0.36     -3      1      0     12      2     10   0.15      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0  -0.24
+     2   0.11   1.22   0.42     -2      0      0     14     -4      6   0.16      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0  -0.28
+   2.2   0.16   1.17   0.28     -5      2      0     11     10     12   0.14      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0  -0.18
+     3   0.27   0.93  -0.02    -13     13      0      5     38     26   0.09      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0      0
+
+[jab 2]
+#   at   side     up  ahead   turn  pitch   roll   lean  twist   hips   drop   grip  lside    lup lahead elbowR elbowL   wide   long  fside fahead   toes  knees   bend  sback  onstr  arrow  slide  apart
+     0   0.27   0.93  -0.02    -13     13      0      5     38     26   0.09      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0      0
+  0.55   0.31    1.2   -0.2    -10     -3      0      5     44     28   0.09      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0      0
+     1   0.33   1.28  -0.24     -9     -4      0      2     48     30   0.09      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0      0
+   1.5   0.12   1.36    0.4     -2     -2      0     13     -6      4   0.13      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0  -0.26
+     2   0.09   1.36   0.46      0     -2      0     16    -14      0   0.15      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0   -0.3
+   2.2   0.15   1.28    0.3     -4      0      0     12      6      8   0.13      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0  -0.18
+     3   0.27   0.93  -0.02    -13     13      0      5     38     26   0.09      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0      0
+
+[long jab]
+#   at   side     up  ahead   turn  pitch   roll   lean  twist   hips   drop   grip  lside    lup lahead elbowR elbowL   wide   long  fside fahead   toes  knees   bend  sback  onstr  arrow  slide  apart
+     0   0.27   0.93  -0.02    -13     13      0      5     38     26   0.09      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0      0
+   0.5   0.36   0.98   -0.3     -9      4      0      4     54     34   0.18      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0   0.02
+     1   0.38      1  -0.36     -8      4      0      2     62     38   0.23      1  -0.34   0.95   0.18      0      0      0   0.26      0      0      0      0      0      0      0      0      0   0.04
+  1.45   0.14   1.24   0.42     -1      2      0     20    -22    -12   0.24      1  -0.34   0.95   0.18      0      0      0    0.4      0      0      0      0      0      0      0      0  -0.16  -0.36
+     2   0.05   1.31   0.66      0      1      0     25    -48    -28   0.27      0   -0.5   1.08   -0.3      0      0      0    0.4      0      0      0      0      0      0      0      0  -0.36      0
+   2.4   0.05    1.3   0.65      0      0      0     25    -47    -28   0.27      0   -0.5   1.08   -0.3      0      0      0    0.4      0      0      0      0      0      0      0      0  -0.36      0
+  2.72   0.18    1.1    0.3     -6      6      0     14      2      4   0.17    0.6  -0.34   0.95   0.18      0      0      0   0.24      0      0      0      0      0      0      0      0  -0.12   -0.2
+     3   0.27   0.93  -0.02    -13     13      0      5     38     26   0.09      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0      0
+
+[sweep]
+#   at   side     up  ahead   turn  pitch   roll   lean  twist   hips   drop   grip  lside    lup lahead elbowR elbowL   wide   long  fside fahead   toes  knees   bend  sback  onstr  arrow  slide  apart
+     0   0.27   0.93  -0.02    -13     13      0      5     38     26   0.09      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0      0
+  0.45   0.38   1.02   0.02     70      8      0      8     48     30   0.18      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0  -0.18  -0.08
+     1    0.4   0.84  -0.12    125    -15      0     18     58     34   0.36      1  -0.34   0.95   0.18      0      0    0.1    0.1      0      0      0      0      0      0      0      0  -0.18  -0.14
+   1.5    0.1   0.74   0.42      3    -16      0     27      4     -2   0.42      1  -0.34   0.95   0.18      0      0   0.14    0.1      0      0      0      0      0      0      0      0  -0.18   -0.1
+     2  -0.22   0.76   0.26   -120    -14      0     24    -50    -30    0.4      1  -0.34   0.95   0.18      0      0   0.12    0.1      0      0      0      0      0      0      0      0  -0.18  -0.16
+   2.3  -0.26    0.8   0.18   -140     -8      0     20    -56    -32   0.34      1  -0.34   0.95   0.18      0      0   0.08    0.1      0      0      0      0      0      0      0      0  -0.18  -0.18
+  2.65   -0.1   0.98   0.34    -70     10      0     12    -20     -8    0.2      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0   -0.1
+     3   0.27   0.93  -0.02    -13     13      0      5     38     26   0.09      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0      0
+
+[throw]
+#   at   side     up  ahead   turn  pitch   roll   lean  twist   hips   drop   grip  lside    lup lahead elbowR elbowL   wide   long  fside fahead   toes  knees   bend  sback  onstr  arrow  slide  apart
+     0   0.27   0.93  -0.02    -13     13      0      5     38     26   0.09      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0      0
+   0.5    0.4    1.4   -0.1     -4     12      0      0     46     30    0.1      0  -0.16    1.3   0.45      0      0      0    0.1      0      0      0      0      0      0      0      0   0.25      0
+     1   0.34   1.66  -0.34     -3      4      0     -8     64     38   0.12      0  -0.16   1.44    0.6      0      0      0   0.12      0      0      0      0      0      0      0      0   0.42      0
+   1.4    0.2   1.66   0.42      0     -2      0     14     -6     -4   0.14      0  -0.36   1.16    0.2      0      0      0   0.12      0      0      0      0      0      0      0      0   0.42      0
+  1.75   0.02   1.28   0.62     -4    -26      0     28    -44    -24    0.2      0  -0.46   1.02  -0.22      0      0      0   0.12      0      0      0      0      0      0      0      0   0.42      0
+   2.1  -0.16   0.94   0.44    -20    -44      0     30    -54    -28   0.22      0  -0.46      1  -0.26      0      0      0   0.12      0      0      0      0      0      0      0      0   0.42      0
+     3   0.27   0.93  -0.02    -13     13      0      5     38     26   0.09      1  -0.34   0.95   0.18      0      0      0    0.1      0      0      0      0      0      0      0      0      0      0
 ";
 }
 }

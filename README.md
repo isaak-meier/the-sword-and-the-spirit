@@ -23,9 +23,13 @@ A 2v2 anime arena game. Each team has one sword fighter and one mage. The sword 
 | Dash | Left Shift | B / Circle |
 | Jump | Space, tap for a short hop | A / Cross |
 | Super jump | In guard, hold Space to charge, let go to launch. Hold Space on the way down to glide | LB + A |
-| **Weapon** | 1 sword, 2 bow | D-pad left, right |
+| **Weapon** | 1 sword, 2 bow, 3 spear | D-pad left, right |
 | Bow: quick shot, not very accurate | Left click | RT |
 | Bow: aim, draw, shoot | Hold right click, hold left click, let go of left click. Let go as it turns gold for a perfect shot, a beam that strikes at once | Hold LT, hold RT, let go of RT |
+| Spear: jab, jab, long jab | Left click x3 | X |
+| Spear: spin to block | Hold right click | LB |
+| Spear: sweep the feet, through any guard | E | Y |
+| Spear: throw it | Q, or hold Q to aim and let go | RB, or hold RB |
 | **Switch to the mage and back** | Tab | Select / Share |
 | Mage: look, drift, up, down | Mouse, WASD, Space, Left Shift | Sticks, A, B |
 | Mage: pick a spell | 1 star, 2 stone, 3 spirit, or scroll | D-pad left, right |
@@ -45,6 +49,8 @@ Every number that shapes the feel is in `Assets/StreamingAssets/feel.txt`. Open 
 Press K while playing. Pick a move, then drag the dots on the swordsman: teal is his sword hand, gold the sword tip, pink his free left hand, green his feet. A foot you drag stays on the ground and leaves the other where it is. The sliders on the right change the selected key pose. Drag a key along the timeline to change when it happens. Everything saves by itself to `Assets/StreamingAssets/moves.txt`, and both teams use it.
 
 The bow has moves of its own, on the Bow tab. There, pink is the hand that holds the bow, gold is its upper tip and teal is his free hand. The panel on the right has two tabs, one for him and one for the bow. In Shoot, everything after "let go" on the timeline is the follow-through. Pose the draw however you like: in the game he turns until the arrow points at the dot.
+
+The spear has its own moves too, on the Spear tab. Teal is his right hand, gold is the point. "Grip further forward" slides the right hand along the shaft, and "Hands further apart" moves the left one. In Throw, it leaves his hand a little after "striking" begins.
 
 Pick a sword at the bottom of the Sword list. That sets `sword` and `enemy_sword` in `feel.txt`.
 

@@ -36,11 +36,12 @@ namespace SwordAndSpirit.Game
             Bar(w, y, bar, unit, sim.guard / sim.guard_max, sim.blocking ? Color.white : Teal);
             if (sim.charging) { Bar(w, y - 20f * unit, bar, unit, sim.charge, sim.charge >= 1f && Mathf.Repeat(Time.time * 8f, 1f) > 0.5f ? Color.white : Gold); }
             if (sim.combo > 1) { Label(w * 0.5f + 190f * unit, h - 48f * unit, sim.combo + " hits"); }
-            if (sim.dotLive) { DrawAim(sim, w, h); } if (sim.weapon == Sim.BOW) { DrawBow(sim, w, h, unit); } DrawWeapons(sim, w, h, unit);
+            if (sim.dotLive) { DrawAim(sim, w, h); } if (sim.weapon != Sim.SWORD) { DrawBow(sim, w, h, unit); } DrawWeapons(sim, w, h, unit);
             if (duel.FeelNote.Length > 0) { Label(16f * unit, h - 30f * unit, duel.FeelNote); }
             if (!help) { return; }
-            if (sim.weapon == Sim.BOW) { Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click quick shot    1 sword    Tab: play the mage    P: " + (sim.Fighting() ? "practice" : "fight"), "Hold right click to aim, hold left click to draw, let go to shoot. Let go as it turns gold for a perfect shot"); return; }
-            Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click x3 combo    E overhead    Q thrust    2 bow    Tab: play the mage",
+            if (sim.weapon == Sim.BOW) { Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click quick shot    1 sword    3 spear    Tab: play the mage    P: " + (sim.Fighting() ? "practice" : "fight"), "Hold right click to aim, hold left click to draw, let go to shoot. Let go as it turns gold for a perfect shot"); return; }
+            if (sim.weapon == Sim.SPEAR) { Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click x3 jabs    E sweep, no guard stops it    1 sword    2 bow    Tab: play the mage", "Right click spin to block    Q throw, hold Q to aim" + Extra(sim, false)); return; }
+            Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click x3 combo    E overhead    Q thrust    2 bow    3 spear    Tab: play the mage",
                 "Right click guard    In guard: hold Space, let go to super jump" + Extra(sim, true));
         }
 
@@ -223,19 +224,19 @@ namespace SwordAndSpirit.Game
         {
             for (int i = 0; i < sim.noteCount; i++)
             {
-                BowNote n = sim.notes[i]; if (side == 0 && n.kind == Sim.NOTE_READY) { readied = 0f; } if (n.kind != Sim.NOTE_HIT) { continue; } if (side == 0) { marked = 0f; markedGold = n.perfect; }
-                if (n.perfect && sim.hit_words > 0.5f) { word[side] = "Perfect!"; wordAge[side] = 0f; wordAt[side] = new Vector3(n.at.x, n.at.y + 0.9f, n.at.z); wordColour[side] = new Color(1f, 0.86f, 0.35f); }
+                BowNote n = sim.notes[i]; if (side == 0 && n.kind == Sim.NOTE_READY) { readied = 0f; } bool thrown = n.kind == Sim.NOTE_PIERCE; if (n.kind != Sim.NOTE_HIT && !thrown) { continue; } if (side == 0) { marked = 0f; markedGold = n.perfect || thrown; }
+                if ((n.perfect || thrown) && sim.hit_words > 0.5f) { word[side] = thrown ? "Skewered!" : "Perfect!"; wordAge[side] = 0f; wordAt[side] = new Vector3(n.at.x, n.at.y + 0.9f, n.at.z); wordColour[side] = new Color(1f, 0.86f, 0.35f); }
             }
         }
 
-        // The dot, with four marks that close in on it as the bow is drawn. They meet, and turn gold, in the sweet spot.
+        // The dot, with four marks that close in on it as the bow is drawn or the spear pulled back. They meet, and turn gold, in the sweet spot, or when he is ready to throw.
         void DrawBow(Sim sim, float w, float h, float unit)
         {
             marked += Time.unscaledDeltaTime; readied += Time.unscaledDeltaTime; float cx = w * 0.5f, cy = h * 0.5f;
             if (marked < 0.22f) { float k = 1f - marked / 0.22f, far = (markedGold ? 26f : 18f) * unit * (1.25f - 0.25f * k), size = (markedGold ? 7f : 5f) * unit * (0.5f + 0.5f * k); Color c = markedGold ? Gold : Color.white; for (int i = 0; i < 4; i++) { for (int j = 0; j < 3; j++) { float at = far * (0.62f + 0.19f * j) / h * 2f; Spot(w, h, i < 2 ? at : -at, i % 2 == 0 ? at : -at, size, c); } } }
             if (sim.aimIn < 0.35f) { return; }
-            float drawn = sim.Drawn(); bool sweet = sim.Sweet(); Color ink = sweet ? Gold : sim.bowOnEnemy ? new Color(1f, 0.45f, 0.42f) : Color.white; ink.a = Mathf.Clamp01(sim.aimIn * 1.5f - 0.5f);
-            Spot(w, h, 0f, 0f, (sweet ? 13f : 8f) * unit, ink); if (!sim.pulling) { ink.a *= 0.55f; }
+            bool spear = sim.weapon == Sim.SPEAR; float drawn = spear ? Mathf.Clamp01(sim.cockT / Mathf.Max(0.05f, sim.throw_windup)) : sim.Drawn(); bool sweet = spear ? drawn >= 1f : sim.Sweet(); Color ink = sweet ? Gold : sim.bowOnEnemy ? new Color(1f, 0.45f, 0.42f) : Color.white; ink.a = Mathf.Clamp01(sim.aimIn * 1.5f - 0.5f);
+            Spot(w, h, 0f, 0f, (sweet ? 13f : 8f) * unit, ink); if (!sim.pulling && !spear) { ink.a *= 0.55f; }
             float gap = Mathf.Lerp(44f, 9f, drawn) * unit, long_ = Mathf.Lerp(9f, 15f, drawn) * unit, thin = (sweet ? 4.5f : 3f) * unit; var under = new Color(0.08f, 0.05f, 0.14f, 0.6f * ink.a);
             for (int i = 0; i < 4; i++)
             {
@@ -245,13 +246,13 @@ namespace SwordAndSpirit.Game
             if (readied < 0.20f) { float k = readied / 0.20f; Color c = Gold; c.a = 1f - k; for (int i = 0; i < 24; i++) { float a = i * Mathf.PI / 12f, r = Mathf.Lerp(20f, 58f, k) * unit / h * 2f; Spot(w, h, Mathf.Cos(a) * r, Mathf.Sin(a) * r, 4.5f * unit, c); } }
         }
 
-        static readonly string[] WeaponNames = { "1  Sword", "2  Bow" };
+        static readonly string[] WeaponNames = { "1  Sword", "2  Bow", "3  Spear" };
 
         void DrawWeapons(Sim sim, float w, float h, float unit)
         {
             for (int i = 0; i < WeaponNames.Length; i++)
             {
-                float x = w - (WeaponNames.Length - i) * 108f * unit - 8f * unit, y = h - 48f * unit; bool open = sim.weapon == i + 1; Box(x, y, 102f * unit, 32f * unit, new Color(0.08f, 0.07f, 0.16f, open ? 0.85f : 0.45f)); if (open) { Box(x, y + 29f * unit, 102f * unit, 3f * unit, Gold); } Label(x + 12f * unit, y + 5f * unit, WeaponNames[i]);
+                float x = w - (WeaponNames.Length - i) * 108f * unit - 8f * unit, y = h - 48f * unit; bool open = sim.weapon == i + 1; Box(x, y, 102f * unit, 32f * unit, new Color(0.08f, 0.07f, 0.16f, open ? 0.85f : 0.45f)); if (i + 1 == Sim.SPEAR && sim.spearAway > 0f) { float back = 1f - sim.spearAway / Mathf.Max(0.05f, sim.spear_back); Box(x, y, 102f * unit * back, 32f * unit, new Color(0.45f, 0.85f, 1f, 0.45f)); } if (open) { Box(x, y + 29f * unit, 102f * unit, 3f * unit, Gold); } Label(x + 12f * unit, y + 5f * unit, WeaponNames[i]);
             }
         }
 

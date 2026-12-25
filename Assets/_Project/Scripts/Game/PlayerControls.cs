@@ -26,7 +26,7 @@ namespace SwordAndSpirit.Game
                 c.moveX = (k.dKey.isPressed ? 1f : 0f) - (k.aKey.isPressed ? 1f : 0f);
                 c.moveY = (k.wKey.isPressed ? 1f : 0f) - (k.sKey.isPressed ? 1f : 0f);
                 c.heavy = k.eKey.wasPressedThisFrame;
-                c.thrust = k.qKey.wasPressedThisFrame;
+                c.thrust = k.qKey.wasPressedThisFrame; c.thrustHeld = k.qKey.isPressed;
                 c.dash = k.leftShiftKey.wasPressedThisFrame;
                 c.jump = k.spaceKey.wasPressedThisFrame;
                 c.jumpHeld = k.spaceKey.isPressed;
@@ -36,7 +36,7 @@ namespace SwordAndSpirit.Game
                 c.sink = k.leftShiftKey.isPressed;
                 if (k.digit1Key.wasPressedThisFrame) { c.spell = 1; c.weapon = Sim.SWORD; }
                 if (k.digit2Key.wasPressedThisFrame) { c.spell = 2; c.weapon = Sim.BOW; }
-                if (k.digit3Key.wasPressedThisFrame) { c.spell = 3; }
+                if (k.digit3Key.wasPressedThisFrame) { c.spell = 3; c.weapon = Sim.SPEAR; }
                 if (k.escapeKey.wasPressedThisFrame) { CaptureMouse(false); }
             }
             if (m != null)
@@ -65,7 +65,7 @@ namespace SwordAndSpirit.Game
                 }
                 c.light |= g.buttonWest.wasPressedThisFrame;
                 c.heavy |= g.buttonNorth.wasPressedThisFrame;
-                c.thrust |= g.rightShoulder.wasPressedThisFrame;
+                c.thrust |= g.rightShoulder.wasPressedThisFrame; c.thrustHeld |= g.rightShoulder.isPressed;
                 c.dash |= g.buttonEast.wasPressedThisFrame;
                 c.jump |= g.buttonSouth.wasPressedThisFrame;
                 c.jumpHeld |= g.buttonSouth.isPressed;
@@ -73,7 +73,7 @@ namespace SwordAndSpirit.Game
                 c.foes |= g.dpad.down.wasPressedThisFrame;
                 c.swap |= g.selectButton.wasPressedThisFrame;
                 c.sink |= g.buttonEast.isPressed;
-                if (!sim.mageMode && (g.dpad.left.wasPressedThisFrame || g.dpad.right.wasPressedThisFrame)) { c.weapon = sim.weapon == Sim.BOW ? Sim.SWORD : Sim.BOW; }
+                if (!sim.mageMode && (g.dpad.left.wasPressedThisFrame || g.dpad.right.wasPressedThisFrame)) { c.weapon = (sim.weapon - 1 + (g.dpad.right.wasPressedThisFrame ? 1 : Sim.WEAPONS - 1)) % Sim.WEAPONS + 1; }
                 if (sim.weapon == Sim.BOW && !sim.mageMode) { c.block |= g.leftTrigger.isPressed; c.light |= g.rightTrigger.wasPressedThisFrame; c.lightHeld |= g.rightTrigger.isPressed; }
                 if (g.dpad.right.wasPressedThisFrame) { c.spell = (sim.spell + 1) % Sim.SPELLS + 1; }
                 if (g.dpad.left.wasPressedThisFrame) { c.spell = (sim.spell + Sim.SPELLS - 1) % Sim.SPELLS + 1; }

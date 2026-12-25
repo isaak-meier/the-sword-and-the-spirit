@@ -21,8 +21,9 @@ public static class KeyPart
     // The bow itself, on top of what drawing and shooting do to it. Turn, pitch and roll point it; while he aims they are added to the aim: swing right, tip forward, lean right
     public const int BEND = 23; public const int STRINGBACK = 24;   // limbs bent further, 1 = as at full draw. String further back, metres
     public const int ONSTRING = 25; public const int ARROW = 26;    // 1 = his free hand holds the string. More than a half = an arrow lies on it
-    public const int SLIDE = 27;                                    // the bow moved up through his hand, metres
-    public const int COUNT = 28; public const int FIRST = 17;       // files from before the legs have 17 numbers on a line, from before the bow 23; the rest are 0
+    public const int SLIDE = 27;                                    // the bow moved up through his hand, metres. The spear: his right hand further up the shaft
+    public const int APART = 28;                                    // the spear: his hands further apart on the shaft, metres
+    public const int COUNT = 29; public const int FIRST = 17;       // files from before the legs have 17 numbers on a line, from before the bow 23, from before the spear 28; the rest are 0
     public static bool Degrees(int part) { return (part >= TURN && part <= HIPS) || part == ELBOWR || part == ELBOWL || part == TOES || part == KNEES; }
 }
 
@@ -61,7 +62,7 @@ public class MoveBook
     public List<Move> moves = new List<Move>();
     public Move Find(string name) { foreach (Move m in moves) { if (m.name == name) { return m; } } return null; }
 
-    static readonly string[] Names = { "at", "side", "up", "ahead", "turn", "pitch", "roll", "lean", "twist", "hips", "drop", "grip", "lside", "lup", "lahead", "elbowR", "elbowL", "wide", "long", "fside", "fahead", "toes", "knees", "bend", "sback", "onstr", "arrow", "slide" };
+    static readonly string[] Names = { "at", "side", "up", "ahead", "turn", "pitch", "roll", "lean", "twist", "hips", "drop", "grip", "lside", "lup", "lahead", "elbowR", "elbowL", "wide", "long", "fside", "fahead", "toes", "knees", "bend", "sback", "onstr", "arrow", "slide", "apart" };
 
     // The moves this version of the game came with
     public static MoveBook Standard() { MoveBook b = new MoveBook(); b.Read(StandardMoves.Text); return b; }

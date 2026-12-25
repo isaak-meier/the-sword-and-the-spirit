@@ -68,7 +68,7 @@ public partial class Sim
         for (int i = 0; i < foes.Length; i++) { foes[i].on = false; } for (int i = 0; i < stars.Length; i++) { stars[i].on = false; } for (int i = 0; i < spirits.Length; i++) { spirits[i].on = false; }
         mageLife = mage_life; mageOut = false; mageHealth = (int)mage_hits; downT = 0.0f; ward = ward_max; warding = false; wardBroken = false; castDue = false; mageHurt = 9.0f; for (int i = 0; i < SPELLS; i++) { ready[i] = 0.0f; }
         mageX = 0.0f; mageY = mage_height; mageZ = Fighting() ? atZ * 1.35f : -11.0f; mageVX = 0.0f; mageVY = 0.0f; mageVZ = 0.0f; mageWasX = mageX; mageWasY = mageY; mageWasZ = mageZ; mageYaw = facing; magePitch = 34.0f;
-        sliceCount = 0; numberCount = 0; ResetBow(); brain.Forget();
+        sliceCount = 0; numberCount = 0; ResetBow(); ResetSpear(); brain.Forget();
     }
 
     // ---- One step of a match ----
@@ -107,7 +107,7 @@ public partial class Sim
     {
         if (rival == null) { return; }
         float u = (t - Windup(cut)) / Active(cut); if (u < 0.0f || u > 1.0f) { return; } float p = Whip(u); Sim r = rival;
-        if ((bodyCut & 1) == 0 && !r.fallen && r.state != DASH && r.safeT <= 0.0f && M.Abs(r.y - y) < 1.9f && Reached(r.x, r.z, BODY_R, p)) { bodyCut = bodyCut | 1; StrikeSwordsman(r); if (state != CUT) { return; } }
+        if ((bodyCut & 1) == 0 && !r.fallen && r.state != DASH && r.safeT <= 0.0f && (Spears(OVERHEAD) ? M.Abs(r.under - y) < 0.6f && r.y < r.under + 0.35f : M.Abs(r.y - y) < 1.9f) && Reached(r.x, r.z, BODY_R, p)) { bodyCut = bodyCut | 1; StrikeSwordsman(r); if (state != CUT) { return; } }
         if ((bodyCut & 2) == 0 && !r.mageOut && M.Abs(r.mageY - 0.6f - (y + 1.1f)) < 1.8f && Reached(r.mageX, r.mageZ, 0.45f, p)) { bodyCut = bodyCut | 2; StrikeMage(r); }
     }
 
@@ -116,18 +116,19 @@ public partial class Sim
     // Which way this cut throws whatever it hits
     V Throw()
     {
-        float fx = M.Sin(Rad(yaw)); float fz = M.Cos(Rad(yaw)); float side = cut == STRIKE1 ? -0.35f : cut == STRIKE2 ? 0.35f : 0.0f;
+        float fx = M.Sin(Rad(yaw)); float fz = M.Cos(Rad(yaw)); float side = cut == STRIKE1 ? -0.35f : cut == STRIKE2 ? 0.35f : 0.0f; if (weapon == SPEAR) { side = cut == OVERHEAD ? -0.7f : 0.0f; }
         return Vec(fx + fz * side, 0.0f, fz - fx * side);
     }
 
     void StrikeSwordsman(Sim r)
     {
         V way = Throw(); bool heavy = HeavyCut(); float push = heavy ? 9.5f : cut == THRUST ? 7.5f : 3.2f; // light hits keep him close enough for the next one
-        int came = r.Suffer(x, z, Damage(cut), way.x * push, way.z * push, heavy || cut == THRUST);
+        if (weapon == SPEAR) { push = Knock(cut); }
+        int came = Spears(OVERHEAD) ? r.Trip(x, z, Damage(cut), way.x * push, way.z * push, sweep_down) : r.Suffer(x, z, Damage(cut), way.x * push, way.z * push, heavy || cut == THRUST);
         if (came == MISSED) { bodyCut = bodyCut & ~1; return; }
         if (came == PARRIED) { BounceBack(true, way); freeze = 0.17f; r.freeze = 0.17f; AddShake(0.6f); Sim eyes = stoneBase == 0 ? this : r; eyes.slowFor = 0.28f; return; }
         if (came == BLOCKED) { BounceBack(false, way); return; }
-        float dx = r.x - x; float dz = r.z - z; float d = M.Max(0.01f, M.Sqrt(dx * dx + dz * dz)); hitSpot = Vec(x + dx / d * (d - 0.25f), M.Max(r.y, y) + 1.15f, z + dz / d * (d - 0.25f)); hitWay = way;
+        float dx = r.x - x; float dz = r.z - z; float d = M.Max(0.01f, M.Sqrt(dx * dx + dz * dz)); hitSpot = Vec(x + dx / d * (d - 0.25f), M.Max(r.y, y) + (Spears(OVERHEAD) ? 0.35f : 1.15f), z + dz / d * (d - 0.25f)); hitWay = way;
         totalDamage = totalDamage + Damage(cut); combo = combo + 1; comboT = 0.0f; guard = M.Min(guard_max, guard + guard_on_hit); freeze = Freeze(cut) * hit_stop; r.freeze = freeze + 0.02f; AddShake(Damage(cut) / 28.0f);
         Kick(heavy ? -0.55f : -0.22f, (cut == STRIKE1 ? 1.0f : -1.0f) * (heavy ? 2.6f : 1.3f));
         events = events | (heavy ? EV_BIGHIT : EV_HIT); if (y > under && vy < 2.5f) { vy = 2.5f; }
@@ -181,7 +182,7 @@ public partial class Sim
 
     void Stagger(float seconds, float pushX, float pushZ)
     {
-        blocking = false; charging = false; charge = 0.0f; combo = 0; strike = 0; ClearQueue(); bufCut = 0.0f; stunFor = seconds; Enter(STUN); vx = pushX; vz = pushZ; parried = false;
+        blocking = false; charging = false; charge = 0.0f; combo = 0; strike = 0; ClearQueue(); bufCut = 0.0f; stunFor = seconds; Enter(STUN); vx = pushX; vz = pushZ; parried = false; tripped = false; cocking = false; aiming = false;
     }
 
     // The sword meets a guard and springs back the way it came. Until it settles he cannot attack.

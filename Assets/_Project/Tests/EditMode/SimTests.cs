@@ -574,6 +574,55 @@ namespace SwordAndSpirit.Tests
             Assert.That(sim.z, Is.LessThan(from - 0.2f)); Assert.That(hits, Is.Not.Zero);
         }
 
+        // ---- Spear ----
+        static Sim Spear(Sim sim) { sim.Step(new Controls { weapon = Sim.SPEAR }); for (int i = 0; i < 24; i++) { sim.Step(new Controls()); } sim.TakeEvents(); sim.noteCount = 0; return sim; }
+
+        [Test]
+        public void SpearJabsTwiceThenReachesFurther()
+        {
+            Sim sim = Spear(Fight(2.0f)); int hits = 0, big = 0; var tips = new float[3];
+            for (int i = 0; i < 150; i++)
+            {
+                sim.Frame(new Controls { light = i % 24 == 0 && i < 72 }, Sim.TICK); int e = sim.TakeEvents(); if ((e & Sim.EV_HIT) != 0) { hits++; } if ((e & Sim.EV_BIGHIT) != 0) { big++; } int n = sim.cut - Sim.STRIKE1;
+                if (sim.state == Sim.CUT && n >= 0 && n < 3) { V tip = Sim.Sub(sim.bones[Sim.B_BLADE].b, Sim.Vec(sim.x, 0f, sim.z)); tips[n] = System.Math.Max(tips[n], tip.z); }
+            }
+            Assert.That(hits, Is.EqualTo(2)); Assert.That(big, Is.EqualTo(1)); Assert.That(tips[0] + 0.35f, Is.LessThan(tips[2])); Assert.That(tips[1] + 0.35f, Is.LessThan(tips[2]));
+        }
+
+        [Test]
+        public void SweepGoesThroughAGuardButNotUnderAJump()
+        {
+            var (us, them) = Duel(1.9f); Spear(us); Controls guard = new Controls { block = true }; Trade(us, them, new Controls(), t => guard, 0.4f); float health = them.health, near = them.z - us.z;
+            Trade(us, them, new Controls { heavy = true }, t => guard, 0.7f); Assert.That(them.health, Is.LessThan(health - 5f)); Assert.That(them.state, Is.EqualTo(Sim.STUN)); Assert.That(them.tripped, Is.EqualTo(true)); Assert.That(near, Is.LessThan(them.z - us.z - 0.5f));
+            var (we, they) = Duel(1.9f); Spear(we); health = they.health; Trade(we, they, new Controls { heavy = true }, t => new Controls { jump = t > 0.12f && t < 0.14f, jumpHeld = true }, 0.6f); Assert.That(they.health, Is.EqualTo(health));
+        }
+
+        [Test]
+        public void SpinningTheSpearBlocks()
+        {
+            var (us, them) = Duel(1.7f); Spear(us); Trade(them, us, new Controls(), t => new Controls { block = true }, 0.4f); float health = us.health; Assert.That(us.spinning, Is.EqualTo(1f).Within(0.05));
+            var got = Trade(them, us, new Controls { light = true }, t => new Controls { block = true }, 0.4f); Assert.That(got.them & Sim.EV_BLOCK, Is.Not.Zero); Assert.That(us.health, Is.EqualTo(health));
+        }
+
+        [Test]
+        public void AThrownSpearStrikesAtOnceAndComesBack()
+        {
+            Sim sim = Spear(Fight(9f)); int pierced = 0, back = 0; float left = -1f, home = -1f; bool swung = false;
+            for (int i = 0; i < 480; i++)
+            {
+                sim.Step(new Controls { thrust = i == 10, light = i % 30 == 0 && i > 60 && i < 260 }); float t = i * Sim.TICK; for (int k = 0; k < sim.noteCount; k++) { if (sim.notes[k].kind == Sim.NOTE_PIERCE) { pierced++; left = t; } if (sim.notes[k].kind == Sim.NOTE_RETURN) { back++; home = t; } } sim.noteCount = 0;
+                if (sim.spearAway > 0.2f && sim.state == Sim.CUT && sim.cut != Sim.THRUST) { swung = true; }
+            }
+            Assert.That(pierced, Is.EqualTo(1)); Assert.That(back, Is.EqualTo(1)); Assert.That(swung, Is.EqualTo(false)); Assert.That(left, Is.EqualTo(10 * Sim.TICK + sim.throw_windup + 0.04f).Within(0.03)); Assert.That(home - left, Is.EqualTo(sim.spear_back).Within(0.1)); Assert.That(sim.SpearHere(), Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void HoldingTheThrowAimsAndWaits()
+        {
+            Sim sim = Spear(Fight(9f)); for (int i = 0; i < 90; i++) { sim.Frame(new Controls { thrust = i == 0, thrustHeld = true }, 1f / 60f); } Assert.That(sim.cocking, Is.EqualTo(true)); Assert.That(sim.beams, Is.EqualTo(0)); Assert.That(1f - sim.aimIn, Is.LessThan(0.05));
+            for (int i = 0; i < 12; i++) { sim.Frame(new Controls(), 1f / 60f); } Assert.That(sim.beams, Is.EqualTo(1)); Assert.That(sim.SpearHere(), Is.EqualTo(0f));
+        }
+
         [Test]
         public void TuningFileAppliesAndReportsTypos()
         {

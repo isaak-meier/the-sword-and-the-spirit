@@ -42,8 +42,9 @@ namespace SwordAndSpirit.Game
             bool Is(int what) => (events & what) != 0;
 
             // Swords
-            if (Is(Sim.EV_SWING)) { Play("swing", body, sim.swing_volume * team); }
-            if (Is(Sim.EV_HEAVY)) { Play("swing", body, sim.swing_volume * team, 0.83f); }
+            bool spear = sim.weapon == Sim.SPEAR; if (spear && Is(Sim.EV_SWING)) { Play("spear_jab", body, sim.swing_volume * team); } else if (spear && Is(Sim.EV_HEAVY)) { Play(sim.cut == Sim.OVERHEAD ? "spear_sweep" : "spear_jab", body, 1.1f * sim.swing_volume * team, sim.cut == Sim.OVERHEAD ? 1f : 0.80f); }
+            else if (Is(Sim.EV_SWING)) { Play("swing", body, sim.swing_volume * team); }
+            else if (Is(Sim.EV_HEAVY)) { Play("swing", body, sim.swing_volume * team, 0.83f); }
             if (Is(Sim.EV_HIT)) { Play("hit", hit, 0.9f); }
             if (Is(Sim.EV_BIGHIT)) { Play("hit_heavy", hit, 1f, 1f, true); }
             if (Is(Sim.EV_PARRY)) { Play("parry", body, 1f, 1f, true); }
@@ -98,6 +99,10 @@ namespace SwordAndSpirit.Game
                 if (n.kind == Sim.NOTE_READY && mine) { Play("bow_ready", at, 0.8f); }
                 if (n.kind == Sim.NOTE_LOOSE) { Play("bow_loose", at, (0.55f + 0.45f * k) * team, 1.12f - 0.18f * k); if (n.perfect) { Play("bow_perfect", at, 0.9f * team, 1f, true); } }
                 if (n.kind == Sim.NOTE_HIT) { Play("arrow_hit", at, 0.75f + 0.25f * k, 1.08f - 0.12f * k); if (n.perfect) { Play("hit_heavy", at, 0.9f, 1.1f, true); } }
+                if (n.kind == Sim.NOTE_THROW) { Play("spear_throw", at, team, 1f, true); }
+                if (n.kind == Sim.NOTE_PIERCE) { Play("hit_heavy", at, 1f, 0.94f, true); }
+                if (n.kind == Sim.NOTE_SPUN) { Play("spear_spin", at, 0.9f * team); }
+                if (n.kind == Sim.NOTE_RETURN && mine) { Play("spear_back", at, 0.9f); }
                 if (n.kind == Sim.NOTE_STICK) { Play("arrow_stick", at, 0.45f + 0.4f * k); }
                 if (n.kind == Sim.NOTE_BLOCKED) { Play("block", at, 0.7f, 1.25f); }
                 if (n.kind == Sim.NOTE_SWITCH && mine) { Play("page", at, 1f, 0.7f); Play("step", at, 0.9f, 1.3f); }

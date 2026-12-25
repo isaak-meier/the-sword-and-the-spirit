@@ -100,6 +100,7 @@ public class Brain
     {
         bool swinging = r.state == Sim.CUT && r.t < r.Windup(r.cut) + r.Active(r.cut); if (!swinging) { theirT = 9.0f; answer = 0; return false; }
         if (r.t < theirT) { float a = Roll(); float guards = 0.25f + 0.55f * skill; answer = a < guards ? 1 : a < guards + 0.15f ? 2 : 3; if (d < 4.0f) { pressure = M.Min(1.0f, pressure + 0.22f); } } theirT = r.t; // one decision per swing
+        if (r.weapon == Sim.SPEAR && r.cut == Sim.OVERHEAD) { if (answer != 3 && d < r.Reach(r.cut) + 1.0f && r.t > r.Windup(r.cut) - 0.15f && me.Grounded()) { answer = 3; c.jump = true; c.jumpHeld = true; return true; } return false; } // a guard is no use against a sweep
         if (answer == 3 || d > r.Reach(r.cut) + 1.3f || r.t < 0.24f - 0.14f * skill) { return false; }
         if (me.state != Sim.MOVE && !(me.state == Sim.CUT && me.Recovered())) { return false; }
         if (answer == 2) { answer = 3; Way(me, me.x - r.x, me.z - r.z, ref c); c.dash = true; plan = CIRCLE; left = 0.3f; return true; }
@@ -111,6 +112,7 @@ public class Brain
     bool FromArrow(Sim me, Sim r, float dt, ref Controls c)
     {
         arrowGuard = arrowGuard - dt; if (arrowGuard > 0.0f && (me.state == Sim.MOVE || (me.state == Sim.CUT && me.Recovered()))) { c.block = true; me.camYaw = Sim.TurnTo(me.camYaw, Sim.Deg(M.Atan2(r.x - me.x, r.z - me.z)), 900.0f * dt); return true; }
+        if (r.cocking && r.cockT > 0.15f && Roll() < (0.6f + 2.4f * skill) * dt) { arrowGuard = 0.55f; } // he is about to throw
         for (int i = 0; i < r.arrows.Length; i++)
         {
             Arrow a = r.arrows[i]; if (!a.on || a.stuck || a.id <= arrowSeen) { continue; } float dx = me.x - a.at.x; float dz = me.z - a.at.z; float d = Flat(dx, dz); float fast = M.Max(1.0f, Flat(a.v.x, a.v.z)); if (d / fast > 0.30f) { continue; }

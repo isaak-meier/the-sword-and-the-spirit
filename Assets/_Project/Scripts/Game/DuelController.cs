@@ -11,7 +11,7 @@ namespace SwordAndSpirit.Game
         class TeamView
         {
             public Transform root; public ArtSet art; public Color attackers;
-            public FighterView fighter; public SlashTrail slash; public MageView mage; public SpellView spells; public BowView bow;
+            public FighterView fighter; public SlashTrail slash; public MageView mage; public SpellView spells; public BowView bow; public SpearView spear;
         }
 
         [SerializeField] ArtSet art;
@@ -63,6 +63,7 @@ namespace SwordAndSpirit.Game
             team.slash = Add<SlashTrail>("Slash trail", team.root); team.slash.Build(own);
             team.spells = Add<SpellView>("Spells", team.root); team.spells.Build(Sim, own, other, isEnemy);
             team.bow = Add<BowView>("Bow", team.root); team.bow.Build(own);
+            team.spear = Add<SpearView>("Spear", team.root); team.spear.Build(own);
             team.mage = Add<MageView>("Mage", team.root); team.mage.Build(own, !isEnemy);
             return team;
         }
@@ -80,7 +81,7 @@ namespace SwordAndSpirit.Game
             float dt = Time.unscaledDeltaTime;
             feel.Tick(dt);
             picture.Tick(dt, Sim.sharpness, Sim.smooth_fps > 0.5f);
-            if (AnimationWorkshop.Pressed()) { if (workshop.Open) { workshop.End(); } else { workshop.Begin(moves, feel, new Sim { stance = Sim.ATTACK }, view, Sim.weapon == Sim.BOW); } Stage(workshop.Open); }
+            if (AnimationWorkshop.Pressed()) { if (workshop.Open) { workshop.End(); } else { workshop.Begin(moves, feel, new Sim { stance = Sim.ATTACK }, view, Sim.weapon); } Stage(workshop.Open); }
             if (staged) { if (workshop.Open) { Pose(dt); return; } Stage(false); }
             moves.Tick(dt);
             music.Tick(Sim.Fighting() ? Sim.matches : 0, Sim.music_volume, Sim.battle_volume, dt);
@@ -107,7 +108,7 @@ namespace SwordAndSpirit.Game
         void Pose(float dt)
         {
             workshop.Tick(dt); Transform eye = view.transform; arena.Draw(workshop.Figure, eye.position);
-            ours.fighter.Carry(workshop.Carried); ours.fighter.Draw(workshop.Figure, dt); ours.bow.Draw(workshop.Figure, eye, ours.fighter.Torso, dt); ours.slash.Draw(workshop.Figure, eye.position, dt);
+            ours.fighter.Carry(workshop.Carried); ours.fighter.Draw(workshop.Figure, dt); ours.bow.Draw(workshop.Figure, eye, ours.fighter.Torso, dt); ours.spear.Draw(workshop.Figure, eye, dt); ours.slash.Draw(workshop.Figure, eye.position, dt);
         }
 
         void Show(TeamView team, Sim sim, Transform eye, float dt)
@@ -118,7 +119,7 @@ namespace SwordAndSpirit.Game
             if (hud != null) { hud.React(sim, events, sim == Sim ? 0 : 1); }
             if (sim == Sim && sim.crashes != crashes) { crashes = sim.crashes; Vector3 from = sim.crashFrom.ToWorld(), to = sim.crashTo.ToWorld(); sound.Crash((from + to) * 0.5f); effects.Crash(from, to); }
             sound.Archery(sim, sim == Sim); effects.Archery(sim, team.art); if (hud != null) { hud.Archery(sim, sim == Sim ? 0 : 1); } sim.noteCount = 0;
-            team.fighter.Draw(sim, dt); team.bow.Draw(sim, eye, team.fighter.Torso, dt); team.slash.Draw(sim, eye.position, dt); team.spells.Draw(sim, eye, dt); team.mage.Draw(sim, eye, dt);
+            team.fighter.Draw(sim, dt); team.bow.Draw(sim, eye, team.fighter.Torso, dt); team.spear.Draw(sim, eye, dt); team.slash.Draw(sim, eye.position, dt); team.spells.Draw(sim, eye, dt); team.mage.Draw(sim, eye, dt);
         }
     }
 }

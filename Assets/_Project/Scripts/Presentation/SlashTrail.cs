@@ -35,6 +35,7 @@ namespace SwordAndSpirit.Presentation
         public void Draw(Sim sim, Vector3 eye, float dt)
         {
             float progress = sim.state == Sim.CUT ? sim.CutProgress() : -1f;
+            if (sim.weapon == Sim.SPEAR && sim.cut == Sim.THRUST) { progress = -1f; } // the throw is a beam: see BowView
             float path = progress > 0f ? sim.BladePath(progress * sim.Active(sim.cut)) : 0f;
             if (progress > 0f && progress < 1.25f) { age = 0f; Trace(sim, path, eye); }
             else if (sim.freeze <= 0f) { age += dt; }
@@ -51,17 +52,18 @@ namespace SwordAndSpirit.Presentation
             for (int i = 0; i <= Steps; i++)
             {
                 float k = i / (float)Steps; // 0 = at the blade, 1 = the tail
-                if (sim.cut == Sim.THRUST)
+                bool spear = sim.weapon == Sim.SPEAR; float tip = spear ? Sim.SPEAR_TIP : Tip;
+                if (sim.cut == Sim.THRUST || (spear && sim.cut != Sim.OVERHEAD))
                 {
-                    Vector3 middle = sim.CutPoint(now, Mathf.Lerp(1.45f, -1.1f * now, k)).ToUnity();
+                    Vector3 middle = sim.CutPoint(now, spear ? Mathf.Lerp(tip + 0.10f, tip - (sim.cut == Sim.STRIKE3 ? 1.7f : 1.0f) * now, k) : Mathf.Lerp(1.45f, -1.1f * now, k)).ToUnity();
                     Vector3 along = sim.CutPoint(now, 1f).ToUnity() - sim.CutPoint(now, 0f).ToUnity();
-                    Vector3 across = Vector3.Cross(along, middle - eye).normalized * (0.13f * Mathf.Sin(Mathf.Sqrt(k) * Mathf.PI));
+                    Vector3 across = Vector3.Cross(along, middle - eye).normalized * ((spear ? sim.cut == Sim.STRIKE3 ? 0.17f : 0.09f : 0.13f) * Mathf.Sin(Mathf.Sqrt(k) * Mathf.PI));
                     vertices[i * 2] = middle - across; vertices[i * 2 + 1] = middle + across;
                     continue;
                 }
                 float at = now * (1f - k);
-                vertices[i * 2] = sim.CutPoint(at, Mathf.Lerp(sim.cut == Sim.STRIKE3 ? 0.28f : 0.45f, Tip - 0.03f, Mathf.Pow(k, sim.cut == Sim.STRIKE3 ? 0.9f : 0.62f))).ToUnity();
-                vertices[i * 2 + 1] = sim.CutPoint(at, Tip).ToUnity();
+                vertices[i * 2] = sim.CutPoint(at, Mathf.Lerp(sim.cut == Sim.STRIKE3 ? 0.28f : spear ? 0.85f : 0.45f, tip - 0.03f, Mathf.Pow(k, sim.cut == Sim.STRIKE3 ? 0.9f : 0.62f))).ToUnity();
+                vertices[i * 2 + 1] = sim.CutPoint(at, tip).ToUnity();
             }
             mesh.vertices = vertices; mesh.RecalculateBounds();
         }

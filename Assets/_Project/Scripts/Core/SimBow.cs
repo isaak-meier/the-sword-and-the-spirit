@@ -5,7 +5,7 @@ namespace SwordAndSpirit.Core
 public struct Arrow
 {
     public bool on; public V at; public V was; public V v; public float age; public float power; public float damage; public bool perfect; public bool quick; public int id;
-    public bool stuck; public int stone; public int cuts; public bool inBag; public V off; public int missed; public V start; public float far; // where it was let go, and how far off the thing it was aimed at was
+    public bool stuck; public int stone; public int cuts; public bool inBag; public V off; public int missed; public bool spear; public V start; public float far; // where it was let go, and how far off the thing it was aimed at was
     // where it is stuck. missed = bit per fighter it has already gone past
 }
 
@@ -39,7 +39,7 @@ public partial class Sim
     // Before anything else: which weapon, and what the attack button means with it
     void BowPresses(ref Controls c)
     {
-        if (robot) { wanted = SWORD; } else if (c.weapon == SWORD || c.weapon == BOW) { wanted = c.weapon; }
+        if (robot) { wanted = SWORD; } else if (c.weapon >= SWORD && c.weapon <= SPEAR) { wanted = c.weapon; }
         if (weapon != BOW) { return; }
         if (c.light) { bufShot = input_buffer; } c.light = false; c.heavy = false; c.thrust = false;
     }
@@ -48,7 +48,7 @@ public partial class Sim
     {
         if (wanted != weapon && (state == MOVE || state == DASH || (state == CUT && Recovered())))
         {
-            weapon = wanted; ClearQueue(); bufCut = 0.0f; strike = 0; blocking = false; pulling = false; aiming = false; snapT = 0.0f; looseT = 9.0f; bowCd = 0.12f; if (state == CUT) { Enter(MOVE); } Tell(NOTE_SWITCH, Vec(x, y + 1.2f, z), Vec(0.0f, 1.0f, 0.0f), 0.0f, false);
+            weapon = wanted; ClearQueue(); bufCut = 0.0f; strike = 0; blocking = false; pulling = false; aiming = false; snapT = 0.0f; looseT = 9.0f; bowCd = 0.12f; cocking = false; if (state == CUT) { Enter(MOVE); } Tell(NOTE_SWITCH, Vec(x, y + 1.2f, z), Vec(0.0f, 1.0f, 0.0f), 0.0f, false);
         }
         bowCd = bowCd - dt; looseT = looseT + dt; bufShot = bufShot - dt; if (weapon != BOW) { aiming = false; pulling = false; return; }
         if (state != MOVE) { aiming = false; pulling = false; snapT = 0.0f; return; }
@@ -71,7 +71,7 @@ public partial class Sim
     // What the dot in the middle of the screen is on
     void BowAim()
     {
-        if (weapon != BOW) { return; }
+        if (weapon != BOW && weapon != SPEAR) { return; }
         float cy = Rad(camYaw); float cp = Rad(M.Min(camPitch + tilt, 72.0f)); V f = Vec(M.Sin(cy) * M.Cos(cp), -M.Sin(cp), M.Cos(cy) * M.Cos(cp)); float skip = camBack * 0.95f;
         V eye = Vec(camX - f.x * camBack + M.Cos(cy) * CamSide(), M.Max(0.25f, camY + CamHigh() - f.y * camBack), camZ - f.z * camBack - M.Sin(cy) * CamSide()); V from = Add(eye, Mul(f, skip)); V d = Mul(f, 70.0f);
         int what; float k = Meets(from, d, 0.06f, 0, out what); bowTarget = Add(from, Mul(d, M.Min(k, 1.0f))); bowOnEnemy = k <= 1.0f && (what == ON_RIVAL || what == ON_MAGE || what == ON_BAG || what >= ON_FOE);
@@ -115,21 +115,22 @@ public partial class Sim
         float loose = quick ? bow_spread : 3.0f * Clamp(1.0f - k / 0.6f, 0.0f, 1.0f); V fly = Lob(from, to, speed, bow_drop);
         if (loose > 0.0f) { float a = BowDice() * 6.2832f; float r = M.Sqrt(BowDice()) * Rad(loose); V side = Norm(Cross(Vec(0.0f, 1.0f, 0.0f), way)); V over = Cross(way, side); fly = Mul(Norm(Add(Norm(fly), Add(Mul(side, M.Cos(a) * r), Mul(over, M.Sin(a) * r)))), speed); }
         float damage = quick ? bow_quick : (bow_least + (bow_damage - bow_least) * k) * (perfect ? bow_critical : 1.0f);
-        if (perfect) { Beam(from, way, damage); } else { Fly(from, fly, quick ? 0.0f : k, damage, false, quick, Len(Sub(to, from))); } looseT = 0.0f; loosePerfect = perfect; strung = 0.0f; bowCd = quick ? bow_quick_every : bow_reload;
+        if (perfect) { Beam(from, way, damage, false); } else { Fly(from, fly, quick ? 0.0f : k, damage, false, quick, Len(Sub(to, from))); } looseT = 0.0f; loosePerfect = perfect; strung = 0.0f; bowCd = quick ? bow_quick_every : bow_reload;
         Tell(NOTE_LOOSE, from, way, quick ? 0.15f : k, perfect); AddShake(perfect ? 0.38f : 0.10f + 0.16f * k); Kick(perfect ? -0.30f : -0.12f * k, 0.0f);
     }
 
     // A perfect shot is a beam of light: dead straight, and there the moment he lets go
     public int beams = 0; public V beamFrom, beamTo; // the last one, for effects
-    void Beam(V from, V way, float damage)
+    public bool beamSpear = false;
+    void Beam(V from, V way, float damage, bool spear)
     {
-        Arrow a = new Arrow(); a.on = true; a.v = Mul(way, bow_speed); a.power = 1.0f; a.damage = damage; a.perfect = true; a.stone = -1; V d = Mul(way, 80.0f); V end = Add(from, d);
+        Arrow a = new Arrow(); a.on = true; a.v = Mul(way, bow_speed); a.power = 1.0f; a.damage = damage; a.perfect = !spear; a.spear = spear; a.stone = -1; V d = Mul(way, 80.0f); V end = Add(from, d);
         for (int i = 0; i < 3; i++)
         {
             int what; float k = Meets(from, d, 0.08f, a.missed, out what); if (k > 1.0f) { end = Add(from, d); a.on = false; break; }
             end = Add(from, Mul(d, k)); a.at = end; int before = a.missed; a = Struck(a, what); if (a.missed == before) { break; } // otherwise he dashed out of its way, and it goes on
         }
-        if (a.on) { a.was = a.at; a.start = from; Keep(a); } beams = beams + 1; beamFrom = from; beamTo = end;
+        beamSpear = spear; if (spear) { spearStuck = a.on && a.stuck; spearInBag = a.inBag; spearAt = a.inBag ? a.off : a.at; spearWay = way; } else if (a.on) { a.was = a.at; a.start = from; Keep(a); } beams = beams + 1; beamFrom = from; beamTo = end;
     }
 
     void Fly(V from, V fly, float power, float damage, bool perfect, bool quick, float far)
@@ -174,9 +175,10 @@ public partial class Sim
         V way = Norm(a.v); float flat = M.Max(0.05f, M.Sqrt(way.x * way.x + way.z * way.z)); float px = way.x / flat; float pz = way.z / flat; float strong = a.quick ? 0.0f : a.power;
         if (what == ON_RIVAL)
         {
-            Sim r = rival; bool heavy = a.perfect; float push = heavy ? 8.0f : 1.2f + 3.0f * strong; int came = r.Suffer(r.x - px * 3.0f, r.z - pz * 3.0f, a.damage, px * push, pz * push, heavy);
+            Sim r = rival; bool heavy = a.perfect || a.spear; float push = heavy ? 8.0f : 1.2f + 3.0f * strong; int came = r.Suffer(r.x - px * 3.0f, r.z - pz * 3.0f, a.damage, px * push, pz * push, heavy);
             if (came == MISSED) { a.missed = a.missed | 1; return a; } // a dash goes straight past it
             a.on = false;
+            if (came == PARRIED && a.spear) { r.Tell(NOTE_PARRIED, a.at, way, 1.0f, false); return a; }
             if (came == PARRIED) { V back = Lob(a.at, Vec(x, y + 1.2f, z), bow_speed * 0.6f, r.bow_drop); r.Fly(a.at, back, a.power, a.damage, false, false, 0.0f); r.Tell(NOTE_PARRIED, a.at, way, 1.0f, false); return a; } // knocked straight back
             if (came == BLOCKED) { r.guard = M.Min(guard_max, r.guard + guard_wear * 0.7f * (1.0f - strong)); Tell(NOTE_BLOCKED, a.at, way, strong, false); return a; }
             if (!heavy) { r.stunFor = 0.12f + 0.22f * strong; } Hit(a, way); return a;
@@ -186,18 +188,18 @@ public partial class Sim
             Sim r = rival; r.wardSpot = a.at; a.on = false;
             if (r.warding)
             {
-                if (r.wardT <= ward_perfect) { r.events = r.events | EV_REFLECT; r.ward = M.Min(ward_max, r.ward + 20.0f); r.Fly(a.at, Lob(a.at, Vec(x, y + 1.2f, z), bow_speed * 0.6f, r.bow_drop), a.power, a.damage, false, false, 0.0f); return a; }
+                if (r.wardT <= ward_perfect) { r.events = r.events | EV_REFLECT; r.ward = M.Min(ward_max, r.ward + 20.0f); if (a.spear) { return a; } r.Fly(a.at, Lob(a.at, Vec(x, y + 1.2f, z), bow_speed * 0.6f, r.bow_drop), a.power, a.damage, false, false, 0.0f); return a; }
                 r.WearWard(ward_cost * (0.3f + 0.9f * strong)); Tell(NOTE_BLOCKED, a.at, way, strong, false); return a;
             }
             float hurt = a.damage * bow_mage; r.Count(Vec(r.mageX, r.mageY + 0.35f, r.mageZ), hurt, true); r.mageLife = r.mageLife - hurt; r.mageHurt = 0.0f; r.calm = 0.0f; r.events = r.events | EV_MAGEHIT;
             r.mageVX = r.mageVX + px * (1.0f + 3.0f * strong); r.mageVZ = r.mageVZ + pz * (1.0f + 3.0f * strong);
-            if (r.downT <= 0.0f && strong >= 0.6f) { r.castDue = false; r.mageHealth = a.perfect ? 0 : r.mageHealth - 1; if (r.mageHealth <= 0) { r.KnockDown(); } } // three good hits bring her down, one perfect one does too
+            if (r.downT <= 0.0f && strong >= 0.6f) { r.castDue = false; r.mageHealth = a.perfect ? 0 : r.mageHealth - (a.spear ? 2 : 1); if (r.mageHealth <= 0) { r.KnockDown(); } } // three good hits bring her down, one perfect one does too
             if (r.mageLife <= 0.0f) { r.mageLife = 0.0f; r.mageOut = true; r.events = r.events | EV_KO; }
             Hit(a, way); return a;
         }
         if (what == ON_BAG)
         {
-            float k = 1.5f + 6.0f * strong + (a.perfect ? 4.0f : 0.0f); bagVX = bagVX + px * k; bagVZ = bagVZ + pz * k; bagSquash = M.Max(bagSquash, 0.15f + 0.45f * strong); Count(Vec(bagX, 2.2f, bagZ), a.damage, false); if (bagState == 1) { bagState = 0; bagT = 0.0f; }
+            float k = 1.5f + 6.0f * strong + (a.perfect || a.spear ? 4.0f : 0.0f); bagVX = bagVX + px * k; bagVZ = bagVZ + pz * k; bagSquash = M.Max(bagSquash, 0.15f + 0.45f * strong); Count(Vec(bagX, 2.2f, bagZ), a.damage, false); if (bagState == 1) { bagState = 0; bagT = 0.0f; }
             Hit(a, way); a.stuck = true; a.inBag = true; a.age = 0.0f; a.at = Add(a.at, Mul(way, 0.13f)); a.off = Sub(a.at, Vec(bagX, 0.0f, bagZ)); return a;
         }
         if (what >= ON_FOE) { int i = what - ON_FOE; float push = 3.0f + 5.0f * strong; HurtFoe(i, a.damage, px * push, pz * push); totalDamage = totalDamage - a.damage; Hit(a, way); a.on = false; return a; }
@@ -205,7 +207,7 @@ public partial class Sim
         Tell(NOTE_STICK, a.at, way, strong, a.perfect); return a;
     }
 
-    void Hit(Arrow a, V way) { totalDamage = totalDamage + a.damage; combo = combo + 1; comboT = 0.0f; Tell(NOTE_HIT, a.at, way, a.quick ? 0.1f : a.power, a.perfect); if (a.perfect) { AddShake(0.3f); } }
+    void Hit(Arrow a, V way) { totalDamage = totalDamage + a.damage; combo = combo + 1; comboT = 0.0f; Tell(a.spear ? NOTE_PIERCE : NOTE_HIT, a.at, way, a.quick ? 0.1f : a.power, a.perfect); if (a.perfect) { AddShake(0.3f); } }
 
     // ---- What lies along a line ----
     const int ON_FLOOR = 1, ON_WALL = 2, ON_RIVAL = 3, ON_MAGE = 4, ON_BAG = 5, ON_STONE = 100, ON_FOE = 200;

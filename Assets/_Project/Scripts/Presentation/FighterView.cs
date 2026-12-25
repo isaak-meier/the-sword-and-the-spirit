@@ -59,7 +59,7 @@ namespace SwordAndSpirit.Presentation
                 for (int i = 0; i < 3; i++) { Place(legs[side * 3 + i], sim.bones[leg + i]); }
             }
 
-            if (sim.weapon == Sim.BOW) { sword.SetPositionAndRotation(torso.TransformPoint(0.15f, -0.17f, 0.46f), Quaternion.LookRotation(torso.TransformDirection(new Vector3(-0.42f, 0f, -0.91f)), torso.right)); } // on his back, hilt over the shoulder
+            if (sim.weapon != Sim.SWORD) { sword.SetPositionAndRotation(torso.TransformPoint(0.15f, -0.17f, 0.46f), Quaternion.LookRotation(torso.TransformDirection(new Vector3(-0.42f, 0f, -0.91f)), torso.right)); } // on his back, hilt over the shoulder
             else { Place(sword, sim.bones[Sim.B_BLADE]); }
 
             // Cloth hangs from the torso: x = his left, y = forward, z = up

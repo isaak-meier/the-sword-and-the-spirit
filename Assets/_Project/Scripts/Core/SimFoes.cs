@@ -23,6 +23,7 @@ public partial class Sim
     {
         float bx = px - x; float bz = pz - z; float d = M.Sqrt(bx * bx + bz * bz); if (d - r > Reach(cut)) { return false; }
         float rel = Wrap(Deg(M.Atan2(bx, bz)) - yaw); float edge = 90.0f; if (d > r + 0.02f) { edge = Deg(M.Atan2(r, M.Sqrt(d * d - r * r))); }
+        if (weapon == SPEAR) { return Pierced(rel, edge, p); }
         float wide = 95.0f; if (cut == OVERHEAD) { wide = 20.0f + edge; } if (cut == THRUST) { wide = 12.0f + edge; } if (cut == STRIKE3) { wide = 45.0f + edge; }
         if (M.Abs(rel) > wide) { return false; }
         if (cut == OVERHEAD || cut == STRIKE3) { return p >= 0.55f; } if (cut == THRUST) { return p >= 0.3f; }

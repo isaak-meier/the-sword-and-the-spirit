@@ -14,7 +14,7 @@ namespace SwordAndSpirit.Presentation
 
         readonly Vector3[] points, before, along, spin, across;
         readonly float spacing, startWidth, endWidth, phase;
-        readonly Mesh mesh;
+        readonly Mesh mesh; readonly GameObject body;
         readonly Vector3[] vertices, normals;
         Vector3 lastAnchor, drift; float bank, clock; bool ready;
 
@@ -40,8 +40,11 @@ namespace SwordAndSpirit.Presentation
             mesh.vertices = vertices; mesh.normals = normals; mesh.colors = lit;
             mesh.SetUVs(0, new Vector2[rows * 4]); mesh.SetUVs(1, shadeRG); mesh.SetUVs(2, shadeB);
             mesh.SetTriangles(triangles, 0);
-            Convert.Piece(name, mesh, art.prop, parent);
+            body = Convert.Piece(name, mesh, art.prop, parent).gameObject;
         }
+
+        /// <summary>Hidden cloth starts afresh when it is shown again.</summary>
+        public void Show(bool on) { if (body.activeSelf == on) { return; } body.SetActive(on); if (!on) { ready = false; } }
 
         /// <param name="side">which way the cloth's width runs where it is attached</param>
         /// <param name="outward">away from the body at the anchor; the cloth never crosses back through it</param>

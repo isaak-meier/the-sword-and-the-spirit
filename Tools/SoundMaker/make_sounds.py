@@ -131,4 +131,12 @@ save('bow_perfect',[drive(room(mix((bells([1175,1760,2349],.018,1.0,5),.7),(whoo
 save('arrow_hit',[drive(mix((high(noise(.008),1800)*dec(.008,380),.9),(drive(band(noise(.09),240,1700)*dec(.09,44),3),1.5,.002),(drive(drop(.22,330*v,120*v,42,20),2.2),1.),(modes(.16,[520*v,1130*v],[34,48],[.4,.2]),.7)),1.5) for v in V],-14.5)
 def thock(v): q=t(.42); buzz=np.sin(2*np.pi*(96*v)*q+1.2*np.sin(2*np.pi*31*q))*np.exp(-q*11); return drive(mix((modes(.12,[410*v,930*v,1720*v],[42,60,90],[.9,.6,.4]),1.2),(high(noise(.007),1400)*dec(.007,420),.8),(band(buzz,80,900),.45,.01),(crackle(.2,70,1500,6000,14),.35,.01)),1.4)
 save('arrow_stick',[thock(v) for v in V],-20)
+
+# ---- Spear ----
+save('spear_jab',[drive(mix((whoosh(.17,900*v,4200*v,1400,.42,.5),1.),(whoosh(.15,260*v,700*v,220,.40,.8),.7),(modes(.12,[1900*v,3300*v],[26,38],[.10,.06]),.35,.06)),1.2) for v in (1.,1.10,.92)],-20)
+save('spear_sweep',[drive(mix((whoosh(.50,140,760*v,170,.48,.8),1.2),(whoosh(.46,700,2600*v,600,.50,.5),.8),(crackle(.38,160,900,4800,3),.30,.10)),1.3) for v in (1.,.93)],-17)
+def turnover(v): return mix((whoosh(.24,170*v,620*v,190,.45,.9),1.),(whoosh(.20,800*v,2100*v,700,.45,.6),.45,.02)) # half a turn of the staff going by
+save('spear_spin',[turnover(v) for v in (1.,1.07,.94,1.02)],-24)
+save('spear_throw',[drive(room(mix((whoosh(.60,1200*v,7500*v,900,.07,.45),1.),(bells([880*v,1319*v,1760*v],.0,.9,6),.45),(drive(drop(.5,340,62,22,9),2.6),1.2),(high(noise(.012),1800)*dec(.012,260),.9),(low(noise(.4),700)*dec(.4,14),.9)),1.3,.32,8500),1.4) for v in (1.,.95)],-14)
+q=t(.5); save('spear_back',[room(mix((sweep(noise(.5),900+5200*(q/.5)**2,.35)*(q/.5)**2*np.minimum(1,(.5-q)/.03),.8),(bells([988,1480],.03,.6,9),.45,.40),(modes(.3,[2100,3150,4700],[14,20,28],[.3,.2,.12]),.5,.44)),.8,.28,9000)],-22)
 print(len(os.listdir(out)),'files')

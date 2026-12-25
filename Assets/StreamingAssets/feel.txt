@@ -119,6 +119,37 @@ bow_move = 0.5              # share of run speed while aiming
 bow_zoom = 2.1              # how close the camera comes while aiming, metres behind you
 bow_look = 0.6              # look speed while aiming. 1 = the same as always
 
+# ---- Spear (3): left click jabs twice, then a long jab. Right click spins it to block. E sweeps the feet, Q throws it ----
+jab_windup = 0.07           # seconds before the point can hurt
+jab_active = 0.07           # seconds the point is dangerous
+jab_recovery = 0.24         # seconds to return to neutral
+jab_cancel = 0.15           # share of recovery before the next jab can start
+jab_lunge = 3               # forward speed during the jab
+jab_reach = 2.6             # metres
+jab_damage = 8              # also drives camera shake
+jab_knock = 4.5             # how hard it pushes away whatever it hits
+longjab_windup = 0.17       # seconds before the point can hurt
+longjab_active = 0.1        # seconds the point is dangerous
+longjab_recovery = 0.42     # seconds to return to neutral
+longjab_cancel = 0.5        # share of recovery before the next jab can start
+longjab_lunge = 12          # forward speed during the jab
+longjab_reach = 3.4         # metres
+longjab_damage = 22         # also drives camera shake
+longjab_knock = 10          # how hard it pushes away whatever it hits
+sweep_windup = 0.28         # seconds before it can trip anyone
+sweep_active = 0.17         # seconds it is dangerous
+sweep_recovery = 0.42       # seconds to return to neutral
+sweep_cancel = 0.55         # share of recovery before the next move can start
+sweep_lunge = 2             # forward speed during the sweep
+sweep_reach = 2.6           # metres
+sweep_damage = 14           # also drives camera shake
+sweep_knock = 8             # how hard it throws whoever it trips
+sweep_down = 1.1            # seconds whoever it trips spends on the ground
+throw_windup = 0.24         # seconds to draw it back. Hold Q and he waits for you to aim
+throw_damage = 36           # damage
+spear_back = 2.5            # seconds until a thrown spear is back in his hands
+spin_speed = 2.6            # turns a second while it guards
+
 # ---- Guard ----
 block_move = 0.45           # share of run speed while blocking
 guard_max = 100             # full guard

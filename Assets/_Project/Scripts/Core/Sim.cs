@@ -24,8 +24,8 @@ public struct Controls
     public float moveX; public float moveY;      // camera-relative stick, -1..1
     public float lookX; public float lookY;      // camera turn this frame, degrees
     public bool light; public bool heavy; public bool thrust; public bool dash; public bool jump; // pressed this frame
-    public bool block; public bool jumpHeld; public bool lightHeld; // held
-    public bool swap; public int spell; public int weapon; // weapon = 1 sword, 2 bow, 0 = no change. swap = change character. spell = 1, 2 or 3 to pick one, 0 = no change
+    public bool block; public bool jumpHeld; public bool lightHeld; public bool thrustHeld; // held
+    public bool swap; public int spell; public int weapon; // weapon = 1 sword, 2 bow, 3 spear, 0 = no change. swap = change character. spell = 1, 2 or 3 to pick one, 0 = no change
     public bool foes;                            // turn enemy spirits on or off
     public bool sink;                            // held: the mage drifts down
     public bool mouseLook;                       // look came from a mouse (the no-dot mode reads flicks from it)
@@ -194,6 +194,35 @@ public partial class Sim
     public float attack_move = 0.35f; // share of run speed you can steer with mid-cut
     public float aim_range = 4.0f; // dot only: metres within which the dot gets a little help. 0 = off
     public float aim_angle = 5.0f; // dot only: how near the bag the dot must be to snap to it, degrees. 0 = no help
+    public float jab_windup = 0.07f; // spear: seconds before the point can hurt
+    public float jab_active = 0.07f; // spear: seconds the point is dangerous
+    public float jab_recovery = 0.24f; // spear: seconds to return to neutral
+    public float jab_cancel = 0.15f; // spear: share of recovery before the next jab can start
+    public float jab_lunge = 3.0f; // spear: forward speed during the jab
+    public float jab_reach = 2.6f; // spear: metres
+    public float jab_damage = 8.0f; // spear: also drives camera shake
+    public float jab_knock = 4.5f; // spear: how hard it pushes away whatever it hits
+    public float longjab_windup = 0.17f; // spear: seconds before the point can hurt
+    public float longjab_active = 0.1f; // spear: seconds the point is dangerous
+    public float longjab_recovery = 0.42f; // spear: seconds to return to neutral
+    public float longjab_cancel = 0.5f; // spear: share of recovery before the next jab can start
+    public float longjab_lunge = 12.0f; // spear: forward speed during the jab
+    public float longjab_reach = 3.4f; // spear: metres
+    public float longjab_damage = 22.0f; // spear: also drives camera shake
+    public float longjab_knock = 10.0f; // spear: how hard it pushes away whatever it hits
+    public float sweep_windup = 0.28f; // spear: seconds before it can trip anyone
+    public float sweep_active = 0.17f; // spear: seconds it is dangerous
+    public float sweep_recovery = 0.42f; // spear: seconds to return to neutral
+    public float sweep_cancel = 0.55f; // spear: share of recovery before the next move can start
+    public float sweep_lunge = 2.0f; // spear: forward speed during the sweep
+    public float sweep_reach = 2.6f; // spear: metres
+    public float sweep_damage = 14.0f; // spear: also drives camera shake
+    public float sweep_knock = 8.0f; // spear: how hard it throws whoever it trips
+    public float sweep_down = 1.1f; // spear: seconds whoever it trips spends on the ground
+    public float throw_windup = 0.24f; // spear: seconds to draw it back. Hold Q and he waits for you to aim
+    public float throw_damage = 36.0f; // spear: damage
+    public float spear_back = 2.5f; // spear: seconds until a thrown spear is back in his hands
+    public float spin_speed = 2.6f; // spear: turns a second while it guards
     public float block_move = 0.45f; // share of run speed while blocking
     public float guard_max = 100.0f; // full guard
     public float guard_on_hit = 14.0f; // guard gained by landing a cut
@@ -374,6 +403,35 @@ public partial class Sim
         if (name == "attack_move") { attack_move = value; return true; }
         if (name == "aim_range") { aim_range = value; return true; }
         if (name == "aim_angle") { aim_angle = value; return true; }
+        if (name == "jab_windup") { jab_windup = value; return true; }
+        if (name == "jab_active") { jab_active = value; return true; }
+        if (name == "jab_recovery") { jab_recovery = value; return true; }
+        if (name == "jab_cancel") { jab_cancel = value; return true; }
+        if (name == "jab_lunge") { jab_lunge = value; return true; }
+        if (name == "jab_reach") { jab_reach = value; return true; }
+        if (name == "jab_damage") { jab_damage = value; return true; }
+        if (name == "jab_knock") { jab_knock = value; return true; }
+        if (name == "longjab_windup") { longjab_windup = value; return true; }
+        if (name == "longjab_active") { longjab_active = value; return true; }
+        if (name == "longjab_recovery") { longjab_recovery = value; return true; }
+        if (name == "longjab_cancel") { longjab_cancel = value; return true; }
+        if (name == "longjab_lunge") { longjab_lunge = value; return true; }
+        if (name == "longjab_reach") { longjab_reach = value; return true; }
+        if (name == "longjab_damage") { longjab_damage = value; return true; }
+        if (name == "longjab_knock") { longjab_knock = value; return true; }
+        if (name == "sweep_windup") { sweep_windup = value; return true; }
+        if (name == "sweep_active") { sweep_active = value; return true; }
+        if (name == "sweep_recovery") { sweep_recovery = value; return true; }
+        if (name == "sweep_cancel") { sweep_cancel = value; return true; }
+        if (name == "sweep_lunge") { sweep_lunge = value; return true; }
+        if (name == "sweep_reach") { sweep_reach = value; return true; }
+        if (name == "sweep_damage") { sweep_damage = value; return true; }
+        if (name == "sweep_knock") { sweep_knock = value; return true; }
+        if (name == "sweep_down") { sweep_down = value; return true; }
+        if (name == "throw_windup") { throw_windup = value; return true; }
+        if (name == "throw_damage") { throw_damage = value; return true; }
+        if (name == "spear_back") { spear_back = value; return true; }
+        if (name == "spin_speed") { spin_speed = value; return true; }
         if (name == "block_move") { block_move = value; return true; }
         if (name == "guard_max") { guard_max = value; return true; }
         if (name == "guard_on_hit") { guard_on_hit = value; return true; }
@@ -512,7 +570,7 @@ public partial class Sim
         if (draw && c.thrust) { QueueCut(THRUST, 0.0f, dotX, dotY, dotX, dotY); }
         if (draw) { c.light = false; c.heavy = false; c.thrust = false; } // these went to the queue
         // A press waits here until a step picks it up, so none are lost between frames.
-        held.moveX = c.moveX; held.moveY = c.moveY; held.block = c.block; held.jumpHeld = c.jumpHeld; held.lightHeld = c.lightHeld; if (c.weapon > 0) { held.weapon = c.weapon; }
+        held.moveX = c.moveX; held.moveY = c.moveY; held.block = c.block; held.jumpHeld = c.jumpHeld; held.lightHeld = c.lightHeld; held.thrustHeld = c.thrustHeld; if (c.weapon > 0) { held.weapon = c.weapon; }
         held.light = held.light || c.light; held.heavy = held.heavy || c.heavy; held.thrust = held.thrust || c.thrust;
         held.dash = held.dash || c.dash; held.jump = held.jump || c.jump;
         bank = bank + dt * Pace(dt);
@@ -537,7 +595,7 @@ public partial class Sim
         ticks = ticks + 1; if (fallen) { c = new Controls(); bufCut = 0.0f; bufDash = 0.0f; bufJump = 0.0f; }
         prevX = x; prevY = y; prevZ = z; prevYaw = yaw; prevPose = pose; prevBagX = bagX; prevBagZ = bagZ;
 
-        BowPresses(ref c); dotLive = DotWanted(c);
+        BowPresses(ref c); SpearPresses(ref c); dotLive = DotWanted(c);
         offBag = offBag + dt; if (dotLive && aimOnBag) { offBag = 0.0f; bagPitch = aimPitch; }
 
         // Presses are remembered briefly, even while everything is frozen on a hit.
@@ -578,11 +636,11 @@ public partial class Sim
         bool ground = Grounded();
         if (ground) { airT = 0.0f; airDash = false; jumping = false; } else { airT = airT + dt; }
 
-        BowStep(c, dt); bool bowGuard = weapon == BOW && c.block && ground && state == MOVE && !pulling && snapT <= 0.0f; // the super jump works from aiming too
+        BowStep(c, dt); SpearStep(c, dt); bool bowGuard = weapon == BOW && c.block && ground && state == MOVE && !pulling && snapT <= 0.0f; // the super jump works from aiming too
 
         // Blocking
         bool canGuard = ground && (state == MOVE || (state == CUT && Recovered()) || (state == REBOUND && t > stunFor * rebound_guard));
-        if (c.block && canGuard && weapon != BOW)
+        if (c.block && canGuard && weapon != BOW && !cocking)
         {
             if (state != MOVE) { Enter(MOVE); }
             if (!blockWas) { blockT = 0.0f; }
@@ -633,7 +691,8 @@ public partial class Sim
             tx = wx * top; tz = wz * top;
             if (mag > 0.05f) { rate = accel; }
             if (!ground) { rate = air_accel; if (mag < 0.05f) { rate = air_accel * 0.25f; } }
-            if (BowUp()) { yaw = TurnTo(yaw, BowYaw() - bowTurn, turn_rate * dt); }
+            if (cocking) { yaw = TurnTo(yaw, SpearYaw(), turn_rate * dt); }
+            else if (BowUp()) { yaw = TurnTo(yaw, BowYaw() - bowTurn, turn_rate * dt); }
             else if (blocking) { yaw = TurnTo(yaw, GuardYaw(), turn_rate * dt); }
             else if (mag > 0.1f) { yaw = TurnTo(yaw, Deg(M.Atan2(wx, wz)), turn_rate * dt); }
         }
@@ -649,7 +708,7 @@ public partial class Sim
                 // Neutral: he stands his ground. Retreat: the step goes the other way. Either way the cut decides, not the movement keys.
                 tx = 0.0f; tz = 0.0f; rate = stance_stop; if (footing == RETREAT && (driving || (t < Windup(cut) && vx * fx + vz * fz < -0.5f))) { float back = M.Min(retreat_most, Lunge(cut) * retreat_step); tx = -fx * back; tz = -fz * back; rate = M.Max(rate, accel * 2.5f); }
             }
-            else if (footing == ATTACK && driving && !BagInFace(1.45f)) { tx = tx + fx * Lunge(cut); tz = tz + fz * Lunge(cut); rate = accel * 2.5f; }
+            else if (footing == ATTACK && driving && !BagInFace(weapon == SPEAR ? 2.3f : 1.45f)) { tx = tx + fx * Lunge(cut); tz = tz + fz * Lunge(cut); rate = accel * 2.5f; }
             else if (!driving && t < Windup(cut)) { rate = decel * 0.4f; }
             if (!ground) { rate = rate * 0.5f; }
             float turn = turn_rate * 2.0f; if (footing == RETREAT) { turn = M.Max(turn, M.Abs(Wrap(faceTo - yaw)) / M.Max(dt, Windup(cut) * 0.9f - t)); } // running away, he has to spin round before the blade comes through
@@ -695,6 +754,7 @@ public partial class Sim
         if (state == CUT)
         {
             SwingSound();
+            if (!hurled && t >= Windup(cut) + Active(cut) * 0.4f) { Hurl(); }
             if (!cutHit) { TryHit(); }
             HitMagic(); HitRival();
             if (state == CUT && t >= Windup(cut) + Active(cut) + Recovery(cut)) { Enter(MOVE); }
@@ -721,17 +781,17 @@ public partial class Sim
     }
 
     // ---- Cuts ----
-    public float Windup(int k) { if (k == STRIKE3) { return third_windup; } if (swordTell > 0.0f && k != STRIKE2) { return Quick(k) + swordTell; } return Quick(k); }
+    public float Windup(int k) { if (weapon == SPEAR) { return Of(k, jab_windup, longjab_windup, sweep_windup, throw_windup); } if (k == STRIKE3) { return third_windup; } if (swordTell > 0.0f && k != STRIKE2) { return Quick(k) + swordTell; } return Quick(k); }
     float Quick(int k) { if (k == OVERHEAD) { return over_windup; } if (k == THRUST) { return thrust_windup; } return side_windup; }
-    public float Active(int k) { if (k == STRIKE3) { return third_active; } if (k == OVERHEAD) { return over_active; } if (k == THRUST) { return thrust_active; } return side_active; }
-    public float Recovery(int k) { if (k == STRIKE3) { return third_recovery; } if (k == OVERHEAD) { return over_recovery; } if (k == THRUST) { return thrust_recovery; } return side_recovery; }
-    public float CancelAt(int k) { if (k == STRIKE3) { return third_cancel; } if (k == OVERHEAD) { return over_cancel; } if (k == THRUST) { return thrust_cancel; } return side_cancel; }
-    public float Lunge(int k) { if (k == STRIKE3) { return third_lunge; } if (k == OVERHEAD) { return over_lunge; } if (k == THRUST) { return thrust_lunge; } return side_lunge; }
-    public float Reach(int k) { if (k == STRIKE3) { return third_reach; } if (k == OVERHEAD) { return over_reach; } if (k == THRUST) { return thrust_reach; } return side_reach; }
+    public float Active(int k) { if (weapon == SPEAR) { return Of(k, jab_active, longjab_active, sweep_active, 0.10f); } if (k == STRIKE3) { return third_active; } if (k == OVERHEAD) { return over_active; } if (k == THRUST) { return thrust_active; } return side_active; }
+    public float Recovery(int k) { if (weapon == SPEAR) { return Of(k, jab_recovery, longjab_recovery, sweep_recovery, 0.40f); } if (k == STRIKE3) { return third_recovery; } if (k == OVERHEAD) { return over_recovery; } if (k == THRUST) { return thrust_recovery; } return side_recovery; }
+    public float CancelAt(int k) { if (weapon == SPEAR) { return Of(k, jab_cancel, longjab_cancel, sweep_cancel, 0.45f); } if (k == STRIKE3) { return third_cancel; } if (k == OVERHEAD) { return over_cancel; } if (k == THRUST) { return thrust_cancel; } return side_cancel; }
+    public float Lunge(int k) { if (weapon == SPEAR) { return Of(k, jab_lunge, longjab_lunge, sweep_lunge, 2.5f); } if (k == STRIKE3) { return third_lunge; } if (k == OVERHEAD) { return over_lunge; } if (k == THRUST) { return thrust_lunge; } return side_lunge; }
+    public float Reach(int k) { if (weapon == SPEAR) { return Of(k, jab_reach, longjab_reach, sweep_reach, 0.0f); } if (k == STRIKE3) { return third_reach; } if (k == OVERHEAD) { return over_reach; } if (k == THRUST) { return thrust_reach; } return side_reach; }
     public float Arc(int k) { if (k == STRIKE3) { return third_arc; } if (k == OVERHEAD) { return over_arc; } if (k == THRUST) { return thrust_arc; } return side_arc; }
-    public float Damage(int k) { if (k == STRIKE3) { return third_damage; } if (k == OVERHEAD) { return over_damage; } if (k == THRUST) { return thrust_damage; } return side_damage; }
-    public float Knock(int k) { if (k == STRIKE3) { return third_knock; } if (k == OVERHEAD) { return over_knock; } if (k == THRUST) { return thrust_knock; } return side_knock; }
-    public float Freeze(int k) { if (k == STRIKE3) { return third_freeze; } if (k == OVERHEAD) { return over_freeze; } if (k == THRUST) { return thrust_freeze; } return side_freeze; }
+    public float Damage(int k) { if (weapon == SPEAR) { return Of(k, jab_damage, longjab_damage, sweep_damage, throw_damage); } if (k == STRIKE3) { return third_damage; } if (k == OVERHEAD) { return over_damage; } if (k == THRUST) { return thrust_damage; } return side_damage; }
+    public float Knock(int k) { if (weapon == SPEAR) { return Of(k, jab_knock, longjab_knock, sweep_knock, 0.0f); } if (k == STRIKE3) { return third_knock; } if (k == OVERHEAD) { return over_knock; } if (k == THRUST) { return thrust_knock; } return side_knock; }
+    public float Freeze(int k) { if (weapon == SPEAR) { return Of(k, 0.045f, 0.09f, 0.09f, 0.0f); } if (k == STRIKE3) { return third_freeze; } if (k == OVERHEAD) { return over_freeze; } if (k == THRUST) { return thrust_freeze; } return side_freeze; }
 
     public bool Recovered() { return t >= Windup(cut) + Active(cut) + Recovery(cut) * CancelAt(cut); }
 
@@ -739,7 +799,7 @@ public partial class Sim
     // aim_dot: 0 = never, 1 = always, 2 = only while guarding (a cut thrown from guard counts as guarding)
     public bool DotWanted(Controls c)
     {
-        if (aim_dot < 0.5f || robot || weapon == BOW) { return false; }
+        if (aim_dot < 0.5f || robot || weapon == BOW || cocking) { return false; }
         if (aim_dot < 1.5f) { return true; }
         return c.block && Grounded() && state != STUN && state != DASH;
     }
@@ -998,6 +1058,8 @@ public partial class Sim
         float edge = 90.0f; if (d > BAG_R + 0.02f) { edge = Deg(M.Atan2(BAG_R, M.Sqrt(d * d - BAG_R * BAG_R))); }
         float wide = Arc(cut) * 0.5f + edge;
         if (cutRoll != 0.0f) { wide = edge + Arc(cut) * 0.5f * (1.0f - 0.8f * M.Abs(M.Sin(Rad(cutRoll)))); }
+        if (weapon == SPEAR) { if (!Pierced(rel, edge, p)) { return; } }
+        else {
         if (!dotCut) { wide = 100.0f; if (cut == OVERHEAD) { wide = 30.0f; } if (cut == STRIKE3) { wide = 60.0f; } if (cut == THRUST) { wide = 18.0f; } }
         if (M.Abs(rel) > wide) { return; }
         // A side cut lands when the blade reaches the bag, not when the swing starts.
@@ -1008,6 +1070,7 @@ public partial class Sim
         if (cut == TO_LEFT && Sweep(p) > across) { return; }
         if ((cut == OVERHEAD || cut == STRIKE3) && p < 0.55f) { return; }
         if (cut == THRUST && p < 0.3f) { return; }
+        }
         // Aim over or under the bag and you miss it. The overhead sweeps top to bottom, so height does not matter.
         float high = y + 1.25f + M.Sin(Rad(cutPitch)) / M.Cos(Rad(cutPitch)) * M.Max(0.0f, d - BAG_R);
         if (dotCut && cut != OVERHEAD && cut != STRIKE3 && (high < 0.25f || high > 2.1f)) { return; }
@@ -1015,7 +1078,7 @@ public partial class Sim
         guard = M.Min(guard_max, guard + guard_on_hit);
         float fx = M.Sin(Rad(yaw)); float fz = M.Cos(Rad(yaw));
         float side = 0.0f; if (cut == TO_RIGHT) { side = 0.75f * M.Cos(Rad(cutRoll)); } if (cut == TO_LEFT) { side = -0.75f * M.Cos(Rad(cutRoll)); }
-        if (cut == STRIKE1) { side = -0.6f; } if (cut == STRIKE2) { side = 0.6f; } if (cut == STRIKE3) { side = -0.2f; }
+        if (cut == STRIKE1) { side = -0.6f; } if (cut == STRIKE2) { side = 0.6f; } if (cut == STRIKE3) { side = -0.2f; } if (weapon == SPEAR) { side = cut == OVERHEAD ? -1.1f : 0.0f; }
         hitSpot = Vec(bagX - bx / M.Max(d, 0.01f) * 0.42f, 1.2f, bagZ - bz / M.Max(d, 0.01f) * 0.42f); hitWay = Vec(fx + fz * side, 0.0f, fz - fx * side); float k = Knock(cut);
         bagVX = bagVX * 0.3f + (fx + fz * side) * k; bagVZ = bagVZ * 0.3f + (fz - fx * side) * k;
         bagSquash = 0.3f + 0.35f * M.Max(0.0f, -M.Sin(Rad(cutAngle))) * M.Abs(M.Sin(Rad(cutRoll))); if (cut == OVERHEAD || cut == STRIKE3) { bagSquash = 0.8f; }

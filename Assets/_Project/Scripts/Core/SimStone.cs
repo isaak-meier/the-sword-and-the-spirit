@@ -155,13 +155,14 @@ public partial class Sim
     // ---- Cutting it ----
     static float CutTilt(int k) { if (k == STRIKE1) { return 33.0f; } if (k == STRIKE2) { return 17.0f; } if (k == STRIKE3) { return 66.0f; } if (k == OVERHEAD) { return 88.0f; } if (k == THRUST) { return 62.0f; } return 0.0f; }
 
+    float Tilt() { return weapon != SPEAR ? CutTilt(cut) : cut == STRIKE1 ? 14.0f : cut == STRIKE2 ? 24.0f : cut == STRIKE3 ? 62.0f : 5.0f; }
     void CutStone(int i, float top)
     {
         if (i >= COLUMN) { CutColumn(i, top); return; }
         // The first sideways cut takes the top off and leaves a stump he can jump. A heavy cut, or the last one it can take, clears it away.
-        float tilt = CutTilt(cut); float side = CutSide(); float high = Clamp(y + CutHigh(), 0.45f, top * 0.72f); bool heavy = tilt > 45.0f; stones[i].cuts = stones[i].cuts + 1;
+        float tilt = Tilt(); float side = CutSide(); float high = Clamp(y + CutHigh(), 0.45f, top * 0.72f); bool heavy = tilt > 45.0f || HeavyCut(); stones[i].cuts = stones[i].cuts + 1;
         bool gone = heavy || (float)stones[i].cuts >= stone_strikes || high < 0.55f; V ahead = Turn(Vec(0.0f, 0.0f, 1.0f), yaw); V across = Turn(Vec(1.0f, 0.0f, 0.0f), yaw);
-        Slice s = new Slice(); s.stone = i; s.topple = -1; s.at = Vec(stones[i].x, heavy ? top * 0.55f : high, stones[i].z); s.normal = Turn(RollBy(Vec(0.0f, 1.0f, 0.0f), tilt), yaw); s.whole = gone;
+        Slice s = new Slice(); s.stone = i; s.topple = -1; s.at = Vec(stones[i].x, heavy && !Spears(OVERHEAD) ? top * 0.55f : high, stones[i].z); s.normal = Turn(RollBy(Vec(0.0f, 1.0f, 0.0f), tilt), yaw); s.whole = gone;
         s.push = Add(Mul(across, side * (heavy ? 0.6f : 2.2f)), Mul(ahead, cut == THRUST ? 5.5f : heavy ? 1.6f : 1.3f)); Show(s);
         if (gone) { stones[i].on = false; } else { stones[i].top = high; }
         events = events | EV_CUTSTONE; Landed(0.05f, heavy ? 0.7f : 0.4f);
@@ -170,7 +171,7 @@ public partial class Sim
     // A column takes column_strikes cuts. Until the last one it stands, visibly sliced; then everything above the cut comes down. An overhead cut counts twice.
     void CutColumn(int i, float top)
     {
-        float tilt = M.Min(CutTilt(cut) * 0.7f, 26.0f); float side = CutSide(); float slope = 0.72f * M.Sin(Rad(tilt)) / M.Cos(Rad(tilt)); float least = 0.35f + slope; float high = Clamp(y + CutHigh(), least, M.Max(least, top - 1.0f - slope));
+        float tilt = M.Min(Tilt() * 0.7f, 26.0f); float side = CutSide(); float slope = 0.72f * M.Sin(Rad(tilt)) / M.Cos(Rad(tilt)); float least = 0.35f + slope; float high = Clamp(y + CutHigh(), least, M.Max(least, top - 1.0f - slope));
         stones[i].cuts = stones[i].cuts + (cut == OVERHEAD ? 2 : 1); bool felled = stones[i].down > 0.0f; bool still = !felled && (float)stones[i].cuts < column_strikes; bool clear = felled && top < 1.9f;
         V ahead = Turn(Vec(0.0f, 0.0f, 1.0f), yaw); V across = Turn(Vec(1.0f, 0.0f, 0.0f), yaw);
         Slice s = new Slice(); s.stone = i; s.topple = -1; s.at = Vec(stones[i].x, high, stones[i].z); s.normal = Turn(RollBy(Vec(0.0f, 1.0f, 0.0f), tilt), yaw); s.whole = clear; s.still = still; s.push = Add(Mul(across, side * 1.6f), Mul(ahead, 1.6f));
@@ -185,8 +186,8 @@ public partial class Sim
         Show(s); events = events | EV_CUTSTONE; Landed(still ? 0.05f : 0.09f, still ? 0.35f : 0.7f);
     }
 
-    float CutSide() { return cut == STRIKE1 || cut == TO_LEFT ? -1.0f : cut == STRIKE2 || cut == TO_RIGHT ? 1.0f : 0.25f; }
-    float CutHigh() { return cut == STRIKE2 ? 1.0f : 1.2f; }
+    float CutSide() { return Spears(OVERHEAD) ? -1.0f : cut == STRIKE1 || cut == TO_LEFT ? -1.0f : cut == STRIKE2 || cut == TO_RIGHT ? 1.0f : 0.25f; }
+    float CutHigh() { return Spears(OVERHEAD) ? 0.55f : cut == STRIKE2 ? 1.0f : 1.2f; }
     void Show(Slice s) { if (sliceCount < slices.Length) { slices[sliceCount] = s; sliceCount = sliceCount + 1; } }
 }
 }
