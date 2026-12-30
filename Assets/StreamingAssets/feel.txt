@@ -172,7 +172,7 @@ finish_push = 1.7           # finisher: how much harder for every hit in the com
 finish_lift = 6.5           # finisher: how high it throws him
 fling_steer = 11            # how well you can steer while you are flying from a finisher
 tech_window = 0.2           # seconds before you hit the ground in which Space, dash or guard lands you on your feet
-down_time = 0.7             # seconds on your back if you do not
+down_time = 0.9             # seconds on your back if you do not
 
 # ---- The deadly moment: click the dot, or dodge away from the blade ----
 deadly_time = 1.1           # seconds you get when a finisher is about to land on you
@@ -208,6 +208,19 @@ focus_time = 1.3            # seconds of calm in a standoff until your blade gli
 focus_power = 1.5           # how many times the damage the first cut after that does. 1 = no glint
 standoff_zoom = 8           # how much the view closes in during a standoff, degrees. 0 = off
 standoff_hush = 0.7         # how much the music fades in a standoff. 0 = off
+
+# ---- Kills: a heart stab for someone on his back, a neck slice for the last cut ----
+kill_moves = 1              # 1 = E on someone lying on his back stabs him through the heart, and a cut that takes the last of his health is a slice across the neck. 0 = plain knockouts
+blood = 1                   # how much blood. 0 = none, 1 = a little, 2 = twice that
+stab_reach = 3.4            # heart stab: how near you have to be, metres. You leap the rest
+stab_windup = 0.42          # heart stab: seconds in the air before the blade comes down
+stab_hurt = 999             # heart stab: damage. 999 = always the end
+stab_recovery = 0.85        # heart stab: seconds until the blade is out again and you are ready
+stab_stuck = 0.25           # heart stab: seconds longer it is stuck in the ground if he rolls away
+enemy_stabs = 1             # how often the enemy comes after you when you are on your back. 0 = never, 1 = as his skill allows
+kill_time = 1.25            # neck slice: seconds from the blow to standing ready again
+kill_slow = 0.3             # neck slice: how fast time runs as the blade goes through. 1 = no slow motion
+kill_camera = 1             # how far the camera comes round to watch. 0 = it stays where it is
 
 # ---- Guard ----
 block_move = 0.45           # share of run speed while blocking
@@ -287,6 +300,11 @@ swing_volume = 0.8          # loudness of the sword swing. 0 = off
 music_volume = 0.35         # loudness of the practice music. 0 = off
 battle_volume = 0.3         # loudness of the battle music. 0 = off
 swing_lead = 0.10           # seconds the swing sound starts before the blade moves. Raise it if the sound feels late
+
+# ---- Hands: lefty keys and the controller ----
+lefty = 0                   # which hand is on the keys. 0 = left hand on WASD, 1 = right hand on the arrow keys, 2 = the same with the mouse buttons swapped. L switches while you play
+rumble = 1                  # how strongly the controller shakes. 0 = off
+pad_dot = 1.45              # controller only: how much bigger the dot of a deadly moment counts, because a stick is slower than a mouse
 
 # ---- Camera ----
 cam_distance = 4.0          # metres behind you

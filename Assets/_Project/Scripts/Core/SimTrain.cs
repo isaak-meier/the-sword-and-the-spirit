@@ -26,7 +26,7 @@ public partial class Sim
         if (phase == FIGHT) { his = r.brain.Train(r, training); }
         r.phase = phase; r.phaseT = phaseT; Step(sword); StepMage(mage, TICK); r.Step(his); r.StepMage(none, TICK); Heal(TICK); r.Heal(TICK);
         if (phase == FIGHT && (fallen || r.fallen)) { phase = OVER; phaseT = 0.0f; lastWinner = fallen ? 2 : 1; }
-        if (phase == OVER && phaseT > 1.7f)
+        if (phase == OVER && phaseT > (slain != WHOLE || r.slain != WHOLE ? 2.7f : 1.7f))
         {
             if (fallen) { NewTraining(); return; }
             float atX = r.x; float atZ = r.z; r.Reset(atZ, Deg(M.Atan2(x - atX, z - atZ))); r.x = atX; r.prevX = atX; r.StartMotion(); r.mageOut = true; phase = FIGHT; phaseT = 9.0f; // he gets up where he fell

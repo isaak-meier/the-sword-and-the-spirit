@@ -5,16 +5,16 @@ namespace SwordAndSpirit.Core
 public partial class Brain
 {
     const int WAIT = 0, COME = 1, PRESS = 2, LEAVE = 3;
-    int mood = WAIT; int goal = 3; float pressIn = -1.0f; bool pressed_ = false; bool bluff = false; float openFor = 0.0f; float guardFor = 0.0f; float seen = 9.0f; int reply = 0; bool dashIn = false; float mashed = 0.0f; float turtle = 0.0f; bool wasNear = false;
+    int mood = WAIT; int goal = 3; float pressIn = -1.0f; bool pressed_ = false; bool bluff = false; float openFor = 0.0f; float guardFor = 0.0f; float seen = 9.0f; int reply = 0; bool dashIn = false; float mashed = 0.0f; float turtle = 0.0f; bool wasNear = false; bool wasFlung = false; bool hunting = false;
 
-    void ForgetDuel() { mood = WAIT; pressIn = -1.0f; pressed_ = false; bluff = false; openFor = 0.0f; guardFor = 0.0f; seen = 9.0f; reply = 0; dashIn = false; mashed = 0.0f; turtle = 0.0f; wasNear = false; }
+    void ForgetDuel() { mood = WAIT; pressIn = -1.0f; pressed_ = false; bluff = false; openFor = 0.0f; guardFor = 0.0f; seen = 9.0f; reply = 0; dashIn = false; mashed = 0.0f; turtle = 0.0f; wasNear = false; wasFlung = false; hunting = false; }
 
     // A finisher is about to land on him: does he see it in time? Harder after a long combo, and when he is out of breath
     public int Answers(Sim me, Sim by)
     {
         int kind = by.training; if (kind == Sim.STANDS || kind == Sim.SWINGS || kind == Sim.FINISHES) { return Sim.WRONG; }
         float chance = (0.12f + 0.62f * skill) * me.enemy_answers * System.MathF.Pow(0.80f, by.chain) * (me.winded ? 0.45f : 1.0f); if (me.stoneBase == 0) { chance = 0.12f + 0.62f * skill; }
-        if (Roll() > chance) { return Sim.WRONG; } return Roll() < 0.36f ? Sim.PARRIES : Sim.SLIPS;
+        if (by.stabbing) { chance = chance * 0.7f; } if (Roll() > chance) { return Sim.WRONG; } return Roll() < 0.36f ? Sim.PARRIES : Sim.SLIPS;
     }
     public bool Lands(Sim me) { return Roll() < 0.15f + 0.6f * skill; }
 
@@ -24,6 +24,12 @@ public partial class Brain
         mashed = M.Max(0.0f, mashed - 0.35f * dt); turtle = r.blocking && man ? M.Min(2.0f, turtle + dt) : M.Max(0.0f, turtle - 0.8f * dt);
         if (Dodge(me, r, ref c)) { return c; } if (FromArrow(me, r, dt, ref c)) { return c; }
         float reach = me.Reach(Sim.STRIKE1) + 0.25f;
+        // He is off his feet: after him, before he is up again
+        if (man && r.flung && !wasFlung) { hunting = Roll() < (0.22f + 0.55f * skill) * (me.stoneBase == 0 ? 1.0f : me.enemy_stabs); } wasFlung = man && r.flung; if (!(r.flung || r.Down())) { hunting = false; }
+        if (hunting && man && me.state == Sim.MOVE && !me.winded && me.guard > me.finish_breath + 4.0f)
+        {
+            if (me.StabReady()) { hunting = false; c.heavy = true; mood = LEAVE; left = 0.6f; return c; } Head(me, 0.0f, 1.0f, ref c); if (d > 5.0f && me.guard > me.finish_breath + me.dash_breath + 20.0f) { c.dash = true; } return c;
+        }
 
         // Mid-swing: keep the rhythm, or lose it
         if (me.state == Sim.CUT)

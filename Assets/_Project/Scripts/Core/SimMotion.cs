@@ -314,12 +314,13 @@ public partial class Sim
     public const int IDLE = 0, WALK = 1, RUN = 2, DASHING = 3, GUARDING = 4, CHARGING = 5, SOARING = 6, DIVING = 7, CUTS = 8, BOW_HOLD = 13, BOW_AIM = 14; // the cuts are 8 to 12
     public const int BOW_WALK = 15, BOW_RUN = 16, BOW_DASHING = 17, BOW_CHARGING = 18, BOW_SOARING = 19, BOW_DIVING = 20;
     public const int SPEAR_HOLD = 21, SPEAR_WALK = 22, SPEAR_RUN = 23, SPEAR_DASHING = 24, SPEAR_GUARD = 25, SPEAR_CHARGING = 26, SPEAR_SOARING = 27, SPEAR_DIVING = 28, SPEAR_CUTS = 29; // the attacks are 29 to 33, in the same order as the sword's
-    public static bool IsCut(int move) { return (move >= CUTS && move < BOW_HOLD) || (move >= SPEAR_CUTS && move <= FINISH_LOW); }
+    public static bool IsCut(int move) { return (move >= CUTS && move < BOW_HOLD) || (move >= SPEAR_CUTS && move <= FINISH_LOW) || move == HEART_STAB; }
     public const int FINISH_RIGHT = 34, FINISH_LEFT = 35, FINISH_LOW = 36, DODGE_UP = 37, DODGE_DOWN = 38, DODGE_LEFT = 39, DODGE_RIGHT = 40, BEATING = 41, WINDED = 42; // more of the sword's: the finishers, the ways out of one, and out of breath
-    public static bool IsShot(int move) { return move >= DODGE_UP && move <= BEATING; } // once through, from 0 to 1
+    public const int HEART_STAB = 43, NECK_SLICE = 44, SLAIN = 45; // the two kills, and going down after the slice
+    public static bool IsShot(int move) { return (move >= DODGE_UP && move <= BEATING) || move == NECK_SLICE || move == SLAIN; } // once through, from 0 to 1
     public static readonly string[] MoveNames = { "idle", "walk", "run", "dash", "guard", "charge", "soar", "dive", "cut 1", "cut 2", "cut 3", "overhead", "thrust", "bow", "bow aim", "bow walk", "bow run", "bow dash", "bow charge", "bow soar", "bow dive",
         "spear", "spear walk", "spear run", "spear dash", "spear spin", "spear charge", "spear soar", "spear dive", "jab 1", "jab 2", "long jab", "sweep", "throw",
-        "finish right", "finish left", "finish low", "dodge up", "dodge down", "dodge left", "dodge right", "parry", "winded" };
+        "finish right", "finish left", "finish low", "dodge up", "dodge down", "dodge left", "dodge right", "parry", "winded", "heart stab", "neck slice", "slain" };
     // The same move with the bow or the spear in his hand
     int With(int move)
     {
@@ -402,7 +403,7 @@ public partial class Sim
     // Where the sword and body are during a cut. p: 0 = drawn back, 1 = fully through, 2 = back to rest.
     public Pose CutPose(int k, float p)
     {
-        Move m = Named(With(k == OVERHEAD && weapon == SWORD && lane != HIGH && (Rules() || posing) ? lane == LOW ? FINISH_LOW : lane == FROM_LEFT ? FINISH_RIGHT : FINISH_LEFT : MoveOf(k))); float at = Clamp(1.0f + p, 0.0f, 3.0f); Pose q = At(m, at);
+        bool stab = stabbing && k == OVERHEAD; Move m = Named(stab ? HEART_STAB : With(k == OVERHEAD && weapon == SWORD && lane != HIGH && (Rules() || posing) ? lane == LOW ? FINISH_LOW : lane == FROM_LEFT ? FINISH_RIGHT : FINISH_LEFT : MoveOf(k))); float at = Clamp(1.0f + p, 0.0f, 3.0f); Pose q = At(m, at); if (stab) { if (lane == FROM_RIGHT && !posing) { float over = Smooth(at / 0.5f) * (1.0f - Smooth((at - 2.5f) / 0.5f)); Pose o = q; o.hand.x = -q.hand.x; o.turn = -q.turn; o.twist = -q.twist; o.hips = -q.hips; q = Mix(q, o, over); } return q; }
         // The cutting edge faces the way the blade travels
         float mid = Clamp(at, 1.15f, 1.85f); float dt = M.Cos(Rad(m.Value(KeyPart.PITCH, mid))) * (m.Value(KeyPart.TURN, mid + 0.08f) - m.Value(KeyPart.TURN, mid - 0.08f)); float dp = m.Value(KeyPart.PITCH, mid + 0.08f) - m.Value(KeyPart.PITCH, mid - 0.08f);
         if (k != THRUST && (weapon != SPEAR || k == OVERHEAD) && M.Abs(dt) + M.Abs(dp) > 0.5f) { q.roll = q.roll + Deg(M.Atan2(dt, -dp)) * Smooth(at / 0.8f) * (1.0f - Smooth((at - 2.35f) / 0.55f)); }
@@ -417,9 +418,10 @@ public partial class Sim
     Pose Wanted(float dt, out int kind, out float blend)
     {
         float pace = M.Min(run_speed, M.Sqrt(vx * vx + vz * vz)); if (state == DASH) { grown = pace; } else { grown = Chase(grown, state == MOVE && !blocking ? pace : 0.0f, 12.0f); }
-        if (state == CUT) { kind = 100 + cut; blend = Windup(cut); return CutPose(cut, CutClock(cut, t) - 1.0f); }
+        if (state == KILL) { kind = 70; blend = 0.12f; return Hold(NECK_SLICE, Clamp(t / kill_time, 0.0f, 1.0f)); } if (state == KO && slain == SLICED && weapon == SWORD) { kind = 71; blend = 0.10f; return Hold(SLAIN, Clamp(t / kill_time, 0.0f, 1.0f)); }
+        if (state == CUT) { kind = (stabbing ? 72 : 100 + cut); blend = Windup(cut); return CutPose(cut, CutClock(cut, t) - 1.0f); }
         Pose p = Hold(With(IDLE), 0.0f); Pose rest = p; kind = 0; blend = 0.20f;
-        if (state == KO) { kind = 1; blend = 0.35f; p.hand = Vec(0.44f, 0.86f, 0.04f); p.turn = 84.0f; p.pitch = -34.0f; p.grip = 0.0f; p.left = Vec(-0.42f, 0.92f, 0.05f); p.lean = -6.0f; if (weapon == BOW) { p.turn = rest.turn; p.pitch = rest.pitch; } return p; } // the sword falls to his side
+        if (state == KO) { kind = 1; blend = 0.35f; p.hand = Vec(0.44f, 0.86f, 0.04f); p.turn = 84.0f; p.pitch = -34.0f; p.grip = 0.0f; p.left = Vec(-0.42f, 0.92f, 0.05f); p.lean = -6.0f; if (weapon == BOW) { p.turn = rest.turn; p.pitch = rest.pitch; } if (slain == STABBED) { float jolt = Jolt(t, 7.0f); p.lean = p.lean + 20.0f * jolt; p.left.y = p.left.y + 0.30f * jolt; p.left.z = p.left.z + 0.25f * jolt; } return p; } // the sword falls to his side
         if (Rebounding())
         {
             // The blade springs back along its own path, past where it started, shivers, and comes down slowly
@@ -490,7 +492,7 @@ public partial class Sim
 
     V Clear(V hand, V blade)
     {
-        float lowest = Clamp((under + 0.05f - hand.y) / (weapon == SPEAR ? SPEAR_TIP - pose.slide : 1.32f), -0.98f, 0.9f); if (blade.y >= lowest) { return blade; }
+        float lowest = Clamp((under + (stabbing && (state == CUT || posing) ? -0.80f : 0.05f) - hand.y) / (weapon == SPEAR ? SPEAR_TIP - pose.slide : 1.32f), -0.98f, 0.9f); if (blade.y >= lowest) { return blade; }
         float flat = M.Sqrt(blade.x * blade.x + blade.z * blade.z); if (flat < 0.02f) { return blade; }
         float k = M.Sqrt(1.0f - lowest * lowest) / flat; return Vec(blade.x * k, lowest, blade.z * k);
     }
@@ -555,8 +557,8 @@ public partial class Sim
             V heel = Sub(foot, Add(Mul(toe[i], 0.08f), Mul(sole[i], 0.04f))); bones[n + 2] = Piece(heel, Add(heel, Mul(toe[i], 0.25f)), sole[i], 0.12f);
         }
 
-        float flat = Lying(t - TICK * (1.0f - alpha)); if (flat > 0.0f && !fallen) { LayDown(flat); }
-        if (fallen) { LayDown(Smooth(fallT / 0.5f)); if (weapon == BOW) { DropBow(Smooth(fallT / 0.5f)); } }
+        float flat = Lying(t - TICK * (1.0f - alpha)); if (getUp > 0.0f && state != STUN) { flat = Smooth(getUp / 0.18f); } if (flat > 0.0f && !fallen) { LayDown(flat); }
+        if (fallen) { LayDown(Falling(fallT)); if (weapon == BOW) { DropBow(Smooth(fallT / 0.5f)); } }
 
         // Sandbag on its rope
         V bag = Vec(prevBagX + (bagX - prevBagX) * alpha, 1.15f, prevBagZ + (bagZ - prevBagZ) * alpha); V hook = Vec(0.0f, 6.5f, 0.0f); V rope = Norm(Sub(hook, bag));

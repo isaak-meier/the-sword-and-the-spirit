@@ -10,6 +10,7 @@ Clicking as fast as possible won 95% of simulated rounds against the normal enem
 - **The finisher ends a combo at any point,** goes through a guard, and throws further the longer the combo was.
 - **A finisher about to land slows time for whoever it is aimed at.** The point of the blade becomes a dot to click (parry), or one of four keys is the way out (away from the blade). A longer combo leaves less time.
 - **Thrown is not beaten.** Steer in the air, and press jump, dash or guard just before landing to come down on your feet.
+- **On your back is the most dangerous place to be.** Whoever threw you can reach you and stab: it always ends the round, unless you roll the right way in time. A longer combo throws further, so it is harder to follow up.
 - **Calm is worth something.** Both holding still up close sharpens the blade for one stronger first cut.
 
 `duel_rules = 0` in `feel.txt` brings the old combat back, and the tests of the old timing run that way.

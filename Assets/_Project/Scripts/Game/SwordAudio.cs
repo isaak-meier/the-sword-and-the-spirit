@@ -52,7 +52,7 @@ namespace SwordAndSpirit.Game
             if (Is(Sim.EV_BREAK)) { Play("guard_break", body, 1f, 1f, true); }
             if (mine) { bool now = sim.state == Sim.REBOUND; if (now && !rebounding) { Play("rebound", body, 0.8f); } rebounding = now; } // your own sword jumping in your hands
             if (Is(Sim.EV_HURT) && mine) { Play("hurt", body, 0.9f); }
-            if (Is(Sim.EV_KO)) { Play("knockout", body, 1f, 1f, true); }
+            if (Is(Sim.EV_KO)) { bool cut = sim.fallen && sim.slain != Sim.WHOLE; Play("knockout", body, cut ? 0.55f : 1f, cut ? 0.85f : 1f, !cut); }
 
             // Moving
             if (Is(Sim.EV_DASH)) { Play("dash", body, 0.8f * team); }
@@ -114,6 +114,9 @@ namespace SwordAndSpirit.Game
                 if (n.kind == Sim.NOTE_WINDED) { Play("winded", at, 0.9f * team); }
                 if (n.kind == Sim.NOTE_FEINT && mine) { Play("feint", at, 0.7f); }
                 if (n.kind == Sim.NOTE_TECH) { Play("tech", at, 0.9f * team); }
+                if (n.kind == Sim.NOTE_SLICE) { Play("neck_slice", at, 1f, 1f, true); }
+                if (n.kind == Sim.NOTE_STAB) { Play("heart_stab", at, 1f, 1f, true); }
+                if (n.kind == Sim.NOTE_COLLAPSE) { Play("body_fall", at, 0.9f); }
                 if (n.kind == Sim.NOTE_BLOCKED) { Play("block", at, 0.7f, 1.25f); }
                 if (n.kind == Sim.NOTE_SWITCH && mine) { Play("page", at, 1f, 0.7f); Play("step", at, 0.9f, 1.3f); }
             }

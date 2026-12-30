@@ -1,6 +1,7 @@
 using SwordAndSpirit.Core;
 using SwordAndSpirit.Presentation;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace SwordAndSpirit.Game
 {
@@ -25,7 +26,7 @@ namespace SwordAndSpirit.Game
         public float PictureScale => picture.Scale;
 
         Sim enemy; FeelTuning feel; MoveFile moves; AnimationWorkshop workshop; readonly SteadyPicture picture = new SteadyPicture();
-        DuelHud hud; Soundtrack music; int crashes; ArenaView arena; HitEffects effects; TeamView ours, theirs;
+        DuelHud hud; readonly PadRumble rumble = new PadRumble(); Soundtrack music; int crashes; ArenaView arena; HitEffects effects; TeamView ours, theirs;
 
         void Awake()
         {
@@ -34,7 +35,16 @@ namespace SwordAndSpirit.Game
             Restart();
         }
 
+        void OnEnable() { InputSystem.onDeviceChange += Plugged; }
+        void OnDisable() { InputSystem.onDeviceChange -= Plugged; rumble.Stop(); }
+        void OnApplicationFocus(bool on) { if (!on) { rumble.Stop(); } }
         void OnDestroy() { picture.Restore(); }
+
+        void Plugged(InputDevice device, InputDeviceChange change)
+        {
+            if (!(device is Gamepad) || hud == null) { return; } string who = string.IsNullOrEmpty(device.description.product) ? "Controller" : device.description.product;
+            if (change == InputDeviceChange.Added || change == InputDeviceChange.Reconnected) { hud.Say(who + " connected"); } else if (change == InputDeviceChange.Disconnected || change == InputDeviceChange.Removed) { hud.Say(who + " disconnected"); }
+        }
 
         void Restart()
         {
@@ -79,12 +89,13 @@ namespace SwordAndSpirit.Game
         {
             if (Sim == null || theirs == null || theirs.mage == null) { Restart(); } // scripts were recompiled while playing
             float dt = Time.unscaledDeltaTime;
-            feel.Tick(dt);
+            feel.Tick(dt); PlayerControls.Watch((int)Sim.lefty);
             picture.Tick(dt, Sim.sharpness, Sim.smooth_fps > 0.5f);
             if (AnimationWorkshop.Pressed()) { if (workshop.Open) { workshop.End(); } else { workshop.Begin(moves, feel, new Sim { stance = Sim.ATTACK }, view, Sim.weapon); } Stage(workshop.Open); }
             if (staged) { if (workshop.Open) { Pose(dt); return; } Stage(false); }
             moves.Tick(dt);
-            music.Tick(Practising ? 0 : Sim.matches, Sim.music_volume, Sim.battle_volume, (1f - Mathf.Clamp01(Sim.standoff_hush) * Mathf.SmoothStep(0f, 1f, Sim.tension)) * (1f - 0.65f * Sim.doomIn), dt);
+            music.Tick(Practising ? 0 : Sim.matches, Sim.music_volume, Sim.battle_volume, (1f - Mathf.Clamp01(Sim.standoff_hush) * Mathf.SmoothStep(0f, 1f, Sim.tension)) * (1f - 0.65f * Sim.doomIn) * (1f - 0.80f * Sim.killIn), dt);
+            if (PlayerControls.LeftyPressed()) { feel.Save("lefty", ((PlayerControls.Lefty + 1) % 3).ToString()); PlayerControls.Watch((int)Sim.lefty); if (hud != null) { hud.Say(PlayerControls.Lefty == 0 ? "Right-handed: WASD" : PlayerControls.Lefty == 1 ? "Lefty: arrow keys" : "Lefty: arrow keys, mouse buttons swapped"); } }
             if (PlayerControls.PracticePressed()) { if (Practising) { Sim.StartMatch(enemy); } else { Train(); } }
             else if (Practising && PlayerControls.PartnerPressed()) { partner = (partner + 1) % Partners.Length; Train(); }
             Sim.Frame(PlayerControls.Read(Sim, dt), dt);
@@ -97,7 +108,7 @@ namespace SwordAndSpirit.Game
             bool fighting = Sim.Fighting(); if (theirs.root.gameObject.activeSelf != fighting) { theirs.root.gameObject.SetActive(fighting); }
             bool witch = Sim.training == 0; if (theirs.mage.gameObject.activeSelf != witch) { theirs.mage.gameObject.SetActive(witch); }
             if (fighting) { Show(theirs, enemy, eye, dt); }
-            effects.Draw(Sim, eye, dt * Mathf.Min(1f, this.Sim.tempo * 1.6f));
+            rumble.Tick(dt, Sim.rumble); effects.Draw(Sim, eye, dt * Mathf.Min(1f, this.Sim.tempo * 1.6f));
         }
 
         // ---- Practice ----
@@ -117,7 +128,7 @@ namespace SwordAndSpirit.Game
         bool staged;
         void Stage(bool on)
         {
-            staged = on; effects.gameObject.SetActive(!on); ours.mage.gameObject.SetActive(!on); ours.spells.gameObject.SetActive(!on); theirs.root.gameObject.SetActive(!on && Sim.Fighting());
+            rumble.Stop(); staged = on; effects.gameObject.SetActive(!on); ours.mage.gameObject.SetActive(!on); ours.spells.gameObject.SetActive(!on); theirs.root.gameObject.SetActive(!on && Sim.Fighting());
         }
 
         void Pose(float dt)
@@ -129,7 +140,7 @@ namespace SwordAndSpirit.Game
         void Show(TeamView team, Sim sim, Transform eye, float dt)
         {
             int events = sim.TakeEvents();
-            sound.React(sim, events, sim == Sim);
+            sound.React(sim, events, sim == Sim); if (sim == Sim) { rumble.React(sim, events); }
             effects.React(sim, events, team.art, team.attackers);
             if (hud != null) { hud.React(sim, events, sim == Sim ? 0 : 1); }
             if (sim == Sim && sim.crashes != crashes) { crashes = sim.crashes; Vector3 from = sim.crashFrom.ToWorld(), to = sim.crashTo.ToWorld(); sound.Crash((from + to) * 0.5f); effects.Crash(from, to); }

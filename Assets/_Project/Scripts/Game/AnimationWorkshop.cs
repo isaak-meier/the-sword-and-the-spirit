@@ -16,8 +16,8 @@ namespace SwordAndSpirit.Game
 
         static readonly string[] Titles = { "Stand", "Walk", "Run", "Dash", "Guard", "Charge a jump", "Rising", "Coming down", "Cut 1", "Cut 2", "Cut 3", "Finish: high (E)", "Thrust (Q)", "Stand", "Shoot", "Walk", "Run", "Dash", "Charge a jump", "Rising", "Coming down",
             "Stand", "Walk", "Run", "Dash", "Spin (guard)", "Charge a jump", "Rising", "Coming down", "Jab 1", "Jab 2", "Long jab", "Sweep (E)", "Throw (Q)",
-            "Finish: right (D)", "Finish: left (A)", "Finish: low (S)", "Dodge up", "Dodge back", "Dodge left", "Dodge right", "Parry", "Out of breath" };
-        static readonly int[] SwordMoves = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, Sim.FINISH_RIGHT, Sim.FINISH_LEFT, Sim.FINISH_LOW, 12, Sim.DODGE_UP, Sim.DODGE_DOWN, Sim.DODGE_LEFT, Sim.DODGE_RIGHT, Sim.BEATING, Sim.WINDED }, BowMoves = { Sim.BOW_HOLD, Sim.BOW_WALK, Sim.BOW_RUN, Sim.BOW_DASHING, Sim.BOW_CHARGING, Sim.BOW_SOARING, Sim.BOW_DIVING, Sim.BOW_AIM }, SpearMoves = { 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33 };
+            "Finish: right (D)", "Finish: left (A)", "Finish: low (S)", "Dodge up", "Dodge back", "Dodge left", "Dodge right", "Parry", "Out of breath", "Heart stab", "Neck slice", "Going down" };
+        static readonly int[] SwordMoves = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, Sim.FINISH_RIGHT, Sim.FINISH_LEFT, Sim.FINISH_LOW, 12, Sim.DODGE_UP, Sim.DODGE_DOWN, Sim.DODGE_LEFT, Sim.DODGE_RIGHT, Sim.BEATING, Sim.WINDED, Sim.HEART_STAB, Sim.NECK_SLICE, Sim.SLAIN }, BowMoves = { Sim.BOW_HOLD, Sim.BOW_WALK, Sim.BOW_RUN, Sim.BOW_DASHING, Sim.BOW_CHARGING, Sim.BOW_SOARING, Sim.BOW_DIVING, Sim.BOW_AIM }, SpearMoves = { 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33 };
         static readonly string[] Kits = { "", "Sword", "Bow", "Spear" }; static readonly int[] FirstMoves = { 0, Sim.IDLE, Sim.BOW_HOLD, Sim.SPEAR_HOLD };
         static readonly Slider[] Body =
         {
@@ -240,7 +240,7 @@ namespace SwordAndSpirit.Game
         {
             Fill(10f, 10f, 170f, 716f, Ink); Say(22f, 16f, 150f, "Moves", strong, Color.white);
             for (int k = 1; k < Kits.Length; k++) { if (Press(16f + (k - 1) * 53f, 44f, 51f, Kits[k], k == Kit) && k != Kit) { Settle(); key = 0; Select(FirstMoves[k]); playing = true; } }
-            int[] shown = Kit == Sim.SPEAR ? SpearMoves : Archer ? BowMoves : SwordMoves; for (int i = 0; i < shown.Length; i++) { if (Press(20f, 78f + i * (Kit == Sim.SWORD ? 23.6f : 29f), 150f, Titles[shown[i]], shown[i] == move, Kit == Sim.SWORD ? 22f : 26f)) { Settle(); key = 0; Select(shown[i]); playing = true; } }
+            int[] shown = Kit == Sim.SPEAR ? SpearMoves : Archer ? BowMoves : SwordMoves; for (int i = 0; i < shown.Length; i++) { if (Press(20f, 76f + i * (Kit == Sim.SWORD ? 21f : 29f), 150f, Titles[shown[i]], shown[i] == move, Kit == Sim.SWORD ? 20f : 26f)) { Settle(); key = 0; Select(shown[i]); playing = true; } }
             if (Kit == Sim.SWORD) { if (Press(20f, 606f, 72f, "Yours", !enemySword)) { enemySword = false; } if (Press(98f, 606f, 72f, "Enemy", enemySword)) { enemySword = true; }
             if (Press(20f, 637f, 28f, "<", false)) { Choose(-1); } if (Press(142f, 637f, 28f, ">", false)) { Choose(1); }
             GUI.Label(new Rect(48f, 638f, 94f, 24f), ArtSet.SwordNames[Carried - 1], centred); }
@@ -317,7 +317,7 @@ namespace SwordAndSpirit.Game
                 float a = t.x + t.width * Figure.MoveMoment(move, 1f) / Length, b = t.x + t.width * Figure.MoveMoment(move, 2f) / Length;
                 Fill(a, t.y, b - a, t.height, new Color(1f, 0.35f, 0.3f, 0.45f)); Say(t.x + 4f, t.y + 27f, 120f, "wind up", small, new Color(1f, 1f, 1f, 0.6f)); Say(a, t.y + 27f, 90f, Kit == Sim.SPEAR ? "striking" : "cutting", small, new Color(1f, 0.6f, 0.55f)); Say(b + 8f, t.y + 27f, 120f, "recover", small, new Color(1f, 1f, 1f, 0.6f));
             }
-            else if (Sim.IsShot(move)) { Say(t.x + 4f, t.y + 27f, 300f, move == Sim.BEATING ? "you clicked the dot" : "you pressed the key", small, new Color(1f, 1f, 1f, 0.6f)); }
+            else if (Sim.IsShot(move)) { Say(t.x + 4f, t.y + 27f, 300f, move == Sim.BEATING ? "you clicked the dot" : move == Sim.NECK_SLICE || move == Sim.SLAIN ? "the last cut lands" : "you pressed the key", small, new Color(1f, 1f, 1f, 0.6f)); }
             else { Say(t.x + 4f, t.y + 27f, 200f, "right foot lands", small, new Color(1f, 1f, 1f, 0.6f)); Say(t.x + t.width * 0.5f, t.y + 27f, 200f, "left foot lands", small, new Color(1f, 1f, 1f, 0.6f)); }
             if (Event.current.type == EventType.Repaint) { for (int i = 0; i < Current.keys.Count; i++) { Vector2 at = KeyAt(i); if (i == key) { Spot(at, 24f, Color.white); } Spot(at, 17f, i == key ? Teal : Gold); } }
             Fill(t.x + t.width * Mathf.Min(seconds, Length) / Length - 1f, t.y - 5f, 2f, t.height + 10f, Color.white);

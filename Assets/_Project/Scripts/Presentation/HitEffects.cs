@@ -7,7 +7,7 @@ namespace SwordAndSpirit.Presentation
     public class HitEffects : MonoBehaviour
     {
         enum Kind { Streak = 1, Dust = 2, Flash = 3, Ring = 6 }
-        struct Bit { public Vector3 at, speed, line; public float life, age, size, stretch, drag, fall; public bool upright; public Color colour; public Kind kind; } // line = a bright cut mark along this direction. upright = a ring that faces the camera
+        struct Bit { public Vector3 at, speed, line; public float life, age, size, stretch, drag, fall; public bool upright; public float drop, floor; public bool stain; public Color colour; public Kind kind; } // line = a bright cut mark along this direction. upright = a ring that faces the camera. drop = the size of the spot it leaves where it lands. stain = lies on the ground and fades
 
         const int Most = 420, Motes = 36;
         readonly Bit[] bits = new Bit[Most];
@@ -46,7 +46,7 @@ namespace SwordAndSpirit.Presentation
             if ((events & Sim.EV_PARRY) != 0) { var gold = new Color(1f, 0.88f, 0.42f); Halo(stop, 2.6f, 0.34f, gold); Halo(stop, 1.5f, 0.26f, Color.white); Burst(stop, outward + Vector3.up * 0.4f, 46, 14f, gold, 2.1f); Shower(stop, outward, 24, gold); Ring(feet, 3.4f, 0.34f, gold); }
             if ((events & Sim.EV_BLOCK) != 0) { var steel = new Color(0.72f, 0.88f, 1f); Halo(stop, sim.stopHeavy ? 1.5f : 1.05f, 0.20f, steel); Burst(stop, outward, 8, 6f, steel, sim.stopHeavy ? 1.3f : 0.9f); Shower(stop, outward, sim.stopHeavy ? 34 : 20, new Color(1f, 0.72f, 0.30f)); Puff(feet, -outward * 1.8f, 6, 0.30f); }
             if ((events & Sim.EV_BREAK) != 0) { Burst(stop, outward + Vector3.up * 0.6f, 34, 9f, art.slash, 1.6f); }
-            if ((events & Sim.EV_KO) != 0) { Vector3 at = sim.fallen ? feet : new Vector3(sim.mageX, 0.05f, sim.mageZ); Ring(at, 7f, 0.7f, art.stripe); Burst(at + Vector3.up, Vector3.up, 46, 12f, art.slash, 3f); Puff(at, Vector3.zero, 24, 0.7f, 3f); }
+            if ((events & Sim.EV_KO) != 0 && !(sim.fallen && sim.slain != Sim.WHOLE)) { Vector3 at = sim.fallen ? feet : new Vector3(sim.mageX, 0.05f, sim.mageZ); Ring(at, 7f, 0.7f, art.stripe); Burst(at + Vector3.up, Vector3.up, 46, 12f, art.slash, 3f); Puff(at, Vector3.zero, 24, 0.7f, 3f); }
             if ((events & Sim.EV_STEP) != 0) { Puff(feet, new Vector3(-sim.vx, 0f, -sim.vz) * 0.08f, 2, 0.13f); }
             if ((events & Sim.EV_DASH) != 0) { Puff(feet, new Vector3(-sim.dashX, 0.15f, -sim.dashZ) * 2.4f, 9, 0.36f); }
             if ((events & Sim.EV_JUMP) != 0) { Puff(feet, Vector3.zero, 6, 0.28f); }
@@ -93,6 +93,10 @@ namespace SwordAndSpirit.Presentation
                 if (n.kind == Sim.NOTE_TECH) { Ring(at - Vector3.up * 0.2f, 2.0f, 0.28f, art.stripe); Puff(at, way * 1.5f, 12, 0.35f, 1.5f); }
                 if (n.kind == Sim.NOTE_AWAY) { Halo(at, 1.5f, 0.24f, art.spark); }
                 if (n.kind == Sim.NOTE_WINDED) { Puff(at, Vector3.up * 0.3f, 6, 0.20f, 0.4f); }
+                if (n.kind == Sim.NOTE_SLICE) { Mark(at, way, 1.5f, 0.022f, 0.16f, Color.white); Mark(at, way, 1.9f, 0.05f, 0.10f, new Color(1f, 0.86f, 0.80f)); }
+                if (n.kind == Sim.NOTE_STAB) { Puff(at - Vector3.up * 0.1f, Vector3.zero, 9, 0.24f, 1.3f); if (!n.perfect) { Halo(at, 0.8f, 0.16f, art.spark); } }
+                if (n.kind == Sim.NOTE_COLLAPSE) { Puff(at, Vector3.zero, 12, 0.34f, 1.5f); }
+                if (n.kind == Sim.NOTE_BLEED && sim.blood > 0f) { if (n.perfect) { Pool(at, k * Mathf.Sqrt(sim.blood)); } else { Bleed(at, way, k * sim.blood, sim.under); } }
                 if (n.kind == Sim.NOTE_BLOCKED) { var steel = new Color(0.72f, 0.88f, 1f); Halo(at, 0.9f, 0.18f, steel); Shower(at, -way, 14, new Color(1f, 0.72f, 0.30f)); }
             }
             art = own;
@@ -163,6 +167,21 @@ namespace SwordAndSpirit.Presentation
             }
         }
 
+        // A little blood: one thin fan of drops along the cut. Each leaves a small spot where it lands, and the spots fade.
+        static readonly Color Blood = new Color(0.50f, 0.03f, 0.07f);
+        void Bleed(Vector3 at, Vector3 way, float much, float ground)
+        {
+            Mark(at, way, 0.34f, 0.016f, 0.22f, Blood); int count = Mathf.RoundToInt(15f * much);
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 v = (way + Random.onUnitSphere * 0.32f).normalized * Random.Range(1.2f, 4.2f);
+                Add(new Bit { at = at, speed = v, life = 1.4f, size = Random.Range(0.011f, 0.024f), stretch = 0.030f, drag = 1.0f, fall = 11f, colour = Blood, kind = Kind.Streak, drop = Random.Range(0.030f, 0.085f), floor = ground });
+            }
+        }
+
+        // What gathers under him: small, and it stops
+        void Pool(Vector3 at, float size) { Add(new Bit { at = at + Vector3.up * 0.022f, life = 9f, size = 0.42f * size, colour = Blood, kind = Kind.Dust, stain = true }); }
+
         // Dust and streaks behind someone who was sent flying
         void Fling(Sim sim, float dt)
         {
@@ -192,8 +211,13 @@ namespace SwordAndSpirit.Presentation
                 ref Bit b = ref bits[i];
                 b.age += dt;
                 if (b.life <= 0f || b.age >= b.life) { Hide(i); continue; }
+                if (b.stain)
+                {
+                    float grow = b.size * Mathf.Min(1f, 0.25f + 0.75f * Mathf.Sqrt(b.age / Mathf.Max(0.05f, b.size * 4f))), left = b.age / b.life; Color dry = b.colour; dry.a = Mathf.Clamp01((1f - left) * 3f); Quad(i, b.at, Vector3.right * grow, Vector3.forward * grow * 0.86f, dry, Kind.Dust, i * 0.37f); continue;
+                }
                 b.speed *= Mathf.Exp(-b.drag * dt); b.speed += Vector3.down * (b.fall * dt); b.at += b.speed * dt;
-                if (b.at.y < 0.03f) { b.at.y = 0.03f; b.speed.y = Mathf.Abs(b.speed.y) * 0.3f; }
+                if (b.drop > 0f) { if (b.at.y < b.floor + 0.02f) { b = new Bit { at = new Vector3(b.at.x, b.floor + 0.02f, b.at.z), life = 6f, size = b.drop, colour = b.colour, kind = Kind.Dust, stain = true }; } }
+                else if (b.at.y < 0.03f) { b.at.y = 0.03f; b.speed.y = Mathf.Abs(b.speed.y) * 0.3f; }
                 float k = b.age / b.life; Color c = b.colour; Vector3 a = right, u = up; float w = b.size, h = b.size;
                 if (b.line.sqrMagnitude > 0f) { a = b.line.normalized; u = Vector3.Cross(look, a).normalized; w = b.line.magnitude * (0.55f + 0.45f * Mathf.Sqrt(k)); h = b.size * (1f - k); }
                 else if (b.kind == Kind.Streak)

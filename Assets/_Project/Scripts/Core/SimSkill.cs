@@ -28,6 +28,7 @@ public partial class Sim
     int early = 0; float earlyAge = 9.0f; bool blockHeld = false;
     public int chain = 0;                                      // hits so far in this combo
     public int lane = HIGH; float keyX = 0.0f; float keyY = 0.0f; public int botLane = HIGH;
+    public float dotReach = 0.1f;                              // how close to the dot counts right now
     public float tempo = 1.0f;                                 // how fast the fight is running: 1 = real time
     float offX = 0.0f; float offY = 0.0f;                      // how far the crosshair has been moved off his chest
     public bool sharp = false;                                 // struck out of a calm: hits harder
@@ -43,6 +44,7 @@ public partial class Sim
     public Sim doomer; public float doomAge = 0.0f; public float doomFor = 0.0f; // whose finisher is about to land on him. Real seconds since it began, and how long he has
     public int fate = UNDECIDED; public bool fumbled = false; public int slipWay = -1; float wasX = 0.0f; float wasY = 0.0f;
     public float tipX = 0.0f; public float tipY = 0.0f;                          // the point of the blade on the screen, for him to click
+    float doomFar = 3.1f; float doomSide = 1.35f;                               // where the camera goes for it. Further back when he is lying down
     public float doomIn = 0.0f;                                                  // 0..1, how far the camera has closed in
     public int edge = 0; float edgeT = 0.0f;                                     // he answered a finisher: his next combo starts further along
 
@@ -138,7 +140,7 @@ public partial class Sim
             if (r.guard <= 0.0f) { r.Stagger(break_time, way.x * push, way.z * push); r.events = r.events | EV_BREAK; r.guard = winded_until * 0.5f; }
             BounceBack(false, way); chain = 0; return;
         }
-        float hurt = Hurts(); r.hurtSide = Side(way, r.yaw); r.hurtHeavy = false; float kick = cut_push + 0.45f * chain; if (chain >= (int)combo_most - 1) { FlingRival(r, way, 6.0f, 3.6f, hurt); Tell(NOTE_AWAY, hitSpot, way, 0.0f, false); Touch(); dropped = true; link = 0; chain = 0; return; } // nobody is held for ever
+        float hurt = Hurts(); if (hurt >= r.health && CanSlay(r)) { Slay(r, hurt); return; } r.hurtSide = Side(way, r.yaw); r.hurtHeavy = false; float kick = cut_push + 0.45f * chain; if (chain >= (int)combo_most - 1) { FlingRival(r, way, 6.0f, 3.6f, hurt); Tell(NOTE_AWAY, hitSpot, way, 0.0f, false); Touch(); dropped = true; link = 0; chain = 0; return; } // nobody is held for ever
         r.Stagger(cut_stun, way.x * kick, way.z * kick); r.hurtRun = r.hurtRun + 1; r.freeze = 0.07f; r.AddShake(0.6f); r.Kick(0.35f, r.hurtSide * 2.4f); r.events = r.events | EV_HURT; Struck(r, hurt, false, way); r.Wound(hurt); Touch();
     }
 
@@ -173,24 +175,25 @@ public partial class Sim
     // ---- The deadly moment ----
     bool CanReach(Sim r)
     {
+        if (stabbing) { if (r.fallen || r.flung || !r.tripped || r.state != STUN || r.doomer != null || doomer != null) { return false; } float sx = r.ChestX() - x; float sz = r.ChestZ() - z; return sx * sx + sz * sz < 1.5f * 1.5f; }
         if (r.fallen || r.safeT > 0.0f || r.Untouchable() || r.doomer != null || doomer != null || M.Abs(r.y - y) > 1.7f) { return false; }
         float dx = r.x - x; float dz = r.z - z; float d = M.Sqrt(dx * dx + dz * dz); return d <= Reach(cut) + BODY_R + 0.15f && (d < 0.5f || M.Abs(Wrap(Deg(M.Atan2(dx, dz)) - yaw)) < 55.0f);
     }
 
-    float Impact() { return Windup(cut) + Active(cut) * 0.5f; }
+    float Impact() { return Windup(cut) + Active(cut) * (stabbing ? 0.95f : 0.5f); }
 
     void StepFinisher(Sim r)
     {
         if (landed || touched || r == null) { return; }
         if (r.doomer == this) { r.StepDoomed(this); if (t >= landAt) { Land(r); } return; }
-        if (t >= Impact() - deadly_lead && t < Windup(cut) + Active(cut) * 0.7f && CanReach(r)) { landAt = M.Max(Impact(), t + deadly_lead * 0.6f); r.Doom(this); }
+        if (t >= Impact() - deadly_lead && t < Windup(cut) + Active(cut) * (stabbing ? 1.0f : 0.7f) && CanReach(r)) { landAt = M.Max(Impact(), t + deadly_lead * 0.6f); r.Doom(this); }
     }
 
     void Doom(Sim by)
     {
         bool held = state == STUN; if (!held) { Enter(MOVE); } else { stunFor = M.Max(stunFor, t + deadly_lead + 0.12f); }
         blocking = false; charging = false; charge = 0.0f; cocking = false; aiming = false; pulling = false; ClearQueue(); bufCut = 0.0f; bufDash = 0.0f; bufJump = 0.0f; link = 0; vx = vx * 0.3f; vz = vz * 0.3f; freeze = 0.0f; by.freeze = 0.0f;
-        doomer = by; doomAge = 0.0f; fate = UNDECIDED; fumbled = false; slipWay = -1; offX = 0.0f; offY = 0.0f; float less = M.Max(0.45f, 1.0f - deadly_less * by.chain) * (winded ? 0.8f : 1.0f);
+        doomer = by; doomAge = 0.0f; doomFar = by.stabbing ? 4.7f : 3.1f; doomSide = by.stabbing ? 0.45f : 1.35f; fate = UNDECIDED; fumbled = false; slipWay = -1; offX = 0.0f; offY = 0.0f; float less = M.Max(0.45f, 1.0f - deadly_less * by.chain) * (winded ? 0.8f : 1.0f);
         doomFor = Person() ? deadly_time * less : by.Person() ? deadly_watch : 0.0f;
         Tell(NOTE_DEADLY, by.bones[B_BLADE].b, Vec(0.0f, 1.0f, 0.0f), by.lane, Person());
     }
@@ -208,24 +211,28 @@ public partial class Sim
     // Everything the player does while it lasts: once per drawn frame
     void DoomInput(ref Controls c, float dt)
     {
-        doomAge = doomAge + dt; float unit = 0.017453293f / TanHalf() * dot_speed; offX = Clamp(offX + c.lookX * unit, -2.0f, 2.0f); offY = Clamp(offY + c.lookY * unit, -1.4f, 1.4f);
+        dotReach = dot_size * (c.pad ? pad_dot : 1.0f); doomAge = doomAge + dt; float unit = 0.017453293f / TanHalf() * dot_speed; offX = Clamp(offX + c.lookX * unit, -2.0f, 2.0f); offY = Clamp(offY + c.lookY * unit, -1.4f, 1.4f);
         Sim by = doomer; float chestX; float chestY; Onto(Vec(by.x, by.y + 1.15f, by.z), out chestX, out chestY); dotX = Clamp(chestX + offX, -1.55f, 1.55f); dotY = Clamp(chestY + offY, -0.95f, 0.95f); offX = dotX - chestX; offY = dotY - chestY; // it starts on him, so it is about as far to every side
-        Onto(by.bones[B_BLADE].b, out tipX, out tipY); tipX = Clamp(tipX, -1.45f, 1.45f); tipY = Clamp(tipY, -0.88f, 0.88f); float to = Deg(M.Atan2(by.x - x, by.z - z)) - 14.0f; float ease = 1.0f - M.Exp(-7.0f * dt); camYaw = Wrap(camYaw + Wrap(to - camYaw) * ease); camPitch = camPitch + (7.0f - camPitch) * ease;
+        Onto(by.bones[B_BLADE].b, out tipX, out tipY); tipX = Clamp(tipX, -1.45f, 1.45f); tipY = Clamp(tipY, -0.88f, 0.88f); V from = Toward(by); float to = Deg(M.Atan2(from.x, from.z)) - 14.0f; float ease = 1.0f - M.Exp(-7.0f * dt); camYaw = Wrap(camYaw + Wrap(to - camYaw) * ease); camPitch = camPitch + ((by.stabbing ? 18.0f : 7.0f) - camPitch) * ease;
         int way = -1; if (c.moveX < -0.5f && wasX >= -0.5f) { way = LEFT; } if (c.moveX > 0.5f && wasX <= 0.5f) { way = RIGHT; } if (c.moveY > 0.5f && wasY <= 0.5f) { way = UP; } if (c.moveY < -0.5f && wasY >= -0.5f) { way = DOWN; }
         if (fate == UNDECIDED && doomAge > 0.05f)
         {
-            if (c.light && !fumbled) { float dx = tipX - dotX; float dy = tipY - dotY; if (dx * dx + dy * dy <= dot_size * dot_size) { Beat(by); } else { fumbled = true; Tell(NOTE_FUMBLE, by.bones[B_BLADE].b, Vec(0.0f, 1.0f, 0.0f), 0.0f, false); } }
+            if (c.light && !fumbled) { float dx = tipX - dotX; float dy = tipY - dotY; if (dx * dx + dy * dy <= dotReach * dotReach) { Beat(by); } else { fumbled = true; Tell(NOTE_FUMBLE, by.bones[B_BLADE].b, Vec(0.0f, 1.0f, 0.0f), 0.0f, false); } }
             else if (way >= 0) { SlipAway(way, by); }
         }
     }
 
-    void Beat(Sim by) { fate = PARRIES; slipWay = BEAT; Enter(SLIP); by.landAt = by.t; }
+    // Which way the blow comes from. A man on his back has the other one standing over him, so there it is the way he came
+    V Toward(Sim by) { return by.stabbing ? Vec(-by.killX, 0.0f, -by.killZ) : Norm(Vec(by.x - x, 0.0f, by.z - z)); }
+
+    void Beat(Sim by) { fate = PARRIES; slipWay = BEAT; OffTheFloor(); Enter(SLIP); by.landAt = by.t; }
+    void OffTheFloor() { if (tripped && state == STUN) { getUp = 0.18f; } tripped = false; }
 
     void SlipAway(int way, Sim by)
     {
-        bool right = way == WayOut(by.lane); fate = right ? SLIPS : WRONG; slipWay = way; doomFor = M.Min(doomFor, doomAge + (right ? 0.16f : 0.12f)); V to = Norm(Vec(by.x - x, 0.0f, by.z - z)); V side = Vec(to.z, 0.0f, -to.x); float fast = right ? 1.0f : 0.45f; yaw = Deg(M.Atan2(to.x, to.z));
+        bool right = way == WayOut(by.lane); fate = right ? SLIPS : WRONG; slipWay = way; doomFor = M.Min(doomFor, doomAge + (right ? 0.16f : 0.12f)); V to = Toward(by); V side = Vec(to.z, 0.0f, -to.x); float fast = right ? 1.0f : 0.45f; yaw = Deg(M.Atan2(to.x, to.z));
         if (way == UP) { vx = -to.x * 0.8f; vz = -to.z * 0.8f; vy = 5.4f * fast; y = M.Max(y, under + 0.01f); } else if (way == DOWN) { vx = -to.x * slip_speed * 0.8f * fast; vz = -to.z * slip_speed * 0.8f * fast; } else { float s = way == RIGHT ? slip_speed * fast : -slip_speed * fast; vx = side.x * s; vz = side.z * s; }
-        Enter(SLIP);
+        OffTheFloor(); Enter(SLIP);
     }
 
     // What came of it
@@ -239,9 +246,10 @@ public partial class Sim
         }
         if (r.fate == SLIPS)
         {
-            slipOpen = slip_open; r.edge = 1; r.edgeT = 0.9f; r.Spend(slip_breath); r.Tell(NOTE_SLIP, Vec(r.x, r.y + 1.0f, r.z), way, 1.0f, true); chain = 0; AddShake(0.2f); return;
+            slipOpen = slip_open + (stabbing ? stab_stuck : 0.0f); r.edge = 1; r.edgeT = 0.9f; r.Spend(slip_breath); r.Tell(NOTE_SLIP, Vec(r.x, r.y + 1.0f, r.z), way, 1.0f, true); chain = 0; AddShake(0.2f); return;
         }
         if (r.state == SLIP) { r.Enter(MOVE); }
+        if (stabbing) { Stab(r); return; } if (Hurts() >= r.health && CanSlay(r)) { Slay(r, Hurts()); return; }
         float knock = finish_knock + finish_push * chain; float up = finish_lift + 0.55f * chain; V right = Vec(way.z, 0.0f, -way.x);
         if (lane == LOW) { up = up * 1.45f; knock = knock * 0.7f; } if (lane == FROM_LEFT) { way = Norm(Sub(way, Mul(right, 0.55f))); } if (lane == FROM_RIGHT) { way = Norm(Add(way, Mul(right, 0.55f))); }
         FlingRival(r, way, knock, up, Hurts()); Touch(); chain = 0;

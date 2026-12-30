@@ -35,7 +35,7 @@ namespace SwordAndSpirit.Presentation
         public void Draw(Sim sim, Vector3 eye, float dt)
         {
             float progress = sim.state == Sim.CUT ? sim.CutProgress() : -1f;
-            if (sim.weapon == Sim.SPEAR && sim.cut == Sim.THRUST) { progress = -1f; } // the throw is a beam: see BowView
+            if ((sim.weapon == Sim.SPEAR && sim.cut == Sim.THRUST) || sim.stabbing) { progress = -1f; } // the throw is a beam: see BowView
             float path = progress > 0f ? sim.BladePath(progress * sim.Active(sim.cut)) : 0f;
             if (progress > 0f && progress < 1.25f) { age = 0f; Trace(sim, path, eye); }
             else if (sim.freeze <= 0f) { age += dt; }

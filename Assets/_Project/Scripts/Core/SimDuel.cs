@@ -69,7 +69,7 @@ public partial class Sim
         for (int i = 0; i < foes.Length; i++) { foes[i].on = false; } for (int i = 0; i < stars.Length; i++) { stars[i].on = false; } for (int i = 0; i < spirits.Length; i++) { spirits[i].on = false; }
         mageLife = mage_life; mageOut = false; mageHealth = (int)mage_hits; downT = 0.0f; ward = ward_max; warding = false; wardBroken = false; castDue = false; mageHurt = 9.0f; for (int i = 0; i < SPELLS; i++) { ready[i] = 0.0f; }
         mageX = 0.0f; mageY = mage_height; mageZ = Fighting() ? atZ * 1.35f : -11.0f; mageVX = 0.0f; mageVY = 0.0f; mageVZ = 0.0f; mageWasX = mageX; mageWasY = mageY; mageWasZ = mageZ; mageYaw = facing; magePitch = 34.0f;
-        sliceCount = 0; numberCount = 0; ResetBow(); ResetSpear(); ResetSkill(); brain.Forget();
+        sliceCount = 0; numberCount = 0; ResetBow(); ResetSpear(); ResetSkill(); ResetKill(); brain.Forget();
     }
 
     // ---- One step of a match ----
@@ -100,7 +100,7 @@ public partial class Sim
     // A knockout plays in slow motion
     float Pace(float dt)
     {
-        if (!Fighting()) { return 1.0f; } float slow; if (Slowed(out slow)) { return slow; } slowFor = slowFor - dt; if (slowFor > 0.0f) { return 0.30f; } // a parry earns a breath of slow motion
+        if (!Fighting()) { return 1.0f; } float slow; if (Slowed(out slow)) { return slow; } if (KillPace(out slow)) { return slow; } slowFor = slowFor - dt; if (slowFor > 0.0f) { return 0.30f; } // a parry earns a breath of slow motion
         return phase == OVER && phaseT < 0.55f ? 0.35f : 1.0f;
     }
 
@@ -251,16 +251,18 @@ public partial class Sim
     // Swordsmen are solid to each other, except in a dash
     void PushApart()
     {
-        if (rival == null || fallen || rival.fallen || state == DASH || rival.state == DASH || M.Abs(rival.y - y) > 1.7f) { return; }
+        if (rival == null || fallen || rival.fallen || state == DASH || rival.state == DASH || M.Abs(rival.y - y) > 1.7f || (state == CUT && stabbing) || (rival.state == CUT && rival.stabbing)) { return; }
         float dx = x - rival.x; float dz = z - rival.z; float d = M.Sqrt(dx * dx + dz * dz); float r = BODY_R * 1.9f; if (d >= r) { return; } if (d < 0.01f) { dz = z < 0.0f ? -1.0f : 1.0f; dx = 0.0f; d = 1.0f; }
         float nx = dx / d; float nz = dz / d; float move = M.Min((r - d) * 0.5f, 6.0f * TICK); x = x + nx * move; z = z + nz * move; float into = vx * nx + vz * nz; if (into < 0.0f) { vx = vx - nx * into; vz = vz - nz * into; }
     }
 
-    // Lays the figure on its back. k: 0 = standing, 1 = flat on the ground.
+    // Lays the figure on its back, or on its face. k: 0 = standing, 1 = flat on the ground.
+    float laid = -86.0f;
     void LayDown(float k)
     {
-        for (int i = 0; i < B_BAG; i++) { Bone b = bones[i]; b.a = Fell(b.a, k); b.b = Fell(b.b, k); b.up = Turn(Tip(Turn(b.up, -figFace), -86.0f * k), figFace); bones[i] = b; }
+        laid = fallen && slain == SLICED ? 84.0f : -86.0f;
+        for (int i = 0; i < B_BAG; i++) { Bone b = bones[i]; b.a = Fell(b.a, k); b.b = Fell(b.b, k); b.up = Turn(Tip(Turn(b.up, -figFace), laid * k), figFace); bones[i] = b; }
     }
-    V Fell(V p, float k) { V q = Turn(Tip(Turn(Sub(p, figAt), -figFace), -86.0f * k), figFace); q.y = q.y + 0.20f * k; q = Add(q, figAt); q.y = M.Max(q.y, under + 0.05f); return q; }
+    V Fell(V p, float k) { V q = Turn(Tip(Turn(Sub(p, figAt), -figFace), laid * k), figFace); q.y = q.y + 0.20f * k; q = Add(q, figAt); q.y = M.Max(q.y, under + 0.05f); return q; }
 }
 }

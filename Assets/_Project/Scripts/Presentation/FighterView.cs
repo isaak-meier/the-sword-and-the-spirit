@@ -74,11 +74,12 @@ namespace SwordAndSpirit.Presentation
         void Flash(Sim sim)
         {
             if (!sim.Fighting()) { skin.SetFloat("_Glow", 0f); chest.SetFloat("_Glow", 0f); steel.SetFloat("_Glow", 0f); return; }
-            float hurt = Mathf.Clamp01(1f - sim.hurtT / (sim.hurtHeavy ? 0.16f : 0.10f)); float white = hurt > 0f ? 0.35f + 0.55f * hurt : 0f; var pale = new Color(1f, 0.96f, 0.90f); skin.SetFloat("_Glow", white); skin.SetColor("_GlowColour", pale); chest.SetFloat("_Glow", white); chest.SetColor("_GlowColour", pale);
+            float hurt = Mathf.Clamp01(1f - sim.hurtT / (sim.hurtHeavy ? 0.16f : 0.10f)); float white = hurt > 0f && sim.slain == Sim.WHOLE ? 0.35f + 0.55f * hurt : 0f; var pale = new Color(1f, 0.96f, 0.90f); skin.SetFloat("_Glow", white); skin.SetColor("_GlowColour", pale); chest.SetFloat("_Glow", white); chest.SetColor("_GlowColour", pale);
             bool wide = sim.Rebounding(); float hot = Mathf.Max(wide ? Mathf.Clamp01(1f - sim.t / 0.40f) : 0f, Mathf.Clamp01(1f - sim.stopT / 0.30f)); bool gold = wide ? sim.parried : sim.stopT < 0.3f && sim.freeze > 0.12f;
             Color shine = wide && !gold ? new Color(1f, 0.55f, 0.25f) : gold ? new Color(1f, 0.90f, 0.45f) : new Color(0.75f, 0.90f, 1f);
             bool deadly = sim.rival != null && sim.rival.doomer == sim; focus = Mathf.MoveTowards(focus, sim.focused || (sim.sharp && sim.state == Sim.CUT) ? 1f : 0f, Time.unscaledDeltaTime * 4f);
             if (deadly) { hot = 0.55f; shine = new Color(1f, 0.28f, 0.22f); } else if (hot <= 0f && focus > 0f) { hot = focus * (0.45f + 0.20f * Mathf.Sin(Time.unscaledTime * 7f)); shine = new Color(0.86f, 0.96f, 1f); } // about to kill, or sharp from a standoff
+            if (sim.bloody > 0f && sim.blood > 0f && !deadly) { hot = Mathf.Max(hot, 0.42f * sim.bloody); shine = new Color(0.42f, 0.03f, 0.07f); } // wet, until he flicks it clean
             steel.SetFloat("_Glow", hot); steel.SetColor("_GlowColour", shine);
         }
 

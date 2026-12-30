@@ -28,6 +28,7 @@ public struct Controls
     public bool swap; public int spell; public int weapon; // weapon = 1 sword, 2 bow, 3 spear, 0 = no change. swap = change character. spell = 1, 2 or 3 to pick one, 0 = no change
     public bool foes;                            // turn enemy spirits on or off
     public bool sink;                            // held: the mage drifts down
+    public bool pad;                             // a controller is in use
     public bool mouseLook;                       // look came from a mouse (the no-dot mode reads flicks from it)
 }
 
@@ -242,7 +243,7 @@ public partial class Sim
     public float finish_lift = 6.5f; // skill: finisher: how high it throws him
     public float fling_steer = 11.0f; // skill: how well you can steer while you are flying from a finisher
     public float tech_window = 0.2f; // skill: seconds before you hit the ground in which Space, dash or guard lands you on your feet
-    public float down_time = 0.7f; // skill: seconds on your back if you do not
+    public float down_time = 0.9f; // skill: seconds on your back if you do not
     public float deadly_time = 1.1f; // skill: seconds you get when a finisher is about to land on you
     public float deadly_less = 0.1f; // skill: share of that you lose for every hit in the combo before it
     public float deadly_watch = 0.32f; // skill: the same when it is the enemy who has to answer yours
@@ -253,6 +254,17 @@ public partial class Sim
     public float slip_speed = 6.5f; // skill: how fast you dodge, metres per second
     public float slip_open = 0.26f; // skill: seconds longer a finisher you dodged leaves him open
     public float break_time = 1.0f; // skill: seconds a broken guard leaves you open
+    public float kill_moves = 1.0f; // skill: 1 = E on someone lying on his back stabs him through the heart, and a cut that takes the last of his health is a slice across the neck. 0 = plain knockouts
+    public float stab_reach = 3.4f; // skill: heart stab: how near you have to be, metres. You leap the rest
+    public float stab_windup = 0.42f; // skill: heart stab: seconds in the air before the blade comes down
+    public float stab_hurt = 999.0f; // skill: heart stab: damage. 999 = always the end
+    public float stab_recovery = 0.85f; // skill: heart stab: seconds until the blade is out again and you are ready
+    public float stab_stuck = 0.25f; // skill: heart stab: seconds longer it is stuck in the ground if he rolls away
+    public float enemy_stabs = 1.0f; // skill: how often the enemy comes after you when you are on your back. 0 = never, 1 = as his skill allows
+    public float kill_time = 1.25f; // skill: neck slice: seconds from the blow to standing ready again
+    public float kill_slow = 0.3f; // skill: neck slice: how fast time runs as the blade goes through. 1 = no slow motion
+    public float kill_camera = 1.0f; // skill: how far the camera comes round to watch. 0 = it stays where it is
+    public float blood = 1.0f; // skill: how much blood. 0 = none, 1 = a little, 2 = twice that
     public float strike_breath = 10.0f; // skill: breath a cut costs. The full bar is guard_max
     public float finish_breath = 20.0f; // skill: breath a finisher costs
     public float thrust_breath = 14.0f; // skill: breath a thrust costs
@@ -296,6 +308,9 @@ public partial class Sim
     public float cam_shake = 1.0f; // shake and tilt on hits. 0 = off
     public float cam_dash_zoom = 9.0f; // how much the view widens on a dash. 0 = off
     public float cam_fov = 64.0f; // degrees
+    public float lefty = 0.0f; // which hand is on the keys. 0 = left hand on WASD, 1 = right hand on the arrow keys, 2 = the same with the mouse buttons swapped. L switches while you play
+    public float rumble = 1.0f; // how strongly the controller shakes. 0 = off
+    public float pad_dot = 1.45f; // controller only: how much bigger the dot of a deadly moment counts, because a stick is slower than a mouse
     public float mouse_sens = 1.0f; // mouse look speed
     public float stick_sens = 220.0f; // stick look speed, degrees per second
     public float flick_degrees = 1.5f; // dot only: how far the dot must be moving to choose the side of a side cut
@@ -511,6 +526,17 @@ public partial class Sim
         if (name == "slip_speed") { slip_speed = value; return true; }
         if (name == "slip_open") { slip_open = value; return true; }
         if (name == "break_time") { break_time = value; return true; }
+        if (name == "kill_moves") { kill_moves = value; return true; }
+        if (name == "stab_reach") { stab_reach = value; return true; }
+        if (name == "stab_windup") { stab_windup = value; return true; }
+        if (name == "stab_hurt") { stab_hurt = value; return true; }
+        if (name == "stab_recovery") { stab_recovery = value; return true; }
+        if (name == "stab_stuck") { stab_stuck = value; return true; }
+        if (name == "enemy_stabs") { enemy_stabs = value; return true; }
+        if (name == "kill_time") { kill_time = value; return true; }
+        if (name == "kill_slow") { kill_slow = value; return true; }
+        if (name == "kill_camera") { kill_camera = value; return true; }
+        if (name == "blood") { blood = value; return true; }
         if (name == "strike_breath") { strike_breath = value; return true; }
         if (name == "finish_breath") { finish_breath = value; return true; }
         if (name == "thrust_breath") { thrust_breath = value; return true; }
@@ -552,6 +578,9 @@ public partial class Sim
         if (name == "cam_shake") { cam_shake = value; return true; }
         if (name == "cam_dash_zoom") { cam_dash_zoom = value; return true; }
         if (name == "cam_fov") { cam_fov = value; return true; }
+        if (name == "lefty") { lefty = value; return true; }
+        if (name == "rumble") { rumble = value; return true; }
+        if (name == "pad_dot") { pad_dot = value; return true; }
         if (name == "mouse_sens") { mouse_sens = value; return true; }
         if (name == "stick_sens") { stick_sens = value; return true; }
         if (name == "flick_degrees") { flick_degrees = value; return true; }
@@ -726,7 +755,7 @@ public partial class Sim
         float wx = sx * M.Cos(cr) + sy * M.Sin(cr);
         float wz = -sx * M.Sin(cr) + sy * M.Cos(cr);
 
-        t = t + dt; dashCd = dashCd - dt; safeT = safeT - dt; lockT = lockT - dt; stopT = stopT + dt; hurtT = hurtT + dt; if (Rules()) { Breathe(dt); } else if (Fighting() && !blocking && state != STUN) { guard = M.Min(guard_max, guard + guard_regen * dt); } StepSkill(dt); if (fallen) { fallT = fallT + dt; }
+        t = t + dt; dashCd = dashCd - dt; safeT = safeT - dt; lockT = lockT - dt; stopT = stopT + dt; hurtT = hurtT + dt; if (Rules()) { Breathe(dt); } else if (Fighting() && !blocking && state != STUN) { guard = M.Min(guard_max, guard + guard_regen * dt); } StepSkill(dt); if (fallen) { fallT = fallT + dt; StepFall(); } if (getUp > 0.0f) { getUp = getUp - dt; }
         // How far past the earliest moment for the next cut this step landed. A queued cut starts with that time already on its clock.
         float over = 0.0f;
         if (state == CUT && drawn && Recovered()) { over = t - Windup(cut) - Active(cut) - Recovery(cut) * CancelAt(cut); if (over > dt) { over = 0.0f; } } landT = landT + dt; slamT = slamT + dt;
@@ -755,7 +784,7 @@ public partial class Sim
         jumpWas = c.jumpHeld;
 
         // What can start right now
-        bool dashReady = dashCd <= 0.0f && (ground || !airDash) && state != STUN && state != DASH && state != KO && state != REBOUND && state != SLIP;
+        bool dashReady = dashCd <= 0.0f && (ground || !airDash) && state != STUN && state != DASH && state != KO && state != REBOUND && state != SLIP && state != KILL;
         if (Skilled() && state == CUT && !Free()) { dashReady = false; }
         if (state == CUT && t < Windup(cut) + Active(cut)) { dashReady = false; }
         bool cutReady = state == MOVE || (state == CUT && Recovered()) || (state == DASH && t > dash_time * (Rules() ? 0.35f : 0.6f)) || (state == SLIP && t > (slipWay == BEAT ? 0.10f : slip_time * 0.45f)); if (lockT > 0.0f) { cutReady = false; }
@@ -800,6 +829,8 @@ public partial class Sim
             else if (blocking) { yaw = TurnTo(yaw, GuardYaw(), turn_rate * dt); }
             else if (mag > 0.1f) { yaw = TurnTo(yaw, Deg(M.Atan2(wx, wz)), turn_rate * dt); }
         }
+        else if (state == CUT && stabbing) { StepStab(dt); tx = vx; tz = vz; rate = 0.0f; }
+        else if (state == KILL) { StepKill(dt); tx = vx; tz = vz; rate = 0.0f; }
         else if (state == CUT)
         {
             // Follow the dot early in the wind-up, then commit. The lunge moves the camera, which would drag the dot off your target.
@@ -887,12 +918,12 @@ public partial class Sim
     }
 
     // ---- Cuts ----
-    public float Windup(int k) { if (weapon == SPEAR) { return Of(k, jab_windup, longjab_windup, sweep_windup, throw_windup); } if (k == STRIKE3) { return third_windup; } if (linked && state == CUT && Skilled()) { return k == OVERHEAD ? finish_quick : Quick(k); } if (swordTell > 0.0f && k != STRIKE2) { return Quick(k) + swordTell; } return Quick(k); }
+    public float Windup(int k) { if (stabbing && k == OVERHEAD) { return stab_windup; } if (weapon == SPEAR) { return Of(k, jab_windup, longjab_windup, sweep_windup, throw_windup); } if (k == STRIKE3) { return third_windup; } if (linked && state == CUT && Skilled()) { return k == OVERHEAD ? finish_quick : Quick(k); } if (swordTell > 0.0f && k != STRIKE2) { return Quick(k) + swordTell; } return Quick(k); }
     float Quick(int k) { if (k == OVERHEAD) { return over_windup; } if (k == THRUST) { return thrust_windup; } return side_windup; }
     public float Active(int k) { if (weapon == SPEAR) { return Of(k, jab_active, longjab_active, sweep_active, 0.10f); } if (k == STRIKE3) { return third_active; } if (k == OVERHEAD) { return over_active; } if (k == THRUST) { return thrust_active; } return side_active; }
     public float Recovery(int k) { return Skilled() && state == CUT && k == cut && !touched && t > Windup(k) + Active(k) ? Settle(k) + whiff_more + slipOpen : Settle(k); } // a miss takes longer to come back from
-    float Settle(int k) { if (weapon == SPEAR) { return Of(k, jab_recovery, longjab_recovery, sweep_recovery, 0.40f); } if (k == STRIKE3) { return third_recovery; } if (k == OVERHEAD) { return over_recovery; } if (k == THRUST) { return thrust_recovery; } return side_recovery; }
-    public float CancelAt(int k) { if (weapon == SPEAR) { return Of(k, jab_cancel, longjab_cancel, sweep_cancel, 0.45f); } if (k == STRIKE3) { return third_cancel; } if (k == OVERHEAD) { return over_cancel; } if (k == THRUST) { return thrust_cancel; } return side_cancel; }
+    float Settle(int k) { if (stabbing && k == OVERHEAD) { return stab_recovery; } if (weapon == SPEAR) { return Of(k, jab_recovery, longjab_recovery, sweep_recovery, 0.40f); } if (k == STRIKE3) { return third_recovery; } if (k == OVERHEAD) { return over_recovery; } if (k == THRUST) { return thrust_recovery; } return side_recovery; }
+    public float CancelAt(int k) { if (stabbing && k == OVERHEAD) { return 1.0f; } if (weapon == SPEAR) { return Of(k, jab_cancel, longjab_cancel, sweep_cancel, 0.45f); } if (k == STRIKE3) { return third_cancel; } if (k == OVERHEAD) { return over_cancel; } if (k == THRUST) { return thrust_cancel; } return side_cancel; }
     public float Lunge(int k) { if (weapon == SPEAR) { return Of(k, jab_lunge, longjab_lunge, sweep_lunge, 2.5f); } if (k == STRIKE3) { return third_lunge; } if (k == OVERHEAD) { return over_lunge; } if (k == THRUST) { return thrust_lunge; } return side_lunge; }
     public float Reach(int k) { if (weapon == SPEAR) { return Of(k, jab_reach, longjab_reach, sweep_reach, 0.0f); } if (k == STRIKE3) { return third_reach; } if (k == OVERHEAD) { return over_reach; } if (k == THRUST) { return thrust_reach; } return side_reach; }
     public float Arc(int k) { if (k == STRIKE3) { return third_arc; } if (k == OVERHEAD) { return over_arc; } if (k == THRUST) { return thrust_arc; } return side_arc; }
@@ -969,12 +1000,12 @@ public partial class Sim
         footing = stance; // what he holds as the cut starts decides, and stays decided until the next one
         if (kind == 0) { kind = TO_LEFT; if (lastSide == TO_LEFT) { kind = TO_RIGHT; } }
         if (kind == TO_LEFT || kind == TO_RIGHT) { lastSide = kind; }
-        cut = kind; cutHit = false; stonesCut = 0; foesCut = 0; bodyCut = 0; Commit(kind, on);
+        cut = kind; cutHit = false; stonesCut = 0; foesCut = 0; bodyCut = 0; stabbing = kind == OVERHEAD && !on && StabReady(); Commit(kind, on);
         dotCut = bufDot; swipeLock = false; cutRoll = 0.0f; cutAngle = 0.0f; if (kind == TO_LEFT) { cutAngle = 180.0f; }
         if (Angled() && IsSide(kind) && bufFlick > 0.0f) { SetAngle(bufAngle); }
         if (footing == RETREAT) { wx = M.Sin(Rad(camYaw)); wz = M.Cos(Rad(camYaw)); mag = 1.0f; } // stepping back, he cuts ahead of the camera, not the way he is walking
         if (dotCut) { AimCut(); } else { SteerCut(wx, wz, mag); }
-        PickStep(kind); Enter(CUT);
+        PickStep(kind); Enter(CUT); if (stabbing) { StartStab(); }
         swung = false;
     }
 
@@ -1312,9 +1343,9 @@ public partial class Sim
 
     // ---- Camera ----
     // In a match the camera stands further back and to the side, so he does not hide his opponent
-    float CamFar() { float far = cam_distance + (Fighting() ? cam_match : 0.0f); far = far * (1.0f - 0.10f * tension) ; far = far + (3.1f - far) * doomIn; return far + (bow_zoom - far) * aimIn; }
+    float CamFar() { float far = cam_distance + (Fighting() ? cam_match : 0.0f); far = far * (1.0f - 0.10f * tension) ; far = far + (doomFar - far) * doomIn; far = far + (3.7f - far) * killIn; return far + (bow_zoom - far) * aimIn; }
     float CamHigh() { return cam_height + 0.55f * aimIn * M.Max(0.0f, -M.Sin(Rad(camPitch + tilt))); } // aiming up lifts it, so it looks past his shoulder and not past his knees
-    float CamSide() { float side = cam_shoulder + (Fighting() ? cam_match * 0.45f : 0.0f); side = side + (1.35f - side) * doomIn; return side + (0.62f - side) * aimIn; }
+    float CamSide() { float side = cam_shoulder + (Fighting() ? cam_match * 0.45f : 0.0f); side = side + (doomSide - side) * doomIn; side = side * (1.0f - killIn); return side + (0.62f - side) * aimIn; }
 
     // How far back the camera can go before a pillar or a stone gets between it and him
     float Room(float fx, float fy, float fz, float sideX, float sideZ)
@@ -1336,8 +1367,9 @@ public partial class Sim
     {
         aimIn = aimIn + ((aiming ? 1.0f : 0.0f) - aimIn) * (1.0f - M.Exp(-15.0f * dt)); if (aimIn < 0.001f) { aimIn = 0.0f; }
         doomIn = doomIn + ((doomer != null && !robot ? 1.0f : 0.0f) - doomIn) * (1.0f - M.Exp((doomer != null ? -14.0f : -6.0f) * dt)); if (doomIn < 0.001f) { doomIn = 0.0f; }
-        float k = 1.0f - M.Exp(-cam_follow * dt);
+        KillCamera(dt); float k = 1.0f - M.Exp(-cam_follow * (1.0f - 0.6f * killIn) * dt);
         float px = prevX + (x - prevX) * alpha; float py = prevY + (y - prevY) * alpha; float pz = prevZ + (z - prevZ) * alpha;
+        if (killIn > 0.0f && rival != null) { float half = 0.5f * killIn; px = px + (rival.x - px) * half; pz = pz + (rival.z - pz) * half; } // between the two of them
         camX = camX + (px - camX) * k; camZ = camZ + (pz - camZ) * k; float follow = py * 0.6f; if (py > 3.0f) { follow = py - 1.2f; }
         settled = settled + ((Grounded() && under > 0.3f ? 1.0f : 0.0f) - settled) * (1.0f - M.Exp(-7.0f * dt)); follow = follow + (py - follow) * M.Max(settled, aimIn); // up on a square top, or aiming: level with him, as on the arena floor. In the air it hangs lower, to show the height
         if (super) { camY = camY + (follow + vy * 0.022f - camY) * (1.0f - M.Exp(-26.0f * dt)); } else { camY = camY + (follow - camY) * k; }
@@ -1357,7 +1389,7 @@ public partial class Sim
         float want = 0.0f; if (state == DASH) { want = cam_dash_zoom; } if (charging) { want = -9.0f * charge; } if (super) { want = 15.0f * Clamp(M.Abs(vy) / 26.0f, 0.0f, 1.0f); }
         if (charging) { shake = M.Max(shake, 0.34f * charge * charge); }
         if (aimIn > 0.0f) { want = want * (1.0f - aimIn) - (9.0f + 7.0f * Drawn()) * aimIn; }
-        want = want - standoff_zoom * Smooth(tension) * (1.0f - doomIn) - 13.0f * doomIn;
+        want = want - standoff_zoom * Smooth(tension) * (1.0f - doomIn) - 13.0f * doomIn - 9.0f * killIn;
         fovKick = fovKick + (want - fovKick) * (1.0f - M.Exp(-16.0f * dt)); fov = cam_fov + fovKick;
     }
 

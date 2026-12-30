@@ -12,41 +12,48 @@ A 2v2 anime arena game. Each team has one sword fighter and one mage. The sword 
 
 ## Controls
 
-| | Keyboard and mouse | Controller |
-| --- | --- | --- |
-| Move, look | WASD, mouse | Sticks |
-| Cut. Click again as the blade lands to go on; too early, or twice, drops the combo | Left click | X / Square |
-| Finisher, at any point in a combo: goes through a guard, throws further the longer the combo | E. Hold A, D or S for left, right or below | Y / Triangle, with the left stick |
-| Thrust | Q | RB / R1 |
-| Footwork: held as you swing | W steps in, nothing stays planted, S cuts forward while stepping back | Left stick |
-| Guard | Hold right click | LB / L1 |
-| Feint: take a swing back | Right click early in the swing | LB / L1 |
-| **When time slows:** parry | Move the crosshair onto the dot and click | Right stick, X or RT |
-| **When time slows:** dodge | W, A, S or D: whichever takes you away from the blade | Left stick |
-| Thrown: land on your feet | Space, Shift or right click just before the ground | A, B or LB |
-| Dash | Left Shift | B / Circle |
-| Jump | Space, tap for a short hop | A / Cross |
-| Super jump | In guard, hold Space to charge, let go to launch. Hold Space on the way down to glide | LB + A |
-| **Weapon** | 1 sword, 2 bow, 3 spear | D-pad left, right |
-| Bow: quick shot, not very accurate | Left click | RT |
-| Bow: aim, draw, shoot | Hold right click, hold left click, let go of left click. Let go as it turns gold for a perfect shot, a beam that strikes at once | Hold LT, hold RT, let go of RT |
-| Spear: jab, jab, long jab | Left click x3 | X |
-| Spear: spin to block | Hold right click | LB |
-| Spear: sweep the feet, through any guard | E | Y |
-| Spear: throw it | Q, or hold Q to aim and let go | RB, or hold RB |
-| **Switch to the mage and back** | Tab | Select / Share |
-| Mage: look, drift, up, down | Mouse, WASD, Space, Left Shift | Sticks, A, B |
-| Mage: pick a spell | 1 star, 2 stone, 3 spirit, or scroll | D-pad left, right |
-| Mage: cast. Point a star at the other mage to throw it at her | Left click | RT |
-| Mage: shield | Hold right click. Raise it just before a hit to throw the attacker back | LB / L1 |
-| Practice, and back to the fight | P | Start |
-| Practice with the sandbag: enemy spirits on, off | R | D-pad down |
-| Practice: next partner. The enemy stands still, guards, swings on a beat, only finishes, punishes misses or fights; then the sandbag | T | D-pad up |
-| Hide the help text | H | |
+Everything works at the same time: pick up a controller and the words on screen change to its buttons, touch the mouse and they change back.
+
+| | Keyboard and mouse | Lefty (press L) | Xbox controller |
+| --- | --- | --- | --- |
+| Move, look | WASD, mouse | Arrow keys, mouse | Left stick, right stick |
+| Cut. Again as the blade lands to go on; too early, or twice, drops the combo | Left click | Left click | X or RB |
+| Finisher, at any point in a combo: goes through a guard, throws further the longer the combo | E. Hold A, D or S for left, right or below | Return or /, with an arrow | Y or RT, with the left stick |
+| **He is on his back:** a leap, and a stab through the heart | E, close by | Return or / | Y or RT |
+| Thrust | Q | . | LT |
+| Footwork: held as you swing | W steps in, nothing stays planted, S cuts while stepping back | Up, nothing, down | Left stick |
+| Guard | Hold right click | Hold right click | LB |
+| Feint: take a swing back | Right click early in the swing | Right click | LB |
+| **When time slows:** parry | Move the crosshair onto the dot and click | The same | Right stick onto the dot, then X, RB or RT |
+| **When time slows:** dodge | W, A, S or D: whichever takes you away from the blade | Arrow keys | Flick the left stick |
+| Thrown: land on your feet | Space, Shift or right click just before the ground | Right Option, right Shift or right click | A, B or LB |
+| Dash | Left Shift | Right Shift | B |
+| Jump | Space, tap for a short hop | Right Option (or Space) | A |
+| Super jump | In guard, hold Space to charge, let go to launch. Hold it on the way down to glide | The same with right Option | LB and A |
+| **Weapon** | 1 sword, 2 bow, 3 spear | 8, 9, 0 | D-pad left, right |
+| Bow: quick shot, not very accurate | Left click | Left click | RT |
+| Bow: aim, draw, shoot | Hold right click, hold left click, let go of left click. Let go as it turns gold for a perfect shot | The same | Hold LT, hold RT, let go of RT |
+| Spear: jab, jab, long jab | Left click x3 | Left click x3 | X or RB |
+| Spear: spin to block | Hold right click | Hold right click | LB |
+| Spear: sweep the feet, through any guard | E | Return or / | Y or RT |
+| Spear: throw it | Q, or hold Q to aim and let go | . | LT, or hold LT to aim |
+| **Switch to the mage and back** | Tab | \ | View |
+| Mage: look, drift, up, down | Mouse, WASD, Space, Left Shift | Mouse, arrows, right Option, right Shift | Sticks, A, B |
+| Mage: pick a spell | 1 star, 2 stone, 3 spirit, or scroll | 8, 9, 0, or scroll | D-pad left, right, or RB |
+| Mage: cast. Point a star at the other mage to throw it at her | Left click | Left click | RT or X |
+| Mage: shield | Hold right click. Raise it just before a hit to throw the attacker back | The same | LB or LT |
+| Practice, and back to the fight | P | P | Menu |
+| Practice: next partner. The enemy stands still, guards, swings on a beat, only finishes, punishes misses or fights; then the sandbag | T | O | D-pad up |
+| Practice with the sandbag: enemy spirits on, off | R | I | D-pad down |
+| Hide the help text | H | H | D-pad down |
+
+**Lefty.** L goes round three settings: right-handed, arrow keys, and arrow keys with the mouse buttons swapped. Choose the last one only if your computer does not already swap them. On a full-size keyboard, End also finishes, Delete thrusts, Page Down dashes, and right Control or 0 on the number pad jumps. The setting is `lefty` in `feel.txt`.
+
+**Xbox controller on a Mac.** Pair it over Bluetooth: hold the small round button on its top edge until the logo blinks fast, then connect it in System Settings. The oldest Xbox One controllers have no Bluetooth. PlayStation controllers work too. `rumble`, `stick_sens` and `pad_dot` in `feel.txt` set how it feels.
 
 ## Tune the feel
 
-Every number that shapes the feel is in `Assets/StreamingAssets/feel.txt`. Open it from the menu in Unity: The Sword and The Spirit > Open feel.txt. Change one and save while the game runs. It applies within a quarter of a second. `enemy_skill` is the difficulty: 0 is sleepy, 1 is ruthless. The sections on sword skill, finishers, the deadly moment, breath and standoffs hold the numbers behind the timing; `duel_rules = 0` turns all of it off.
+Every number that shapes the feel is in `Assets/StreamingAssets/feel.txt`. Open it from the menu in Unity: The Sword and The Spirit > Open feel.txt. Change one and save while the game runs. It applies within a quarter of a second. `enemy_skill` is the difficulty: 0 is sleepy, 1 is ruthless. The sections on sword skill, finishers, the deadly moment, breath, standoffs and kills hold the numbers behind the timing; `duel_rules = 0` turns all of it off.
 
 ## Change an animation
 
