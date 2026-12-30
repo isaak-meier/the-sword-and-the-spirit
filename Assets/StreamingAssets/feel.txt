@@ -161,18 +161,18 @@ combo_most = 6              # hits in a combo before the other one is thrown cle
 cut_hurt = 34               # damage of the first cut of a combo to a swordsman
 combo_fade = 0.78           # each further cut does this share of the one before
 cut_stun = 0.34             # seconds a cut holds whoever it hits
-cut_push = 2.7              # how hard a cut pushes him
+cut_push = 3.0              # how hard a cut pushes him
 
 # ---- Finisher (E), and being thrown by one ----
 finish_hurt = 54            # finisher (E): damage
 finish_more = 10            # finisher: extra damage for every hit in the combo before it
 finish_quick = 0.17         # finisher out of a combo: seconds before the blade moves. On its own it takes over_windup
-finish_knock = 7.5          # finisher: how hard it throws him
-finish_push = 1.7           # finisher: how much harder for every hit in the combo before it
-finish_lift = 6.5           # finisher: how high it throws him
+finish_knock = 10          # finisher: how hard it throws him
+finish_push = 2.6           # finisher: how much harder for every hit in the combo before it
+finish_lift = 7.5           # finisher: how high it throws him
 fling_steer = 11            # how well you can steer while you are flying from a finisher
 tech_window = 0.2           # seconds before you hit the ground in which Space, dash or guard lands you on your feet
-down_time = 0.9             # seconds on your back if you do not
+down_time = 1.3             # seconds on your back if you do not
 
 # ---- The deadly moment: click the dot, or dodge away from the blade ----
 deadly_time = 1.1           # seconds you get when a finisher is about to land on you

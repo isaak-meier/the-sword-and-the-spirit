@@ -6,7 +6,8 @@ First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
 - Two ways to end a round. Someone thrown on his back can be finished: get close and press E for a leap and a stab through the heart. He still gets his moment to roll away from the blade. And the cut that takes the last of someone's health is now one slice across the neck, in slow motion, with a little blood. The enemy does both to you. `kill_moves`, `blood` and `kill_camera` in `feel.txt` turn them off or down
-- Someone on his back stays down a little longer (`down_time`, 0.9 seconds), so there is time to reach him
+- Someone on his back stays down a little longer (`down_time`, 1.3 seconds), so there is time to reach him
+- Finishers throw about 60% further, and every hit in the combo before one adds more (`finish_knock`, `finish_push`, `finish_lift`)
 - Xbox and PlayStation controllers, for everything in the game. The triggers guard and strike, so your thumb can stay on the camera, and the shoulders change weapon. It shakes with hits, blocks and your heartbeat, and the words on screen name its buttons while you use it
 - A lefty mode, on L: arrow keys and the keys around them, with or without the mouse buttons swapped
 - Sword fights are about timing now, not clicking fast. A cut that hits nothing leaves you open. A combo goes on only if you click as the blade lands, and drops if you click too early or twice. `duel_rules = 0` in `feel.txt` brings the old combat back
