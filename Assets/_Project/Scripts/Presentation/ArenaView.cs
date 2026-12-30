@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SwordAndSpirit.Core;
 using UnityEngine;
 
@@ -8,15 +9,13 @@ namespace SwordAndSpirit.Presentation
     {
         const float WallRadius = 22.4f, BagLength = 1.44f, BagWidth = 0.74f, SkySize = 180f;
 
-        Transform sandbag, rope, sky; readonly Transform[] lines = new Transform[2];
+        Transform sandbag, rope; readonly List<Transform> skies = new List<Transform>(); ArtSet paint; readonly Transform[] lines = new Transform[2];
         Material bagMaterial;
 
         public void Build(Sim sim, ArtSet art)
         {
             Convert.Piece("Floor", FloorMesh(400f), art.floor, transform);
-            sky = Convert.Piece("Sky", DomeMesh(), art.sky, transform);
-            sky.localScale = Vector3.one * SkySize;
-            sky.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            paint = art; Sky();
 
             for (int i = 0; i < 48; i++)
             {
@@ -44,9 +43,15 @@ namespace SwordAndSpirit.Presentation
             }
         }
 
-        public void Draw(Sim sim, Vector3 eye)
+        // The sky moves along with whoever looks at it, so everyone has one
+        void Sky()
         {
-            sky.position = eye;
+            Transform sky = Convert.Piece("Sky", DomeMesh(), paint.sky, transform); sky.localScale = Vector3.one * SkySize; sky.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; sky.gameObject.layer = Audience.Only(skies.Count); skies.Add(sky);
+        }
+
+        public void Draw(Sim sim, Audience audience)
+        {
+            while (skies.Count < audience.Count) { Sky(); } foreach (Viewer v in audience) { skies[v.index].position = v.eye.position; }
             bool practice = sim.BagOn(); if (sandbag.gameObject.activeSelf != practice) { sandbag.gameObject.SetActive(practice); rope.gameObject.SetActive(practice); foreach (Transform cord in lines) { cord.gameObject.SetActive(practice); } }
             if (!practice) { return; }
             Bone bag = sim.bones[Sim.B_BAG], line = sim.bones[Sim.B_ROPE];

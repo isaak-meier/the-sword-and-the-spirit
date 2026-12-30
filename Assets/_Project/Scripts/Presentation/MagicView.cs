@@ -31,12 +31,12 @@ namespace SwordAndSpirit.Presentation
             m.body.gameObject.SetActive(false); return m;
         }
 
-        public void Draw(Sim sim, Transform view, float dt)
+        public void Draw(Sim sim, Audience audience, float dt)
         {
-            glow.Begin(view); float time = Time.time; bool mage = sim.mageMode && sim.swoop > 0.5f;
+            glow.Begin(audience); float time = Time.time; Viewer her = audience.Mage(sim);
             for (int i = 0; i < minions.Length; i++) { Draw(minions[i], sim.foes[Sim.OLD_FOES + i], i, time); }
             foreach (Bolt b in sim.bolts) { if (b.on) { Vector3 at = b.at.ToUnity(), way = b.v.ToUnity().normalized; glow.Streak(at - way * 0.75f, at + way * 0.25f, 0.06f, attackers, 1f); glow.Billboard(at + way * 0.2f, 0.14f, Color.white, 0.9f, Glow.Soft); } }
-            Stone(sim, dt); Cracks(sim, time); Beam(sim); if (!enemy) { tree.Draw(sim, mage && sim.Magic(), glow, view, time, dt); if (sim.Magic() && sim.mageMode) { Aim(sim, time); Marks(sim, time); } }
+            Stone(sim, dt); Cracks(sim, time); Beam(sim); if (!enemy) { tree.Draw(sim, glow, audience, time, dt); } if (her != null && sim.Magic()) { glow.For(her.Bit); Aim(sim, time); Marks(sim, time); }
             glow.End();
         }
 

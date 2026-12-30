@@ -24,7 +24,7 @@ namespace SwordAndSpirit.Presentation
         }
 
         /// <param name="back">his torso. The bow rides there while he holds the sword</param>
-        public void Draw(Sim sim, Transform eye, Transform back, float dt)
+        public void Draw(Sim sim, Audience eye, Transform back, float dt)
         {
             bool held = sim.weapon == Sim.BOW; Vector3 at, along, up;
             if (held) { at = sim.bowGrip.ToUnity(); along = sim.bowAhead.ToUnity(); up = sim.bowUp.ToUnity(); }

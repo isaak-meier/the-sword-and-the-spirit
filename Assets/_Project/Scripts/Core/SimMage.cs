@@ -35,9 +35,9 @@ public partial class Sim
 
     Controls MageInput(Controls c, float dt)
     {
-        Controls h = mageHeld; h.moveX = 0.0f; h.moveY = 0.0f; h.jumpHeld = false; h.sink = false; h.block = false; h.lightHeld = false; h.thrustHeld = false; if (!mageMode) { h.light = false; h.heavy = false; h.thrust = false; h.card = 0; h.cardStep = 0; h.cardOn = 0; holding = false; return h; }
+        Controls h = mageHeld; h.moveX = 0.0f; h.moveY = 0.0f; h.jumpHeld = false; h.sink = false; h.block = false; h.lightHeld = false; h.thrustHeld = false; h.unchainHeld = false; if (!Played()) { h.chain = false; h.chainPage = 0; h.chainCard = 0; h.unchain = false; h.light = false; h.heavy = false; h.thrust = false; h.card = 0; h.cardStep = 0; h.cardOn = 0; holding = false; return h; }
         if (holding && Card() == PILLAR) { holdHigh = holdHigh + c.lookY * pillar_sens; c.lookY = 0.0f; c.lookX = 0.0f; } // while she shapes a pillar, looking up makes it taller
-        h.lightHeld = c.lightHeld; h.heavy = h.heavy || c.heavy; h.thrust = h.thrust || c.thrust; h.thrustHeld = c.thrustHeld; if (c.card > 0) { h.card = c.card; } if (c.cardStep != 0) { h.cardStep = c.cardStep; } if (c.cardOn != 0) { h.cardOn = c.cardOn; }
+        h.lightHeld = c.lightHeld; h.heavy = h.heavy || c.heavy; h.thrust = h.thrust || c.thrust; h.thrustHeld = c.thrustHeld; if (c.card > 0) { h.card = c.card; } if (c.cardStep != 0) { h.cardStep = c.cardStep; } if (c.cardOn != 0) { h.cardOn = c.cardOn; } h.chain = h.chain || c.chain; if (c.chainPage > 0) { h.chainPage = c.chainPage; } if (c.chainCard > 0) { h.chainCard = c.chainCard; } h.unchain = h.unchain || c.unchain; h.unchainHeld = c.unchainHeld;
         mageYaw = Wrap(mageYaw + c.lookX); magePitch = Clamp(magePitch - c.lookY, -60.0f, 86.0f);
         h.moveX = c.moveX; h.moveY = c.moveY; h.jumpHeld = c.jumpHeld; h.sink = c.sink; h.block = c.block; h.light = h.light || c.light; if (c.spell > 0) { h.spell = c.spell; }
         return h;
@@ -56,14 +56,14 @@ public partial class Sim
         mageX = mageX + mageVX * dt; mageZ = mageZ + mageVZ * dt; StepFall(dt); StepWard(c, dt);
         float out_ = M.Sqrt(mageX * mageX + mageZ * mageZ); float most = ARENA_R + 2.0f; if (out_ > most) { mageX = mageX * most / out_; mageZ = mageZ * most / out_; }
 
-        PointAt(); if (Magic()) { StepMana(dt); StepMark(mageMode ? c : new Controls(), dt); StepMagic(dt); }
-        if (mageMode && Magic()) { orderT = orderT + dt; if (c.heavy) { Order(); } StepCards(ref c, dt); }
-        else if (mageMode || mageDriven)
+        PointAt(); if (Magic()) { StepMana(dt); StepMark(Played() ? c : new Controls(), dt); StepMagic(dt); }
+        if (Played() && Magic()) { orderT = orderT + dt; if (c.heavy) { Order(); } StepCards(ref c, dt); }
+        else if (Played() || mageDriven)
         {
             if (c.spell > 0 && c.spell <= SPELLS && c.spell - 1 != spell) { spell = c.spell - 1; spellT = 0.0f; events = events | EV_PAGE; }
             if (c.light && !warding && downT <= 0.0f && ready[spell] <= 0.0f && !castDue && (!Magic() || mana >= Cost(spell == SPIRIT ? SWORDMAN : spell))) { if (Magic()) { mana = mana - Cost(spell == SPIRIT ? SWORDMAN : spell); duePower = 1.0f; } castKind = spell; castT = 0.0f; castDue = true; if (spell == STAR) { dueX = starSpot.x; dueY = starSpot.y; dueZ = starSpot.z; } else { dueX = spotX; dueY = 0.0f; dueZ = spotZ; if (spell == STONE) { MakeRoom(ref dueX, ref dueZ); } } dueMage = aimMage && spell == STAR; ready[spell] = SpellEvery(spell); events = events | EV_CAST; }
         }
-        if (castDue && castT >= CAST_LEAD + (castKind == STONE ? spellTell : 0.0f)) { castDue = false; Release(); } // the spell leaves when the gesture lands
+        if (castDue && castT >= Lead() + (castKind == STONE ? spellTell : 0.0f)) { castDue = false; Release(); } // the spell leaves when the gesture lands
         StepStars(dt); StepStones(dt); StepArrows(dt); StepSpirits(dt); StepFoes(dt);
     }
 
@@ -181,8 +181,7 @@ public partial class Sim
         punch = mageMode ? 0.0f : punch; lookYaw = camYaw; lookPitch = M.Min(camPitch + tilt, 72.0f);
         if (mageMode)
         {
-            float jolt = shake * shake * 0.05f * cam_shake; eyeX = mageWasX + (mageX - mageWasX) * alpha + M.Sin(shakeT * 97.0f) * jolt; eyeZ = mageWasZ + (mageZ - mageWasZ) * alpha + M.Sin(shakeT * 89.0f + 2.0f) * jolt;
-            eyeY = mageWasY + (mageY - mageWasY) * alpha + M.Sin(hover * 1.1f) * 0.10f * Clamp((mageY - 2.0f) * 0.3f, 0.0f, 1.0f) + M.Sin(shakeT * 113.0f + 1.0f) * jolt; lookYaw = mageYaw; lookPitch = magePitch; fov = 70.0f; eyeRoll = -(mageVX * M.Cos(Rad(mageYaw)) - mageVZ * M.Sin(Rad(mageYaw))) * 0.35f; if (downT > 0.0f) { eyeRoll = eyeRoll + 9.0f * Smooth(downT); }
+            Eye e = HerEye(1.0f); eyeX = e.x; eyeY = e.y; eyeZ = e.z; lookYaw = e.yaw; lookPitch = e.pitch; fov = e.fov; eyeRoll = e.roll;
         }
         if (swoop >= 1.0f) { return; }
         swoop = M.Min(1.0f, swoop + dt / 0.55f); float k = swoop * swoop * (3.0f - 2.0f * swoop); k = k * k * (3.0f - 2.0f * k);

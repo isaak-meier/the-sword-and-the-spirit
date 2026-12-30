@@ -41,22 +41,37 @@ Everything works at the same time: pick up a controller and the words on screen 
 | **Switch to the mage and back** | Tab | \ | View |
 | Mage: look, drift, up, down | Mouse, WASD, Space, Left Shift | Mouse, arrows, right Option, right Shift | Sticks, A, X |
 | Mage: turn the pages of the book | 1, 2, 3 | 8, 9, 0 | D-pad left, right |
-| Mage: choose a card on the page | The same number again, or scroll | The same number again, or scroll | D-pad up, down, or LB, RB |
+| Mage: choose a card on the page | The same number again, or scroll | The same number again, or scroll | D-pad up, down |
+| Mage: chain cards. The one you chose joins the chain | F | , (or F) | RB |
+| Mage: chain cards fast, if you know where they are | Hold F and type page, card, page, card: 1 3 2 1 is a comet and a pillar | Hold , and type 8 0 9 8 | Hold RB. X, Y, B, A are the cards from left to right, D-pad left and right turn the page |
+| Mage: cast the chain, one by one or all at once | Left click each time, or hold it | The same | RT, or hold it |
+| Mage: take the last card off the chain. Hold for all | X | ; (or X) | LB |
 | Mage: cast | Left click | Left click | RT |
 | Mage: how tall a pillar, how long a wall | Hold left click and look up or down, or drag. Let go | The same | Hold RT |
 | Mage: send your minions to what you look at. Twice sets them free | E | Return or / | Y |
 | Mage: set a mark, then jump to it. Hold to move it. E on an enemy mark lays a trap | Q | . | B |
 | Mage: mana. Float up to the blossoms on the spirit tree, gold ones first | | | |
 | Mage: shield | Hold right click. Raise it just before a hit to throw the attacker back | The same | LT |
+| **Players:** split screen, who plays whom | M | M | Hold Menu |
 | Practice, and back to the fight | P | P | Menu |
 | Practice: next partner. The enemy stands still, takes your combos, guards, swings on a beat, only finishes, punishes misses or fights; then the sandbag | T | O | D-pad up |
 | Practice with the sandbag: enemy spirits on, off | R | I | D-pad down |
 | **Combo test**, on and off: every hit, the damage and your timing | C | C | D-pad up, second partner |
-| Hide the help text | H | H | D-pad down |
+| Hide or show the help text | H | H | Click the left stick |
 
 **Lefty.** L goes round three settings: right-handed, arrow keys, and arrow keys with the mouse buttons swapped. Choose the last one only if your computer does not already swap them. On a full-size keyboard, End also finishes, Delete thrusts, Page Down dashes, and right Control or 0 on the number pad jumps. The setting is `lefty` in `feel.txt`.
 
 **Xbox controller on a Mac.** Pair it over Bluetooth: hold the small round button on its top edge until the logo blinks fast, then connect it in System Settings. The oldest Xbox One controllers have no Bluetooth. PlayStation controllers work too. `rumble`, `stick_sens` and `pad_dot` in `feel.txt` set how it feels.
+
+## Play together
+
+Press M, or hold Menu on a controller. Everyone moves their own name with whatever they are holding: left and right for the team, up and down for swordsman or mage. Then Space or A starts. The computer plays whoever is left.
+
+- One against one: opposite teams. Each of you can still change between swordsman and mage.
+- Two friends against the computer: the same team. View or Tab asks the other one to trade places.
+- Up to four people, with three controllers and the keyboard.
+
+V, or Y on a controller, splits the screen the other way. While you play together, M or Menu brings the players screen back. Practice, the combo test and the animation workshop are for one person.
 
 ## Tune the feel
 

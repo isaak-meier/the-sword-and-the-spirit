@@ -13,7 +13,7 @@ public partial class Brain
     public int Answers(Sim me, Sim by)
     {
         int kind = by.training; if (kind == Sim.STANDS || kind == Sim.SWINGS || kind == Sim.FINISHES || kind == Sim.COMBOS) { return Sim.WRONG; }
-        float chance = (0.12f + 0.62f * skill) * me.enemy_answers * System.MathF.Pow(0.80f, by.chain) * (me.winded ? 0.45f : 1.0f); if (me.stoneBase == 0) { chance = 0.12f + 0.62f * skill; }
+        float chance = (0.12f + 0.62f * skill) * me.enemy_answers * System.MathF.Pow(0.80f, by.chain) * (me.winded ? 0.45f : 1.0f); if (!me.Handicapped()) { chance = 0.12f + 0.62f * skill; }
         if (by.stabbing) { chance = chance * 0.7f; } if (Roll() > chance) { return Sim.WRONG; } return Roll() < 0.36f ? Sim.PARRIES : Sim.SLIPS;
     }
     public bool Lands(Sim me) { if (me.rival != null && me.rival.Testing()) { return false; } return Roll() < 0.15f + 0.6f * skill; }
@@ -25,7 +25,7 @@ public partial class Brain
         if (Dodge(me, r, ref c)) { return c; } if (FromArrow(me, r, dt, ref c)) { return c; }
         float reach = me.Reach(Sim.STRIKE1) + 0.25f;
         // He is off his feet: after him, before he is up again
-        if (man && r.flung && !wasFlung) { hunting = Roll() < (0.22f + 0.55f * skill) * (me.stoneBase == 0 ? 1.0f : me.enemy_stabs); } wasFlung = man && r.flung; if (!(r.flung || r.Down())) { hunting = false; }
+        if (man && r.flung && !wasFlung) { hunting = Roll() < (0.22f + 0.55f * skill) * (me.Handicapped() ? me.enemy_stabs : 1.0f); } wasFlung = man && r.flung; if (!(r.flung || r.Down())) { hunting = false; }
         if (hunting && man && me.state == Sim.MOVE && !me.winded && me.guard > me.finish_breath + 4.0f)
         {
             if (me.StabReady()) { hunting = false; c.heavy = true; mood = LEAVE; left = 0.6f; return c; } Head(me, 0.0f, 1.0f, ref c); if (d > 5.0f && me.guard > me.finish_breath + me.dash_breath + 20.0f) { c.dash = true; } return c;

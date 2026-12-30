@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SwordAndSpirit.Core;
 using SwordAndSpirit.Presentation;
 using UnityEngine;
@@ -19,14 +20,17 @@ namespace SwordAndSpirit.Game
         [SerializeField] Camera view;
         [SerializeField] SwordAudio sound;
 
+        readonly List<Player> players = new List<Player>(); readonly Audience audience = new Audience(); PlayersScreen screen;
+
         public Sim Sim { get; private set; }
-        public Camera View => view;
         public string FeelNote => feel.Note.Length > 0 ? feel.Note : moves.Note;
+        /// <summary>True while people pick their teams</summary>
+        public bool Choosing => screen != null && screen.Open;
         public bool Posing => workshop != null && workshop.Open;
         public float PictureScale => picture.Scale;
 
         Sim enemy; FeelTuning feel; MoveFile moves; AnimationWorkshop workshop; readonly SteadyPicture picture = new SteadyPicture();
-        DuelHud hud; readonly PadRumble rumble = new PadRumble(); Soundtrack music; int crashes; ArenaView arena; HitEffects effects; TeamView ours, theirs;
+        Soundtrack music; int crashes; ArenaView arena; HitEffects effects; TeamView ours, theirs;
 
         void Awake()
         {
@@ -36,14 +40,17 @@ namespace SwordAndSpirit.Game
         }
 
         void OnEnable() { InputSystem.onDeviceChange += Plugged; }
-        void OnDisable() { InputSystem.onDeviceChange -= Plugged; rumble.Stop(); }
-        void OnApplicationFocus(bool on) { if (!on) { rumble.Stop(); } }
+        void OnDisable() { InputSystem.onDeviceChange -= Plugged; Still(); }
+        void OnApplicationFocus(bool on) { if (!on) { Still(); } }
+        void Still() { foreach (Player p in players) { p.rumble.Stop(); } }
+        void Say(string words) { foreach (Player p in players) { p.hud.Say(words); } }
         void OnDestroy() { picture.Restore(); }
 
         void Plugged(InputDevice device, InputDeviceChange change)
         {
-            if (!(device is Gamepad) || hud == null) { return; } string who = string.IsNullOrEmpty(device.description.product) ? "Controller" : device.description.product;
-            if (change == InputDeviceChange.Added || change == InputDeviceChange.Reconnected) { hud.Say(who + " connected"); } else if (change == InputDeviceChange.Disconnected || change == InputDeviceChange.Removed) { hud.Say(who + " disconnected"); }
+            if (!(device is Gamepad) || players.Count == 0) { return; } string who = string.IsNullOrEmpty(device.description.product) ? "Controller" : device.description.product; bool gone = change == InputDeviceChange.Disconnected || change == InputDeviceChange.Removed;
+            if (change == InputDeviceChange.Added || change == InputDeviceChange.Reconnected) { Say(who + " connected" + (Sim.couch ? "" : ". " + players[0].words.Players + " for two players")); } else if (gone) { Say(who + " disconnected"); }
+            if (gone && Sim.couch && !screen.Open && players.Exists(p => p.controls.Pad == device)) { Still(); screen.Begin(Sim.split_screen > 1.5f, "A controller has gone. Plug it in again, or change places"); }
         }
 
         void Restart()
@@ -60,9 +67,62 @@ namespace SwordAndSpirit.Game
             arena = Add<ArenaView>("Arena", transform); arena.Build(Sim, art);
             effects = Add<HitEffects>("Effects", transform); effects.Build(art);
             ours = MakeTeam("Our team", art, red, false); theirs = MakeTeam("Enemy team", red, art, true);
-            music = Add<Soundtrack>("Music", transform); music.Build(); sound.Build(view.transform); hud = GetComponent<DuelHud>();
+            music = Add<Soundtrack>("Music", transform); music.Build(); sound.Build(view.transform); screen = GetComponent<PlayersScreen>(); if (screen == null) { screen = gameObject.AddComponent<PlayersScreen>(); } screen.End();
             workshop = GetComponent<AnimationWorkshop>(); if (workshop == null) { workshop = gameObject.AddComponent<AnimationWorkshop>(); } if (workshop.Open) { workshop.End(); }
-            PlayerControls.CaptureMouse(true);
+            Alone(false); PlayerControls.CaptureMouse(true);
+        }
+
+        // ---- Who is playing ----
+        void Clear()
+        {
+            Still(); foreach (Player p in players) { if (p.index > 0) { Destroy(p.hud); Destroy(p.camera.gameObject); } } players.Clear(); audience.Clear(); foreach (Transform child in transform) { if (child.name == Extra_) { Destroy(child.gameObject); } }
+        }
+        const string Extra_ = "Another camera";
+
+        void Join(int count, bool stacked, PlayerControls controls, Sim team, bool her)
+        {
+            int index = players.Count; Camera camera = view;
+            if (index > 0) { camera = Instantiate(view.gameObject, transform).GetComponent<Camera>(); camera.name = Extra_; Destroy(camera.GetComponent<AudioListener>()); }
+            var player = new Player(index, count, stacked, camera, controls, team, her) { hud = index == 0 ? GetComponent<DuelHud>() : gameObject.AddComponent<DuelHud>() }; player.hud.Belong(player); players.Add(player); audience.Add(player.viewer); player.Look();
+        }
+
+        // One person, with everything that is plugged in. Teal against the computer
+        void Alone(bool mage)
+        {
+            Clear(); if (Sim.couch) { Sim.EndCouch(); Sim.StartMatch(enemy); } if (mage != Sim.mageMode) { Sim.SwapTo(mage); } Join(1, false, new PlayerControls(), Sim, mage); sound.Hear(new[] { view.transform }); screen.Divide(1, false);
+        }
+
+        void Together(List<PlayersScreen.Hands> people, bool stacked)
+        {
+            int teal = people.FindAll(h => h.seat < 2).Count, red = people.Count - teal; bool tealMage = people.Exists(h => h.seat == 1), redMage = people.Exists(h => h.seat == 3); Clear(); if (Sim.couch) { Sim.EndCouch(); } else if (Sim.Fighting()) { Sim.EndMatch(); }
+            Sim.StartCouch(enemy, teal, tealMage, red, redMage); foreach (PlayersScreen.Hands h in people) { Join(people.Count, stacked, new PlayerControls(h.pad), h.seat < 2 ? Sim : enemy, h.seat % 2 == 1); }
+            sound.Hear(players.ConvertAll(p => p.camera.transform)); screen.Divide(people.Count, stacked);
+        }
+
+        // The players screen is open and the fight waits
+        void Choose()
+        {
+            int say = screen.Tick(); if (say == 0) { return; } if (say < 0) { screen.End(); return; } List<PlayersScreen.Hands> people = screen.Seated(); if (people.Count == 0) { return; }
+            screen.End(); if (screen.Stacked != Sim.split_screen > 1.5f) { feel.Save("split_screen", screen.Stacked ? "2" : "1"); } PlayerControls.CaptureMouse(true); if (people.Count == 1) { Alone(people[0].seat % 2 == 1); } else { Together(people, screen.Stacked); }
+        }
+
+        // Two friends on one team trade places when both want to
+        Player asks; float askedAt = -9f;
+        void Trade(Player p)
+        {
+            Player friend = players.Find(o => o != p && o.team == p.team); if (friend == null) { return; }
+            if (asks == friend && Time.unscaledTime - askedAt < 4f) { asks = null; p.her = !p.her; friend.her = !friend.her; p.hud.Ask(0f); friend.hud.Ask(0f); p.hud.Say(p.her ? "You are the mage" : "You are the swordsman"); friend.hud.Say(friend.her ? "You are the mage" : "You are the swordsman"); return; }
+            asks = p; askedAt = Time.unscaledTime; friend.hud.Ask(4f); p.hud.Say("Asking your partner to trade places");
+        }
+
+        // The controls for one fighter, from whoever plays him or her. A team with one person takes both from that person: see Sim.Listen
+        Controls For(Sim team, bool her, Controls[] all) { for (int i = 0; i < players.Count; i++) { if (players[i].team == team && (team.Shared() ? players[i].her == her : !her)) { return all[i]; } } return new Controls(); }
+
+        void Fight(float dt)
+        {
+            if (!Sim.couch) { Sim.Frame(players[0].controls.Read(Sim, Sim.mageMode, dt), dt); return; }
+            var all = new Controls[players.Count]; for (int i = 0; i < all.Length; i++) { Player p = players[i]; all[i] = p.controls.Read(p.team, p.Mage, dt); p.team.fovMore = p.MoreView(Sim.split_view); if (all[i].swap && p.team.Shared()) { Trade(p); } }
+            Sim.FrameCouch(For(Sim, false, all), For(Sim, true, all), For(enemy, false, all), For(enemy, true, all), dt);
         }
 
         TeamView MakeTeam(string label, ArtSet own, ArtSet other, bool isEnemy)
@@ -87,29 +147,30 @@ namespace SwordAndSpirit.Game
 
         void Update()
         {
-            if (Sim == null || theirs == null || theirs.mage == null) { Restart(); } // scripts were recompiled while playing
+            if (Sim == null || theirs == null || theirs.mage == null || players.Count == 0) { Restart(); } // scripts were recompiled while playing
             float dt = Time.unscaledDeltaTime;
-            feel.Tick(dt); PlayerControls.Watch((int)Sim.lefty);
+            feel.Tick(dt); foreach (Player p in players) { p.controls.Watch((int)Sim.lefty); } PlayerControls hands = players[0].controls;
             picture.Tick(dt, Sim.sharpness, Sim.smooth_fps > 0.5f);
-            if (AnimationWorkshop.Pressed()) { if (workshop.Open) { workshop.End(); } else { workshop.Begin(moves, feel, new Sim { stance = Sim.ATTACK }, view, Sim.weapon); } Stage(workshop.Open); }
+            if (screen.Open) { Choose(); return; }
+            if (!staged && players.Exists(p => p.controls.PlayersPressed(Sim.couch))) { Still(); screen.Begin(Sim.split_screen > 1.5f); return; }
+            if (Sim.couch && AnimationWorkshop.Pressed()) { Say("The animations are for when you are alone"); } else if (AnimationWorkshop.Pressed()) { if (workshop.Open) { workshop.End(); } else { workshop.Begin(moves, feel, new Sim { stance = Sim.ATTACK }, view, Sim.weapon); } Stage(workshop.Open); }
             if (staged) { if (workshop.Open) { Pose(dt); return; } Stage(false); }
             moves.Tick(dt);
             music.Tick(Practising ? 0 : Sim.matches, Sim.music_volume, Sim.battle_volume, (1f - Mathf.Clamp01(Sim.standoff_hush) * Mathf.SmoothStep(0f, 1f, Sim.tension)) * (1f - 0.65f * Sim.doomIn) * (1f - 0.80f * Sim.killIn), dt);
-            if (PlayerControls.LeftyPressed()) { feel.Save("lefty", ((PlayerControls.Lefty + 1) % 3).ToString()); PlayerControls.Watch((int)Sim.lefty); if (hud != null) { hud.Say(PlayerControls.Lefty == 0 ? "Right-handed: WASD" : PlayerControls.Lefty == 1 ? "Lefty: arrow keys" : "Lefty: arrow keys, mouse buttons swapped"); } }
-            if (PlayerControls.PracticePressed()) { if (Practising) { Sim.StartMatch(enemy); } else { Train(); } }
-            else if (PlayerControls.CombosPressed()) { partner = Sim.training == Sim.COMBOS ? 0 : 1; Train(); }
-            else if (Practising && PlayerControls.PartnerPressed(!(Sim.mageMode && Sim.Magic()))) { partner = (partner + 1) % Partners.Length; Train(); }
-            Sim.Frame(PlayerControls.Read(Sim, dt), dt);
+            if (hands.LeftyPressed()) { feel.Save("lefty", ((hands.Lefty + 1) % 3).ToString()); hands.Watch((int)Sim.lefty); { Say(hands.Lefty == 0 ? "Right-handed: WASD" : hands.Lefty == 1 ? "Lefty: arrow keys" : "Lefty: arrow keys, mouse buttons swapped"); } }
+            if (Sim.couch) { }
+            else if (hands.PracticePressed()) { if (Practising) { Sim.StartMatch(enemy); } else { Train(); } }
+            else if (hands.CombosPressed()) { partner = Sim.training == Sim.COMBOS ? 0 : 1; Train(); }
+            else if (Practising && hands.PartnerPressed(!(Sim.mageMode && Sim.Magic()))) { partner = (partner + 1) % Partners.Length; Train(); }
+            Fight(dt);
 
-            Transform eye = view.transform;
-            eye.SetPositionAndRotation(new Vector3(Sim.eyeX, Sim.eyeY, Sim.eyeZ), Quaternion.Euler(Sim.lookPitch, Sim.lookYaw, Sim.eyeRoll));
-            view.fieldOfView = Sim.fov;
-            arena.Draw(Sim, eye.position);
-            ours.fighter.Carry((int)Sim.sword); theirs.fighter.Carry((int)Sim.enemy_sword); Show(ours, Sim, eye, dt);
+            foreach (Player p in players) { p.Look(); }
+            arena.Draw(Sim, audience);
+            ours.fighter.Carry((int)Sim.sword); theirs.fighter.Carry((int)Sim.enemy_sword); Show(ours, Sim, dt);
             bool fighting = Sim.Fighting(); if (theirs.root.gameObject.activeSelf != fighting) { theirs.root.gameObject.SetActive(fighting); }
             bool witch = Sim.training == 0; if (theirs.mage.gameObject.activeSelf != witch) { theirs.mage.gameObject.SetActive(witch); }
-            if (fighting) { Show(theirs, enemy, eye, dt); }
-            rumble.Tick(dt, Sim.rumble); effects.Draw(Sim, eye, dt * Mathf.Min(1f, this.Sim.tempo * 1.6f));
+            if (fighting) { Show(theirs, enemy, dt); }
+            foreach (Player p in players) { p.rumble.Tick(dt, Sim.rumble); } sound.Tick(); effects.Draw(Sim, audience, dt * Mathf.Min(1f, this.Sim.tempo * 1.6f));
         }
 
         // ---- Practice ----
@@ -130,25 +191,24 @@ namespace SwordAndSpirit.Game
         bool staged;
         void Stage(bool on)
         {
-            rumble.Stop(); staged = on; effects.gameObject.SetActive(!on); ours.mage.gameObject.SetActive(!on); ours.spells.gameObject.SetActive(!on); theirs.root.gameObject.SetActive(!on && Sim.Fighting());
+            Still(); staged = on; effects.gameObject.SetActive(!on); ours.mage.gameObject.SetActive(!on); ours.spells.gameObject.SetActive(!on); theirs.root.gameObject.SetActive(!on && Sim.Fighting());
         }
 
         void Pose(float dt)
         {
-            workshop.Tick(dt); Transform eye = view.transform; arena.Draw(workshop.Figure, eye.position);
-            ours.fighter.Carry(workshop.Carried); ours.fighter.Draw(workshop.Figure, dt); ours.bow.Draw(workshop.Figure, eye, ours.fighter.Torso, dt); ours.spear.Draw(workshop.Figure, eye, dt); ours.slash.Draw(workshop.Figure, eye.position, dt);
+            workshop.Tick(dt); audience[0].mage = false; view.cullingMask = Audience.Mask(audience[0]); arena.Draw(workshop.Figure, audience);
+            ours.fighter.Carry(workshop.Carried); ours.fighter.Draw(workshop.Figure, dt); ours.bow.Draw(workshop.Figure, audience, ours.fighter.Torso, dt); ours.spear.Draw(workshop.Figure, audience, dt); ours.slash.Draw(workshop.Figure, audience, dt);
         }
 
-        void Show(TeamView team, Sim sim, Transform eye, float dt)
+        void Show(TeamView team, Sim sim, float dt)
         {
-            int events = sim.TakeEvents();
-            sound.React(sim, events, sim == Sim); if (sim == Sim) { rumble.React(sim, events); }
+            int events = sim.TakeEvents(); bool mine = Sim.couch ? sim.humans > 0 : sim == Sim;
+            sound.React(sim, events, mine); foreach (Player p in players) { if (p.team == sim) { p.rumble.React(sim, events, sim.Shared() ? p.her : (bool?)null); } p.hud.React(sim, events, p.team == sim ? 0 : 1); } sim.numberCount = 0;
             effects.React(sim, events, team.art, team.attackers);
-            if (hud != null) { hud.React(sim, events, sim == Sim ? 0 : 1); }
             if (sim == Sim && sim.crashes != crashes) { crashes = sim.crashes; Vector3 from = sim.crashFrom.ToWorld(), to = sim.crashTo.ToWorld(); sound.Crash((from + to) * 0.5f); effects.Crash(from, to); }
-            sound.Archery(sim, sim == Sim); effects.Archery(sim, team.art); if (hud != null) { hud.Archery(sim, sim == Sim ? 0 : 1); } sim.noteCount = 0;
+            sound.Archery(sim, mine); effects.Archery(sim, team.art); foreach (Player p in players) { p.hud.Archery(sim, p.team == sim ? 0 : 1); } sim.noteCount = 0;
             dt *= this.Sim.tempo; // cloth and trails hang in the air while time is slow
-            team.fighter.Draw(sim, dt); team.bow.Draw(sim, eye, team.fighter.Torso, dt); team.spear.Draw(sim, eye, dt); team.slash.Draw(sim, eye.position, dt); team.spells.Draw(sim, eye, dt); team.mage.Draw(sim, eye, dt);
+            team.fighter.Draw(sim, dt); team.bow.Draw(sim, audience, team.fighter.Torso, dt); team.spear.Draw(sim, audience, dt); team.slash.Draw(sim, audience, dt); team.spells.Draw(sim, audience, dt); team.mage.Draw(sim, audience, dt);
         }
     }
 }

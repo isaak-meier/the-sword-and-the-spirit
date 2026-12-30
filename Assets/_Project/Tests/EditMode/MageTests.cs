@@ -118,5 +118,44 @@ namespace SwordAndSpirit.Tests
                 Assert.That(us.matchOver, Is.EqualTo(true)); Assert.That(most > Grove.FIRST + 3, Is.EqualTo(true));
             }
         }
+
+        // ---- The chain ----
+        static void Add(Sim us, Sim him, int page, int card) { Go(us, him, new Controls { chainPage = page }); Go(us, him, new Controls { chainCard = card }); }
+
+        [Test]
+        public void AChainIsCastInTheOrderItWasMade()
+        {
+            var (us, him) = Pair(); us.mana_max = us.mana = 400f; Aim(us, -9f, 0f); Add(us, him, 1, 2); Add(us, him, 3, 1); Add(us, him, 1, 1); Assert.That(us.chainCount, Is.EqualTo(3)); Assert.That(us.mana, Is.EqualTo(400f)); // nothing is paid yet
+            var cast = new System.Collections.Generic.List<int>(); int before = us.chainCast; for (int i = 0; i < 90; i++) { Go(us, him, new Controls { light = i % 6 == 0 }); if (us.chainCast > before) { before = us.chainCast; cast.Add(us.castKind); } }
+            Assert.That(string.Join(" ", cast), Is.EqualTo(Sim.LANCE + " " + Sim.SWORDMAN + " " + Sim.STAR)); Assert.That(us.chainCount, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void HoldingTheButtonEmptiesTheChainAndThenStops()
+        {
+            var (us, him) = Pair(); us.mana_max = us.mana = 400f; us.mana_trickle = 0f; Aim(us, -9f, 0f); for (int i = 0; i < 5; i++) { Add(us, him, 1, 1); } int frames = 0; Go(us, him, new Controls { light = true, lightHeld = true }); while (us.chainCount > 0 && frames < 200) { frames++; Go(us, him, new Controls { lightHeld = true }); }
+            Assert.That(frames, Is.LessThan(60)); Assert.That(frames, Is.GreaterThan(20)); float left = us.mana; Go(us, him, new Controls { lightHeld = true }, 60); Assert.That(us.mana, Is.EqualTo(left)); Assert.That(us.chainCast, Is.EqualTo(5));
+        }
+
+        [Test]
+        public void AChainStopsWhereTheManaDoes()
+        {
+            var (us, him) = Pair(); us.mana_trickle = 0f; us.mana = us.star_mana + us.lance_mana + 1f; Aim(us, -9f, 0f); Add(us, him, 1, 1); Add(us, him, 1, 2); Add(us, him, 1, 3); Go(us, him, new Controls { light = true, lightHeld = true }); Go(us, him, new Controls { lightHeld = true }, 60);
+            Assert.That(us.chainCount, Is.EqualTo(1)); Assert.That(us.Card(), Is.EqualTo(Sim.COMET)); us.mana = 100f; Go(us, him, new Controls()); Go(us, him, new Controls { light = true }); Assert.That(us.chainCount, Is.EqualTo(0)); // it waits for her
+        }
+
+        [Test]
+        public void ATowerInAChainCanStillBeShapedWithItsOwnClick()
+        {
+            var (us, him) = Pair(); us.mana = 100f; Aim(us, -9f, 0f); Add(us, him, 2, 1); Add(us, him, 1, 1); Go(us, him, new Controls { light = true, lightHeld = true }); Assert.That(us.holding, Is.True); Go(us, him, new Controls { lightHeld = true, chainPage = 1 }); Go(us, him, new Controls { lightHeld = true, chainCard = 1 }); // she can go on choosing meanwhile, one hand on each
+            Assert.That(us.chainCount, Is.GreaterThan(2)); Go(us, him, new Controls()); Assert.That(us.castKind, Is.EqualTo(Sim.PILLAR));
+        }
+
+        [Test]
+        public void CardsCanBeTakenOffAgainAndTheChainHasAnEnd()
+        {
+            var (us, him) = Pair(); for (int i = 0; i < 20; i++) { Add(us, him, 1, 1); } Assert.That(us.chainCount, Is.EqualTo(us.ChainMost())); Go(us, him, new Controls { unchain = true }); Assert.That(us.chainCount, Is.EqualTo(us.ChainMost() - 1));
+            Go(us, him, new Controls { unchainHeld = true }, 40); Assert.That(us.chainCount, Is.EqualTo(0)); Go(us, him, new Controls { card = 2 }); Go(us, him, new Controls { chain = true }); Assert.That(us.chainCount, Is.EqualTo(1)); Assert.That(us.waiting[0], Is.EqualTo(us.Chosen()));
+        }
     }
 }

@@ -31,7 +31,7 @@ namespace SwordAndSpirit.Presentation
 
             Mesh[] leaves = { Crown(3, false), Crown(8, false), Crown(15, false) }; Mesh[] gold = { leaves[0], leaves[1], leaves[2] };
             ripe = Leaf(art, "Ripe leaves", Spirit, 0.30f); rich = Leaf(art, "Golden leaves", Rich, 0.52f); dull = Leaf(art, "Dull leaves", new Color(0.16f, 0.34f, 0.46f), 0.62f);
-            for (int i = 0; i < crowns.Length; i++) { crowns[i] = Convert.Piece("Crown", leaves[i % 3], ripe, root); crowns[i].gameObject.SetActive(false); skins[i] = NoShadow(crowns[i]); } root.gameObject.SetActive(false);
+            for (int i = 0; i < crowns.Length; i++) { crowns[i] = Convert.Piece("Crown", leaves[i % 3], ripe, root); crowns[i].gameObject.SetActive(false); skins[i] = NoShadow(crowns[i]); } Audience.Put(root, Audience.Mages); root.gameObject.SetActive(false);
         }
 
         static MeshRenderer NoShadow(Transform piece) { MeshRenderer skin = piece.GetComponent<MeshRenderer>(); skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; return skin; }
@@ -95,15 +95,15 @@ namespace SwordAndSpirit.Presentation
         }
 
         // ---- Every frame ----
-        public void Draw(Sim sim, bool seen, GlowSheet glow, Transform view, float time, float dt)
+        public void Draw(Sim sim, GlowSheet glow, Audience audience, float time, float dt)
         {
-            if (root.gameObject.activeSelf != seen) { root.gameObject.SetActive(seen); } if (!seen) { return; } Grove g = sim.tree; Grow(g); float old = g.Size(); Vector3 eye = view.position;
+            int mages = audience.MageBits(); bool seen = mages != 0; if (root.gameObject.activeSelf != seen) { root.gameObject.SetActive(seen); } if (!seen) { return; } glow.For(mages); Grove g = sim.tree; Grow(g); float old = g.Size();
             for (int i = 0; i < Grove.MOST; i++)
             {
                 Bud b = g.buds[i]; bool on = i < g.open && b.grown > 0.55f; if (crowns[i].gameObject.activeSelf != on) { crowns[i].gameObject.SetActive(on); if (!on) { size[i] = 0f; } } if (!on) { continue; }
                 bool full = b.fruit >= 1f, best = full && g.Fresh(i); Material skin = best ? rich : full ? ripe : dull; if (skins[i].sharedMaterial != skin) { skins[i].sharedMaterial = skin; }
-                float want = (b.grown - 0.5f) * 2f * (i == 0 ? 1.15f + 0.8f * old : 1.15f + 0.30f * Mathf.Sin(i * 1.7f)) * (0.72f + 0.28f * b.fruit) * (sim.feeding == i ? 1f - 0.25f * sim.feedT / sim.tree_time : 1f); size[i] = Mathf.Lerp(size[i], want, 1f - Mathf.Exp(-7f * dt));
-                Vector3 at = b.at.ToUnity(); float clear = Mathf.Lerp(0.25f, 1f, Mathf.Clamp01(((at - eye).magnitude - 2.2f) / 3f)); // it draws back from her face
+                float want = (b.grown - 0.5f) * 2f * (i == 0 ? 1.15f + 0.8f * old : 1.15f + 0.30f * Mathf.Sin(i * 1.7f)) * (0.72f + 0.28f * b.fruit) * Left(sim, i) * (sim.rival != null ? Left(sim.rival, i) : 1f); size[i] = Mathf.Lerp(size[i], want, 1f - Mathf.Exp(-7f * dt));
+                Vector3 at = b.at.ToUnity(); float near = 99f; foreach (Viewer v in audience) { if ((mages & v.Bit) != 0) { near = Mathf.Min(near, (at - v.eye.position).magnitude); } } float clear = Mathf.Lerp(0.25f, 1f, Mathf.Clamp01((near - 2.2f) / 3f)); // it draws back from her face
                 crowns[i].SetPositionAndRotation(at + Vector3.up * 0.12f, Quaternion.Euler(4f * Mathf.Sin(time * 0.9f + i), i * 77f, 4f * Mathf.Sin(time * 0.7f + i * 2f))); crowns[i].localScale = Vector3.one * (size[i] * clear);
                 if (!full) { continue; } Color c = best ? Rich : Spirit; float beat = 1f + 0.10f * Mathf.Sin(time * 2.4f + i); glow.Billboard(at, 1.9f * size[i] * clear * beat, c, 0.30f, Glow.Soft); glow.Billboard(at + Vector3.up * 0.1f, 0.42f * size[i] * clear * beat, Color.white, 0.95f, Glow.Soft); if (best) { glow.Billboard(at + Vector3.up * 0.1f, 0.62f * size[i] * clear, c, 0.9f, Glow.Flash, time * 0.5f + i); }
             }
@@ -115,6 +115,14 @@ namespace SwordAndSpirit.Presentation
             {
                 int bud = i * 7 % Mathf.Max(1, g.open); float life = Mathf.Repeat(time * (0.075f + 0.02f * (i % 4)) + i * 0.37f, 1f); Vector3 at = g.buds[bud].at.ToUnity(); at += new Vector3(Mathf.Sin(i * 2.4f) * 1.2f + 0.8f * Mathf.Sin(life * 9f + i), 0f, Mathf.Cos(i * 1.9f) * 1.2f + 0.8f * Mathf.Cos(life * 7f + i)); at.y *= 1f - life; float turn = life * 14f + i; Vector3 along = new Vector3(Mathf.Sin(turn), 0.5f * Mathf.Cos(turn * 0.7f), Mathf.Cos(turn)) * 0.13f; glow.Streak(at - along, at + along, 0.055f, i % 5 == 0 ? Rich : Color.Lerp(Spirit, Color.white, 0.5f), 0.95f * Mathf.Sin(life * Mathf.PI));
             }
+            Drink(sim, g, glow, time); if (sim.rival != null) { Drink(sim.rival, g, glow, time); } glow.ForAll();
+        }
+
+        // A blossom shrinks as somebody drinks from it
+        static float Left(Sim sim, int i) => sim.feeding == i ? 1f - 0.25f * sim.feedT / sim.tree_time : 1f;
+
+        static void Drink(Sim sim, Grove g, GlowSheet glow, float time)
+        {
             if (sim.feeding >= 0) { Vector3 from = g.buds[sim.feeding].at.ToUnity(), her = sim.MageHand().ToUnity(); float k = sim.feedT / sim.tree_time; for (int i = 0; i < 9; i++) { float a = Mathf.Repeat(i / 9f + time * 1.8f, 1f); Vector3 p = Vector3.Lerp(from, her, a * a) + new Vector3(Mathf.Sin(a * 9f + i), Mathf.Cos(a * 7f + i), 0f) * (0.45f * (1f - a)); glow.Billboard(p, 0.16f * (1.2f - a), g.Fresh(sim.feeding) ? Rich : Spirit, 1f, Glow.Flash, time * 5f + i); } glow.Billboard(from, 1.8f - k, Color.white, 0.8f, Glow.Shockwave); }
         }
     }

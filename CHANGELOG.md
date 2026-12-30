@@ -5,6 +5,8 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- Split screen for two to four people on one computer, on M or by holding Menu. Against each other, or side by side against the computer, which plays whoever is left. Each person has the keyboard and mouse or a controller, half the screen, and their own help text, rumble and slow-motion escape
+- Card chains for the mage. F puts the chosen card on the chain; holding F and typing page and card builds long ones quickly. A click casts the next, holding it casts them all, faster than one by one. Cards are paid for as they leave, and a chain stops where the mana does
 - Two ways to end a round. Someone thrown on his back can be finished: get close and press E for a leap and a stab through the heart. He still gets his moment to roll away from the blade. And the cut that takes the last of someone's health is now one slice across the neck, in slow motion, with a little blood. The enemy does both to you. `kill_moves`, `blood` and `kill_camera` in `feel.txt` turn them off or down
 - Someone on his back stays down a little longer (`down_time`, 1.3 seconds), so there is time to reach him
 - The mage plays cards: three pages, ten spells. New ones are the lance, the comet, a pillar as tall as you want, a wall as long as you want, the quake, a boulder you steer, and minions: swordsmen, bowmen and birds. They are real cards in her book: turn the page, choose one, and she pulls it out and burns it. Cast any of them as often as your mana lasts

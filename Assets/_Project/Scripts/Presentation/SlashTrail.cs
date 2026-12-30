@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SwordAndSpirit.Core;
 using UnityEngine;
 
@@ -11,7 +12,7 @@ namespace SwordAndSpirit.Presentation
 
         readonly Vector3[] vertices = new Vector3[(Steps + 1) * 2];
         readonly Color[] colours = new Color[(Steps + 1) * 2];
-        Mesh mesh; MeshRenderer view; Color colour;
+        readonly List<Mesh> meshes = new List<Mesh>(); readonly List<MeshRenderer> views = new List<MeshRenderer>(); Vector2[] uv, kind; int[] triangles; Material ink; Color colour;
         float age = 1f;
 
         public void Build(ArtSet art)
@@ -25,29 +26,32 @@ namespace SwordAndSpirit.Presentation
                 int a = i * 2, t = i * 6;
                 triangles[t] = a; triangles[t + 1] = a + 1; triangles[t + 2] = a + 2; triangles[t + 3] = a + 2; triangles[t + 4] = a + 1; triangles[t + 5] = a + 3;
             }
-            mesh = new Mesh { name = "Slash" }; mesh.MarkDynamic();
-            mesh.vertices = vertices; mesh.colors = colours; mesh.SetUVs(0, uv); mesh.SetUVs(1, kind); mesh.triangles = triangles;
-            view = Convert.Piece("Slash", mesh, art.effects, transform).GetComponent<MeshRenderer>();
-            view.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            view.enabled = false;
+            this.uv = uv; this.kind = kind; this.triangles = triangles; ink = art.effects; Another();
         }
 
-        public void Draw(Sim sim, Vector3 eye, float dt)
+        // One for every person, because a thrust turns its broad side to whoever looks at it
+        void Another()
         {
-            float progress = sim.state == Sim.CUT ? sim.CutProgress() : -1f;
+            var mesh = new Mesh { name = "Slash" }; mesh.MarkDynamic(); mesh.vertices = vertices; mesh.colors = colours; mesh.SetUVs(0, uv); mesh.SetUVs(1, kind); mesh.triangles = triangles;
+            MeshRenderer view = Convert.Piece("Slash", mesh, ink, transform).GetComponent<MeshRenderer>(); view.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; view.enabled = false; view.gameObject.layer = Audience.Only(views.Count); views.Add(view); meshes.Add(mesh);
+        }
+
+        public void Draw(Sim sim, Audience audience, float dt)
+        {
+            while (views.Count < audience.Count) { Another(); } float progress = sim.state == Sim.CUT ? sim.CutProgress() : -1f;
             if ((sim.weapon == Sim.SPEAR && sim.cut == Sim.THRUST) || sim.stabbing) { progress = -1f; } // the throw is a beam: see BowView
             float path = progress > 0f ? sim.BladePath(progress * sim.Active(sim.cut)) : 0f;
-            if (progress > 0f && progress < 1.25f) { age = 0f; Trace(sim, path, eye); }
+            if (progress > 0f && progress < 1.25f) { age = 0f; foreach (Viewer v in audience) { Trace(meshes[v.index], sim, path, v.eye.position); } }
             else if (sim.freeze <= 0f) { age += dt; }
 
-            view.enabled = age < FadeTime;
-            if (!view.enabled) { return; }
+            bool on = age < FadeTime; for (int i = 0; i < views.Count; i++) { views[i].enabled = on && i < audience.Count; }
+            if (!on) { return; }
             Color c = colour; c.a = 1f - age / FadeTime;
             for (int i = 0; i < colours.Length; i++) { colours[i] = c; }
-            mesh.colors = colours;
+            for (int i = 0; i < audience.Count; i++) { meshes[i].colors = colours; }
         }
 
-        void Trace(Sim sim, float now, Vector3 eye)
+        void Trace(Mesh mesh, Sim sim, float now, Vector3 eye)
         {
             for (int i = 0; i <= Steps; i++)
             {

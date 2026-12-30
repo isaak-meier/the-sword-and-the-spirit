@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SwordAndSpirit.Core;
 using UnityEngine;
 
@@ -14,11 +15,18 @@ namespace SwordAndSpirit.Presentation
         readonly Vector3[] vertices = new Vector3[Most * 4], motes = new Vector3[Motes];
         readonly Color[] colours = new Color[Most * 4];
         readonly Vector2[] kinds = new Vector2[Most * 4];
-        Mesh mesh; ArtSet art, own; int next; float owed, trailOwed; bool warned;
+        readonly List<Mesh> meshes = new List<Mesh>(); ArtSet art, own; int next; float owed, trailOwed; bool warned;
 
         public void Build(ArtSet set)
         {
             art = own = set;
+            Another();
+            for (int i = 0; i < Motes; i++) { motes[i] = new Vector3(Random.Range(-13f, 13f), Random.Range(0.1f, 4f), Random.Range(-13f, 13f)); }
+        }
+
+        // Everyone gets a sheet of their own, because sparks face whoever looks at them
+        void Another()
+        {
             var uv = new Vector2[Most * 4]; var triangles = new int[Most * 6];
             for (int i = 0; i < Most; i++)
             {
@@ -26,12 +34,12 @@ namespace SwordAndSpirit.Presentation
                 int v = i * 4, t = i * 6;
                 triangles[t] = v; triangles[t + 1] = v + 1; triangles[t + 2] = v + 2; triangles[t + 3] = v; triangles[t + 4] = v + 2; triangles[t + 5] = v + 3;
             }
-            mesh = new Mesh { name = "Effects" }; mesh.MarkDynamic();
+            var mesh = new Mesh { name = "Effects" }; mesh.MarkDynamic();
             mesh.vertices = vertices; mesh.colors = colours; mesh.SetUVs(0, uv); mesh.SetUVs(1, kinds); mesh.triangles = triangles;
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 400f);
             Transform view = Convert.Piece("Effects", mesh, art.effects, transform);
             view.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            for (int i = 0; i < Motes; i++) { motes[i] = new Vector3(Random.Range(-13f, 13f), Random.Range(0.1f, 4f), Random.Range(-13f, 13f)); }
+            view.gameObject.layer = Audience.Only(meshes.Count); meshes.Add(mesh);
         }
 
         /// <param name="look">the colours of the team these events happened to</param>
@@ -206,46 +214,51 @@ namespace SwordAndSpirit.Presentation
 
         void Add(Bit bit) { bits[next] = bit; next = (next + 1) % (Most - Motes); }
 
-        public void Draw(Sim sim, Transform eye, float dt)
+        public void Draw(Sim sim, Audience audience, float dt)
         {
-            if (sim.freeze > 0f) { dt *= 0.15f; } // everything holds its breath on a hit
-            Vector3 right = eye.right, up = eye.up, look = eye.forward;
+            while (meshes.Count < audience.Count) { Another(); } if (sim.freeze > 0f) { dt *= 0.15f; } // everything holds its breath on a hit
             Flow(sim, dt); if (sim.rival != null) { Flow(sim.rival, dt); Warn(sim.rival); Fling(sim, dt); Fling(sim.rival, dt); }
-            for (int i = 0; i < Most; i++)
+            for (int i = 0; i < Most - Motes; i++) { Move(ref bits[i], dt); }
+            for (int i = 0; i < Motes; i++) { float t = Time.time * 0.5f + i; motes[i] += new Vector3(0.7f + 0.4f * Mathf.Sin(t), 0.12f * Mathf.Sin(t * 2.1f), 0.25f * Mathf.Cos(t * 1.3f)) * dt; if (motes[i].x > 13f) { motes[i] = new Vector3(-13f, Random.Range(0.1f, 4f), Random.Range(-13f, 13f)); } }
+            foreach (Viewer v in audience)
             {
-                if (i >= Most - Motes) { DrawMote(i, i - (Most - Motes), right, up, dt); continue; }
-                ref Bit b = ref bits[i];
-                b.age += dt;
-                if (b.life <= 0f || b.age >= b.life) { Hide(i); continue; }
-                if (b.stain)
-                {
-                    float grow = b.size * Mathf.Min(1f, 0.25f + 0.75f * Mathf.Sqrt(b.age / Mathf.Max(0.05f, b.size * 4f))), left = b.age / b.life; Color dry = b.colour; dry.a = Mathf.Clamp01((1f - left) * 3f); Quad(i, b.at, Vector3.right * grow, Vector3.forward * grow * 0.86f, dry, Kind.Dust, i * 0.37f); continue;
-                }
-                b.speed *= Mathf.Exp(-b.drag * dt); b.speed += Vector3.down * (b.fall * dt); b.at += b.speed * dt;
-                if (b.drop > 0f) { if (b.at.y < b.floor + 0.02f) { b = new Bit { at = new Vector3(b.at.x, b.floor + 0.02f, b.at.z), life = 6f, size = b.drop, colour = b.colour, kind = Kind.Dust, stain = true }; } }
-                else if (b.at.y < 0.03f) { b.at.y = 0.03f; b.speed.y = Mathf.Abs(b.speed.y) * 0.3f; }
-                float k = b.age / b.life; Color c = b.colour; Vector3 a = right, u = up; float w = b.size, h = b.size;
-                if (b.line.sqrMagnitude > 0f) { a = b.line.normalized; u = Vector3.Cross(look, a).normalized; w = b.line.magnitude * (0.55f + 0.45f * Mathf.Sqrt(k)); h = b.size * (1f - k); }
-                else if (b.kind == Kind.Streak)
-                {
-                    Vector3 way = Vector3.ProjectOnPlane(b.speed, look);
-                    a = way.sqrMagnitude > 1e-4f ? way.normalized : right; u = Vector3.Cross(look, a);
-                    w = b.size + b.speed.magnitude * b.stretch * (1f - k); h = b.size * (1f - k * 0.7f);
-                }
-                else if (b.kind == Kind.Dust) { w = h = b.size * (0.55f + 0.75f * Mathf.Sqrt(k)); c.a = 1f - k; }
-                else if (b.kind == Kind.Ring) { if (!b.upright) { a = Vector3.right; u = Vector3.forward; } w = h = b.size * (0.15f + 0.85f * Mathf.Sqrt(k)); c.a = (1f - k) * (1f - k); }
-                else { w = h = b.size * (0.7f + 0.5f * k); c.a = 1f - k; }
-                Quad(i, b.at, a * w, u * h, c, b.kind, i * 0.37f);
+                Vector3 right = v.eye.right, up = v.eye.up, look = v.eye.forward; for (int i = 0; i < Most; i++) { if (i >= Most - Motes) { DrawMote(i, i - (Most - Motes), right, up); } else { DrawBit(i, right, up, look); } }
+                Mesh mesh = meshes[v.index]; mesh.vertices = vertices; mesh.colors = colours; mesh.SetUVs(1, kinds);
             }
-            mesh.vertices = vertices; mesh.colors = colours; mesh.SetUVs(1, kinds);
         }
 
-        void DrawMote(int slot, int i, Vector3 right, Vector3 up, float dt)
+        static void Move(ref Bit b, float dt)
         {
-            float t = Time.time * 0.5f + i;
-            motes[i] += new Vector3(0.7f + 0.4f * Mathf.Sin(t), 0.12f * Mathf.Sin(t * 2.1f), 0.25f * Mathf.Cos(t * 1.3f)) * dt;
-            if (motes[i].x > 13f) { motes[i] = new Vector3(-13f, Random.Range(0.1f, 4f), Random.Range(-13f, 13f)); }
-            float turn = t * 3f; Vector3 a = right * Mathf.Cos(turn) + up * Mathf.Sin(turn), u = up * Mathf.Cos(turn) - right * Mathf.Sin(turn);
+            b.age += dt; if (b.life <= 0f || b.age >= b.life || b.stain) { return; }
+            b.speed *= Mathf.Exp(-b.drag * dt); b.speed += Vector3.down * (b.fall * dt); b.at += b.speed * dt;
+            if (b.drop > 0f) { if (b.at.y < b.floor + 0.02f) { b = new Bit { at = new Vector3(b.at.x, b.floor + 0.02f, b.at.z), life = 6f, size = b.drop, colour = b.colour, kind = Kind.Dust, stain = true }; } }
+            else if (b.at.y < 0.03f) { b.at.y = 0.03f; b.speed.y = Mathf.Abs(b.speed.y) * 0.3f; }
+        }
+
+        void DrawBit(int i, Vector3 right, Vector3 up, Vector3 look)
+        {
+            ref Bit b = ref bits[i]; if (b.life <= 0f || b.age >= b.life) { Hide(i); return; }
+            if (b.stain)
+            {
+                float grow = b.size * Mathf.Min(1f, 0.25f + 0.75f * Mathf.Sqrt(b.age / Mathf.Max(0.05f, b.size * 4f))), left = b.age / b.life; Color dry = b.colour; dry.a = Mathf.Clamp01((1f - left) * 3f); Quad(i, b.at, Vector3.right * grow, Vector3.forward * grow * 0.86f, dry, Kind.Dust, i * 0.37f); return;
+            }
+            float k = b.age / b.life; Color c = b.colour; Vector3 a = right, u = up; float w = b.size, h = b.size;
+            if (b.line.sqrMagnitude > 0f) { a = b.line.normalized; u = Vector3.Cross(look, a).normalized; w = b.line.magnitude * (0.55f + 0.45f * Mathf.Sqrt(k)); h = b.size * (1f - k); }
+            else if (b.kind == Kind.Streak)
+            {
+                Vector3 way = Vector3.ProjectOnPlane(b.speed, look);
+                a = way.sqrMagnitude > 1e-4f ? way.normalized : right; u = Vector3.Cross(look, a);
+                w = b.size + b.speed.magnitude * b.stretch * (1f - k); h = b.size * (1f - k * 0.7f);
+            }
+            else if (b.kind == Kind.Dust) { w = h = b.size * (0.55f + 0.75f * Mathf.Sqrt(k)); c.a = 1f - k; }
+            else if (b.kind == Kind.Ring) { if (!b.upright) { a = Vector3.right; u = Vector3.forward; } w = h = b.size * (0.15f + 0.85f * Mathf.Sqrt(k)); c.a = (1f - k) * (1f - k); }
+            else { w = h = b.size * (0.7f + 0.5f * k); c.a = 1f - k; }
+            Quad(i, b.at, a * w, u * h, c, b.kind, i * 0.37f);
+        }
+
+        void DrawMote(int slot, int i, Vector3 right, Vector3 up)
+        {
+            float t = Time.time * 0.5f + i, turn = t * 3f; Vector3 a = right * Mathf.Cos(turn) + up * Mathf.Sin(turn), u = up * Mathf.Cos(turn) - right * Mathf.Sin(turn);
             Color c = art.stripe; c.a = 0.8f;
             Quad(slot, motes[i], a * 0.028f, u * (0.012f * (0.4f + Mathf.Abs(Mathf.Sin(t * 4f)))), c, Kind.Streak, 0f);
         }

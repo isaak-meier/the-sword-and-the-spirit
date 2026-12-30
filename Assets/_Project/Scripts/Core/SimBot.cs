@@ -29,7 +29,7 @@ public partial class Brain
     // ---- The swordsman ----
     public Controls Fight(Sim me)
     {
-        Controls c = new Controls(); Sim r = me.rival; float dt = Sim.TICK; left = left - dt; pressed = pressed + dt; leapT = leapT - dt; dodgeT = dodgeT + dt; pressure = M.Max(0.0f, pressure - 0.22f * dt); if (me.stoneBase != 0) { me.swordTell = counter ? me.enemy_tell * 0.35f : me.enemy_tell; } if (me.fallen || r.fallen) { return c; }
+        Controls c = new Controls(); Sim r = me.rival; float dt = Sim.TICK; left = left - dt; pressed = pressed + dt; leapT = leapT - dt; dodgeT = dodgeT + dt; pressure = M.Max(0.0f, pressure - 0.22f * dt); if (me.Handicapped()) { me.swordTell = counter ? me.enemy_tell * 0.35f : me.enemy_tell; } if (me.fallen || r.fallen) { return c; }
 
         if (plan == LEAP) { return Leap(me, r, c); }
         // Who to go for: usually the other swordsman; a spirit that is close; or their mage while she lies on the ground

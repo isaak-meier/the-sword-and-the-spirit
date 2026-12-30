@@ -269,6 +269,8 @@ spirit_every = 1.2          # spirit: seconds between casts
 
 # ---- Mage's cards, mana, minions and the spirit tree ----
 card_every = 0.25           # seconds between two spells
+chain_every = 0.17          # the same for cards from a chain. Below 0.10 nothing changes
+chain_most = 8              # how many cards a chain can hold, 12 at the most
 mana_max = 100              # most mana she can hold
 mana_start = 60             # mana at the start of a round
 mana_trickle = 1.0          # mana that comes back by itself, per second. The rest comes from the tree
@@ -366,6 +368,10 @@ swing_volume = 0.8          # loudness of the sword swing. 0 = off
 music_volume = 0.35         # loudness of the practice music. 0 = off
 battle_volume = 0.3         # loudness of the battle music. 0 = off
 swing_lead = 0.10           # seconds the swing sound starts before the blade moves. Raise it if the sound feels late
+
+# ---- Split screen ----
+split_screen = 1            # two players. 1 = side by side, 2 = one above the other. V or Y on the players screen (M) changes it
+split_view = 10             # side by side: degrees more to see, because half a screen is narrow
 
 # ---- Hands: lefty keys and the controller ----
 lefty = 0                   # which hand is on the keys. 0 = left hand on WASD, 1 = right hand on the arrow keys, 2 = the same with the mouse buttons swapped. L switches while you play

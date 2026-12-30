@@ -6,12 +6,12 @@ namespace SwordAndSpirit.Presentation
     /// <summary>The mage's spells in the arena: the aiming circle, stars in flight, raised stones and spirits.</summary>
     public class SpellView : MonoBehaviour
     {
-        Transform[] spirits, foes; Material[] foeSkin; StoneView stones; GlowSheet glow; MagicView magic; ArtSet art; bool enemy; Color attackers; static readonly Color Danger = new Color(1f, 0.22f, 0.26f);
+        Transform[] spirits, foes; Material[] foeSkin; StoneView stones; GlowSheet glow; MagicView magic; ArtSet art; bool enemy; Color attackers, theirs; static readonly Color Danger = new Color(1f, 0.22f, 0.26f);
 
         /// <param name="other">the other team's art. Spirits in a team's list of attackers belong to the other team</param>
         public void Build(Sim sim, ArtSet set, ArtSet other, bool enemy)
         {
-            art = set; this.enemy = enemy; attackers = enemy ? other.spells[Sim.SPIRIT] : new Color(1f, 0.30f, 0.38f); glow = new GlowSheet("Spell glow", art, transform, 90);
+            art = set; this.enemy = enemy; theirs = enemy ? other.slash : Danger; attackers = enemy ? other.spells[Sim.SPIRIT] : new Color(1f, 0.30f, 0.38f); glow = new GlowSheet("Spell glow", art, transform, 90);
             if (!enemy) { stones = new StoneView(sim, art, other, transform); } spirits = new Transform[3]; foes = new Transform[5]; foeSkin = new Material[5];
             for (int i = 0; i < spirits.Length; i++) { spirits[i] = Convert.Piece("Spirit", art.spirit, art.character, transform); }
             Mesh angry = enemy ? art.spirit : Angry(art.spirit);
@@ -26,16 +26,16 @@ namespace SwordAndSpirit.Presentation
             mesh.colors = lit; mesh.SetUVs(1, rg); mesh.SetUVs(2, b); return mesh;
         }
 
-        public void Draw(Sim sim, Transform view, float dt)
+        public void Draw(Sim sim, Audience audience, float dt)
         {
-            float time = Time.time; glow.Begin(view);
-            if (sim.mageMode) { if (!sim.Magic()) { DrawAim(sim, time); } if (sim.rival != null) { Mark(sim, art.slash, time); Mark(sim.rival, Danger, time); } }
-            if (stones != null) { stones.Draw(sim, glow, dt); } if (enemy) { DrawDanger(sim, time); }
+            float time = Time.time; glow.Begin(audience); Viewer her = audience.Mage(sim);
+            if (her != null) { glow.For(her.Bit); if (!sim.Magic()) { DrawAim(sim, time); } if (sim.rival != null) { Mark(sim, art.slash, time); Mark(sim.rival, theirs, time); } glow.ForAll(); }
+            if (stones != null) { stones.Draw(sim, glow, dt); } glow.For(sim.rival != null ? audience.TeamBits(sim.rival) | (enemy ? Audience.Everyone & ~audience.TeamBits(sim) : 0) : 0); DrawDanger(sim, time); glow.ForAll();
             for (int i = 0; i < foes.Length; i++) { DrawFoe(sim, i, time); }
-            if (sim.warding && !sim.mageMode) { DrawWard(sim, view, time); }
+            if (sim.warding) { glow.For(her == null ? Audience.Everyone : ~her.Bit); DrawWard(sim, time); glow.ForAll(); }
             for (int i = 0; i < spirits.Length; i++) { DrawSpirit(sim, i, time); }
             for (int i = 0; i < sim.stars.Length; i++) { DrawStar(sim, i, time); }
-            glow.End(); magic.Draw(sim, view, dt);
+            glow.End(); magic.Draw(sim, audience, dt);
         }
 
         // From up high the swordsmen are small. A ring under each shows who is who.
@@ -82,7 +82,7 @@ namespace SwordAndSpirit.Presentation
             if (f.hunter) { Vector3 back = -f.v.ToUnity() * 0.16f; for (int k = 0; k < 3; k++) { Vector3 off = foes[i].right * (0.14f * (k - 1)); glow.Streak(at + Vector3.up * 0.3f + off, at + Vector3.up * 0.3f + off * 0.4f + back, 0.05f, red, 0.7f); } }
         }
 
-        void DrawWard(Sim sim, Transform view, float time)
+        void DrawWard(Sim sim, float time)
         {
             var at = new Vector3(sim.mageX, sim.mageY - 0.7f, sim.mageZ); glow.Billboard(at, 1.35f, WardColour, 0.8f, Glow.MagicCircle, time); glow.Billboard(at, 1.7f, WardColour, 0.4f, Glow.Soft);
         }

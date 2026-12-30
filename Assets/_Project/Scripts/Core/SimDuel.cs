@@ -56,7 +56,7 @@ public partial class Sim
     {
         if (matchOver) { matches = matches + 1; wins = 0; rival.wins = 0; matchOver = false; }
         ClearStones();
-        rival.swordTell = enemy_tell; rival.spellTell = enemy_spell_tell; rival.brain.skill = enemy_skill; brain.skill = partner_skill;
+        rival.swordTell = enemy_tell; rival.spellTell = enemy_spell_tell; rival.brain.skill = enemy_skill; brain.skill = partner_skill; if (couch) { swordTell = enemy_tell; spellTell = enemy_spell_tell; brain.skill = Handicapped() ? enemy_skill : partner_skill; rival.brain.skill = rival.Handicapped() ? enemy_skill : partner_skill; }
         if (training > 0) { NewTraining(); return; }
         Reset(-START_Z, 0.0f); rival.Reset(START_Z, 180.0f); phase = READY; phaseT = 0.0f; rival.phase = READY; lastWinner = 0;
     }
@@ -78,15 +78,15 @@ public partial class Sim
     void StepTeams(Controls sword, Controls mage)
     {
         if (training > 0) { StepTraining(sword, mage); return; }
-        Sim r = rival; phaseT = phaseT + TICK; robot = mageMode || autoplay; mageDriven = autoplay || (!mageMode && partner_helps > 0.5f); Controls none = new Controls(); Controls theirSword = none; Controls theirMage = none;
+        Sim r = rival; phaseT = phaseT + TICK; robot = mageMode || autoplay; mageDriven = autoplay || (!mageMode && partner_helps > 0.5f); if (couch) { Seats(); r.Seats(); } Controls none = new Controls(); Controls theirSword = none; Controls theirMage = none;
         if (phase == READY)
         {
             sword = none; mage = none; if (phaseT > round_wait) { phase = FIGHT; phaseT = 0.0f; }
         }
         else if (phase == FIGHT)
         {
-            if (robot && (autoplay || partner_helps > 0.5f)) { sword = brain.Fight(this); } if (mageDriven) { mage = brain.Cast(this); }
-            theirSword = r.brain.Fight(r); theirMage = r.brain.Cast(r);
+            if (robot && (autoplay || (couch ? Helped() : partner_helps > 0.5f))) { sword = brain.Fight(this); } if (mageDriven) { mage = brain.Cast(this); }
+            theirSword = couch && !(r.robot && r.Helped()) ? r.held : r.brain.Fight(r); theirMage = couch && !r.mageDriven ? r.mageHeld : r.brain.Cast(r);
         }
         r.phase = phase; r.phaseT = phaseT;
         Step(sword); StepMage(mage, TICK); r.Step(theirSword); r.StepMage(theirMage, TICK);

@@ -27,8 +27,9 @@ public struct Controls
     public bool block; public bool jumpHeld; public bool lightHeld; public bool thrustHeld; // held
     public bool swap; public int spell; public int weapon; // weapon = 1 sword, 2 bow, 3 spear, 0 = no change. swap = change character. spell = 1, 2 or 3 to pick one, 0 = no change
     public bool foes;                            // turn enemy spirits on or off
-    public int card; public int cardStep; public int cardOn; // cardOn = the next one on this page.
-                                                 // the mage: open page 1 to 3, 0 = none. cardStep = one card on or back
+    public int card; public int cardStep; public int cardOn; // the mage: open page 1 to 3, again for its next card. cardStep = one card on or back. cardOn = the same, but only on this page
+    public bool chain; public int chainPage; public int chainCard; // put the chosen card on the chain. Or by number: turn to a page, then add one of its cards, both from 1
+    public bool unchain; public bool unchainHeld; // take the last one off again. Held: all of them
     public bool sink;                            // held: the mage drifts down
     public bool pad;                             // a controller is in use
     public bool mouseLook;                       // look came from a mouse (the no-dot mode reads flicks from it)
@@ -115,6 +116,8 @@ public partial class Sim
     public float ward_cost = 24.0f; // mage's shield: strength lost per hit it stops
     public float ward_perfect = 0.25f; // mage's shield: seconds after raising it that throw the attacker back
     public float card_every = 0.25f; // seconds between two spells
+    public float chain_every = 0.17f; // the same for cards from a chain
+    public float chain_most = 8.0f; // how many cards a chain can hold, 12 at the most
     public float mana_max = 100.0f; // most mana she can hold
     public float mana_start = 60.0f; // mana at the start of a round
     public float mana_trickle = 1.0f; // mana that comes back by itself, per second. The rest comes from the tree
@@ -372,6 +375,8 @@ public partial class Sim
     public float cam_shake = 1.0f; // shake and tilt on hits. 0 = off
     public float cam_dash_zoom = 9.0f; // how much the view widens on a dash. 0 = off
     public float cam_fov = 64.0f; // degrees
+    public float split_screen = 1.0f; // two players: 1 = side by side, 2 = one above the other. The players screen (M) saves it here
+    public float split_view = 10.0f; // two players side by side: degrees more to see, because half a screen is narrow
     public float lefty = 0.0f; // which hand is on the keys. 0 = left hand on WASD, 1 = right hand on the arrow keys, 2 = the same with the mouse buttons swapped. L switches while you play
     public float rumble = 1.0f; // how strongly the controller shakes. 0 = off
     public float pad_dot = 1.45f; // controller only: how much bigger the dot of a deadly moment counts, because a stick is slower than a mouse
@@ -495,6 +500,8 @@ public partial class Sim
         if (name == "third_arc") { third_arc = value; return true; }
         if (name == "third_damage") { third_damage = value; return true; }
         if (name == "card_every") { card_every = value; return true; }
+        if (name == "chain_every") { chain_every = value; return true; }
+        if (name == "chain_most") { chain_most = value; return true; }
         if (name == "mana_max") { mana_max = value; return true; }
         if (name == "mana_start") { mana_start = value; return true; }
         if (name == "mana_trickle") { mana_trickle = value; return true; }
@@ -704,6 +711,8 @@ public partial class Sim
         if (name == "cam_shake") { cam_shake = value; return true; }
         if (name == "cam_dash_zoom") { cam_dash_zoom = value; return true; }
         if (name == "cam_fov") { cam_fov = value; return true; }
+        if (name == "split_screen") { split_screen = value; return true; }
+        if (name == "split_view") { split_view = value; return true; }
         if (name == "lefty") { lefty = value; return true; }
         if (name == "rumble") { rumble = value; return true; }
         if (name == "pad_dot") { pad_dot = value; return true; }
@@ -795,8 +804,22 @@ public partial class Sim
         if (c.swap) { SwapTo(!mageMode); }
         if (Fighting() && matchOver && phaseT > 1.5f && (c.light || c.jump)) { NewRound(); c.light = false; c.jump = false; }
         if (c.foes && !Fighting()) { foesOn = !foesOn; foeT = foe_every; if (!foesOn) { for (int i = 0; i < foes.Length; i++) { foes[i].on = false; } } }
-        float keyWasX = c.moveX; float keyWasY = c.moveY; if (doomer != null && !robot && !mageMode) { DoomInput(ref c, dt); } wasX = keyWasX; wasY = keyWasY; if (rival != null && rival.doomer != null) { rival.doomAge = rival.doomAge + dt; }
-        mageHeld = MageInput(c, dt); if (mageMode) { c = new Controls(); } // whoever you are not playing stands still
+        Hear(c, c, dt);
+        tempo = Pace(dt); bank = bank + dt * tempo;
+        while (bank >= TICK)
+        {
+            if (Fighting()) { StepTeams(held, mageHeld); } else { Step(held); StepMage(mageHeld, TICK); } Spent();
+            bank = bank - TICK;
+        }
+        alpha = bank / TICK; if (Fighting()) { rival.alpha = alpha; rival.BuildFigure(dt); if (rival.shake > 0.0f) { AddShake(rival.shake * 0.35f); rival.shake = 0.0f; } }
+        See(dt);
+    }
+
+    // What the player's hands do to the camera, and which presses wait for the next step. m = the controls of whoever plays the mage
+    void Hear(Controls c, Controls m, float dt)
+    {
+        float keyWasX = c.moveX; float keyWasY = c.moveY; if (doomer != null && !robot && !mageMode) { DoomInput(ref c, dt); } wasX = keyWasX; wasY = keyWasY; if (rival != null && rival.doomer != null && rival.robot) { rival.doomAge = rival.doomAge + dt; }
+        mageHeld = MageInput(m, dt); if (mageMode) { c = new Controls(); } // whoever you are not playing stands still
         bool draw = cut_angle > 1.5f && DotWanted(c);
         if (!draw) { drawing = false; }
         if (draw && c.light) { drawing = true; drawX = dotX; drawY = dotY; }
@@ -827,14 +850,18 @@ public partial class Sim
         held.moveX = c.moveX; held.moveY = c.moveY; held.block = c.block; held.jumpHeld = c.jumpHeld; held.lightHeld = c.lightHeld; held.thrustHeld = c.thrustHeld; if (c.weapon > 0) { held.weapon = c.weapon; }
         held.light = held.light || c.light; held.heavy = held.heavy || c.heavy; held.thrust = held.thrust || c.thrust;
         held.dash = held.dash || c.dash; held.jump = held.jump || c.jump;
-        tempo = Pace(dt); bank = bank + dt * tempo;
-        while (bank >= TICK)
-        {
-            if (Fighting()) { StepTeams(held, mageHeld); } else { Step(held); StepMage(mageHeld, TICK); } mageHeld.light = false; mageHeld.spell = 0; mageHeld.heavy = false; mageHeld.thrust = false; mageHeld.card = 0; mageHeld.cardStep = 0; mageHeld.cardOn = 0;
-            held.light = false; held.heavy = false; held.thrust = false; held.dash = false; held.jump = false; held.weapon = 0;
-            bank = bank - TICK;
-        }
-        alpha = bank / TICK; if (Fighting()) { rival.alpha = alpha; rival.BuildFigure(dt); if (rival.shake > 0.0f) { AddShake(rival.shake * 0.35f); rival.shake = 0.0f; } }
+    }
+
+    // The steps have used these presses up
+    void Spent()
+    {
+        mageHeld.light = false; mageHeld.spell = 0; mageHeld.heavy = false; mageHeld.thrust = false; mageHeld.card = 0; mageHeld.cardStep = 0; mageHeld.cardOn = 0; mageHeld.chain = false; mageHeld.chainPage = 0; mageHeld.chainCard = 0; mageHeld.unchain = false;
+        held.light = false; held.heavy = false; held.thrust = false; held.dash = false; held.jump = false; held.weapon = 0;
+    }
+
+    // Moves the camera to where this frame is seen from
+    void See(float dt)
+    {
         Camera(dt);
         Aim(); BowAim();
         MageCamera(dt);
@@ -1517,7 +1544,7 @@ public partial class Sim
         if (charging) { shake = M.Max(shake, 0.34f * charge * charge); }
         if (aimIn > 0.0f) { want = want * (1.0f - aimIn) - (9.0f + 7.0f * Drawn()) * aimIn; }
         want = want - standoff_zoom * Smooth(tension) * (1.0f - doomIn) - 13.0f * doomIn - 9.0f * killIn;
-        fovKick = fovKick + (want - fovKick) * (1.0f - M.Exp(-16.0f * dt)); fov = cam_fov + fovKick;
+        fovKick = fovKick + (want - fovKick) * (1.0f - M.Exp(-16.0f * dt)); fov = cam_fov + fovMore + fovKick;
     }
 
     // ---- Small helpers ----

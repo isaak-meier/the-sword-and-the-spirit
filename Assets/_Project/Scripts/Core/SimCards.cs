@@ -6,7 +6,7 @@ public partial class Sim
     public const int LANCE = 3, COMET = 4, PILLAR = 5, WALL = 6, QUAKE = 7, BOULDER = 8, SWORDMAN = 9, BOWMAN = 10, BIRD = 11, KINDS = 12; // star, stone and spirit are 0 to 2
     public static readonly int[][] Pages = { new[] { STAR, LANCE, COMET }, new[] { PILLAR, WALL, QUAKE, BOULDER }, new[] { SWORDMAN, BOWMAN, BIRD } };
     public static int PageOf(int kind) { return kind < SPELLS ? kind : kind <= COMET ? 0 : kind <= BOULDER ? 1 : 2; }
-    public const int NOTE_DRY = 30, NOTE_CARD = 31, NOTE_MANA = 32, NOTE_BLINK = 33, NOTE_SNARED = 34, NOTE_ORDER = 35, NOTE_MARK = 36, NOTE_TRAP = 37, NOTE_LANCE = 38, NOTE_QUAKE = 39, NOTE_BOLT = 40;
+    public const int NOTE_DRY = 30, NOTE_CARD = 31, NOTE_MANA = 32, NOTE_BLINK = 33, NOTE_SNARED = 34, NOTE_ORDER = 35, NOTE_MARK = 36, NOTE_TRAP = 37, NOTE_LANCE = 38, NOTE_QUAKE = 39, NOTE_BOLT = 40, NOTE_CHAIN = 41, NOTE_UNCHAIN = 42;
 
     public float mana = 60.0f;
     public int[] picked = new int[3];                                                  // the card she last used on each page. The open page is spell
@@ -17,8 +17,17 @@ public partial class Sim
     public bool Magic() { return Rules(); }
     float CardRoll() { cardDice = unchecked(cardDice * 1664525u + 1013904223u); return (cardDice >> 8) / 16777216.0f; }
 
-    // The card she would cast now
-    public int Card() { return Pages[spell][picked[spell]]; }
+    // The chain: cards she has pulled out of the book already, waiting in the air. The first in is the first out. They are paid for when they leave
+    public const int CHAIN = 12;
+    public int[] waiting = new int[CHAIN]; public int chainCount = 0; public int chainCast = 0; public float chainT = 9.0f; // chainCast = how many have ever left it. chainT = seconds since it last changed
+    public bool fromChain = false; bool running = false; float wishT = 0.0f; float clearT = 0.0f;           // fromChain = the card in the air came from it. running = the button is still down, so the next one follows
+    public int ChainMost() { return (int)Clamp(chain_most, 1.0f, (float)CHAIN); }
+    public float ChainCost() { float all = 0.0f; for (int i = 0; i < chainCount; i++) { all = all + Cost(waiting[i]); } return all; }
+    public float Lead() { return fromChain ? 0.10f : CAST_LEAD; }
+
+    // The card she chose in the book, and the one she would cast now
+    public int Chosen() { return Pages[spell][picked[spell]]; }
+    public int Card() { return chainCount > 0 ? waiting[0] : Chosen(); }
 
     // What a card costs at the least. A taller pillar and a longer wall cost more: see Price
     public float Cost(int kind)
@@ -28,29 +37,42 @@ public partial class Sim
     }
     public float Price() { int k = Card(); if (!holding) { return Cost(k); } return k == PILLAR ? pillar_mana + M.Max(0.0f, holdHigh - STONE_H) * pillar_more : WallStones() * wall_mana; }
 
-    void ClearCards() { mana = mana_start; holding = false; coolT = 0.0f; pickT = 9.0f; dryT = 9.0f; duePower = 1.0f; }
+    void ClearCards() { mana = mana_start; holding = false; coolT = 0.0f; pickT = 9.0f; dryT = 9.0f; duePower = 1.0f; chainCount = 0; chainT = 9.0f; fromChain = false; running = false; wishT = 0.0f; clearT = 0.0f; }
 
     void Dry() { if (dryT > 0.25f) { dryT = 0.0f; Tell(NOTE_DRY, MageHand(), Vec(0.0f, 1.0f, 0.0f), 0.0f, false); } }
     void OpenPage(int page) { if (page != spell) { spell = page; spellT = 0.0f; events = events | EV_PAGE; } }
 
     void StepCards(ref Controls c, float dt)
     {
-        coolT = coolT - dt; pickT = pickT + dt; dryT = dryT + dt; if (c.card > 0) { PickPage(c.card - 1); } if (c.cardStep != 0) { PickNext(c.cardStep); } if (c.cardOn != 0) { int n = Pages[spell].Length; picked[spell] = (picked[spell] + c.cardOn + n) % n; Picked(spell); } int k = Card();
-        if (boulder.on && c.light) { BreakBoulder(); return; } // a click sets it down hard
-        if (warding || c.block || downT > 0.0f) { holding = false; return; }
+        coolT = coolT - dt; pickT = pickT + dt; dryT = dryT + dt; if (c.card > 0) { PickPage(c.card - 1); } if (c.cardStep != 0) { PickNext(c.cardStep); } if (c.cardOn != 0) { int n = Pages[spell].Length; picked[spell] = (picked[spell] + c.cardOn + n) % n; Picked(spell); } StepChain(c, dt); int k = Card(); wishT = c.light ? 0.18f : wishT - dt; if (!c.lightHeld) { running = false; } // a click a little early still counts
+        if (boulder.on && c.light && chainCount == 0) { BreakBoulder(); return; } // a click sets it down hard
+        if (warding || c.block || downT > 0.0f) { holding = false; running = false; wishT = 0.0f; return; }
         if (holding)
         {
             holdHigh = Clamp(holdHigh, 0.8f, M.Min(pillar_most, STONE_H + M.Max(0.0f, mana - pillar_mana) / M.Max(0.1f, pillar_more))); if (c.lightHeld) { return; }
             holding = false; if (k == PILLAR) { Spend(k, pillar_mana + M.Max(0.0f, holdHigh - STONE_H) * pillar_more); } else { wallDue = WallStones(); Spend(k, wallDue * wall_mana); } return;
         }
-        if (!c.light || castDue || coolT > 0.0f) { return; } if (mana < Cost(k)) { Dry(); return; }
-        if (k == PILLAR || k == WALL) { holdX = spotX; holdZ = spotZ; holdHigh = STONE_H; if (k == PILLAR) { MakeRoom(ref holdX, ref holdZ); } if (c.lightHeld) { holding = true; return; } wallDue = 2; }
+        bool next = running && chainCount > 0; if (!(wishT > 0.0f || next) || castDue || coolT > 0.0f) { return; } bool fresh = wishT > 0.0f; wishT = 0.0f; if (mana < Cost(k)) { running = false; Dry(); return; }
+        if (k == PILLAR || k == WALL) { holdX = spotX; holdZ = spotZ; holdHigh = STONE_H; if (k == PILLAR) { MakeRoom(ref holdX, ref holdZ); } if (c.lightHeld && fresh) { holding = true; return; } wallDue = 2; } // running through a chain she does not stop to shape them
         Spend(k, Cost(k));
     }
 
+    void StepChain(Controls c, float dt)
+    {
+        chainT = chainT + dt; if (c.chainPage > 0 && c.chainPage <= Pages.Length) { pickT = 0.0f; OpenPage(c.chainPage - 1); }
+        if (c.chainCard > 0 && c.chainCard <= Pages[spell].Length) { picked[spell] = c.chainCard - 1; pickT = 0.0f; AddChosen(); } else if (c.chain) { AddChosen(); }
+        if (c.unchain && chainCount > 0) { chainCount = chainCount - 1; Loosened(); } clearT = c.unchainHeld ? clearT + dt : 0.0f; if (clearT > 0.40f && chainCount > 0) { chainCount = 0; Loosened(); }
+    }
+    void AddChosen()
+    {
+        if (chainCount >= ChainMost()) { Tell(NOTE_UNCHAIN, MageHand(), Vec(0.0f, 1.0f, 0.0f), 1.0f, false); return; } if (holding && chainCount == 0) { holding = false; } // it was shaping a card that now has to wait
+        waiting[chainCount] = Chosen(); chainCount = chainCount + 1; chainT = 0.0f; Tell(NOTE_CHAIN, MageHand(), Vec(0.0f, 1.0f, 0.0f), (float)chainCount, false);
+    }
+    void Loosened() { chainT = 0.0f; if (chainCount == 0) { holding = false; running = false; } Tell(NOTE_UNCHAIN, MageHand(), Vec(0.0f, 1.0f, 0.0f), 0.0f, false); }
+
     void Spend(int kind, float cost)
     {
-        mana = M.Max(0.0f, mana - cost); castKind = kind; castT = 0.0f; castDue = true; coolT = card_every; duePower = 1.0f; dueMage = aimMage && kind == STAR; dueHigh = holdHigh;
+        fromChain = chainCount > 0; if (fromChain) { for (int i = 1; i < chainCount; i++) { waiting[i - 1] = waiting[i]; } chainCount = chainCount - 1; chainCast = chainCast + 1; chainT = 0.0f; running = true; } mana = M.Max(0.0f, mana - cost); castKind = kind; castT = 0.0f; castDue = true; coolT = fromChain ? chain_every : card_every; duePower = 1.0f; dueMage = aimMage && kind == STAR; dueHigh = holdHigh;
         if (kind <= STAR || kind == LANCE || kind == COMET) { dueX = starSpot.x; dueY = starSpot.y; dueZ = starSpot.z; } else if (kind == PILLAR || kind == WALL) { dueX = holdX; dueY = 0.0f; dueZ = holdZ; dueEndX = spotX; dueEndZ = spotZ; } else { dueX = spotX; dueY = 0.0f; dueZ = spotZ; }
         events = events | EV_CAST;
     }
@@ -66,7 +88,7 @@ public partial class Sim
     {
         int page = spell; int at = picked[page] + step; if (at >= Pages[page].Length) { page = (page + 1) % Pages.Length; at = 0; } else if (at < 0) { page = (page + Pages.Length - 1) % Pages.Length; at = Pages[page].Length - 1; } picked[page] = at; Picked(page);
     }
-    void Picked(int page) { holding = false; pickT = 0.0f; OpenPage(page); Tell(NOTE_CARD, MageHand(), Vec(0.0f, 1.0f, 0.0f), picked[page] / 3.0f, false); }
+    void Picked(int page) { if (chainCount == 0) { holding = false; } pickT = 0.0f; OpenPage(page); Tell(NOTE_CARD, MageHand(), Vec(0.0f, 1.0f, 0.0f), picked[page] / 3.0f, false); }
 
     // How many stones the wall she is drawing has
     public int WallStones()

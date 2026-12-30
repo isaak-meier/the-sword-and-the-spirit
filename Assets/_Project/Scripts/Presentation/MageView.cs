@@ -40,13 +40,17 @@ namespace SwordAndSpirit.Presentation
 
         Transform eyes, book, figure, leftSleeve, rightSleeve; HandRig left, right; GlowSheet glow; ArtSet art;
         SpellBookView spells; CardView cards; float reading;
-        Vector3 lag; float lastYaw, lastPitch, figureYaw, raised; int turnedFrom;
+        Vector3 lag; float lastYaw, lastPitch, figureYaw, raised; int turnedFrom, layer = -1;
 
-        /// <param name="hands">false for a mage nobody here looks through the eyes of</param>
+        /// <param name="hands">false for a mage nobody looks through the eyes of. She gets them once somebody does</param>
         public void Build(ArtSet set, bool hands = true)
         {
             art = set; glow = new GlowSheet("Mage glow", art, transform, 40);
-            figure = Convert.Piece("Mage, seen from the arena", art.mage, art.character, transform); if (!hands) { return; }
+            figure = Convert.Piece("Mage, seen from the arena", art.mage, art.character, transform); if (hands) { Hands(); }
+        }
+
+        void Hands()
+        {
             eyes = new GameObject("Eyes").transform; eyes.SetParent(transform, false);
 
             // Left: the book lies open on her palm, thumb and little finger holding the pages
@@ -71,20 +75,21 @@ namespace SwordAndSpirit.Presentation
 
         static void NoShadow(Transform piece) { piece.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
 
-        public void Draw(Sim sim, Transform view, float dt)
+        public void Draw(Sim sim, Audience audience, float dt)
         {
-            bool inside = sim.mageMode && sim.swoop > 0.6f;
+            Viewer me = audience.Mage(sim); bool inside = me != null && me.inside > 0.6f; if (inside && eyes == null) { Hands(); layer = -1; }
             if (eyes != null && eyes.gameObject.activeSelf != inside) { eyes.gameObject.SetActive(inside); }
-            glow.Begin(view);
-            if (inside) { DrawHands(sim, view, dt); }
-            DrawFigure(sim, dt);
+            glow.Begin(audience); if (inside) { if (layer != Audience.Only(me.index)) { layer = Audience.Only(me.index); Audience.Put(eyes, layer); } glow.For(me.Bit); DrawHands(sim, me, dt); }
+            // She does not see herself, but everyone else does
+            bool hidden = me != null && me.inside >= 0.35f; int where = hidden ? Audience.NotFor(me.index) : 0; if (figure.gameObject.layer != where) { figure.gameObject.layer = where; } glow.For(hidden ? ~me.Bit : Audience.Everyone); DrawFigure(sim, dt);
             glow.End();
         }
 
-        void DrawHands(Sim sim, Transform view, float dt)
+        void DrawHands(Sim sim, Viewer me, float dt)
         {
-            float time = Time.time, enter = Mathf.SmoothStep(0f, 1f, (sim.swoop - 0.6f) / 0.4f);
-            eyes.SetPositionAndRotation(view.position, view.rotation);
+            Transform view = me.eye;
+            float time = Time.time, enter = Mathf.SmoothStep(0f, 1f, (me.inside - 0.6f) / 0.4f);
+            float narrow = Mathf.Clamp01((1f - me.width) * 2f), flat = Mathf.Clamp01(me.width - 1f); eyes.SetPositionAndRotation(view.position + view.forward * (0.20f * narrow + 0.08f * flat) + view.up * (0.065f * flat), view.rotation); // on a narrow or a flat piece of the screen she holds everything where it still fits
 
             // Hands trail a little behind the head and drift with her floating
             var turn = new Vector3(Mathf.Clamp(Sim.Wrap(sim.mageYaw - lastYaw) / Mathf.Max(dt, 0.001f), -300f, 300f), Mathf.Clamp((sim.magePitch - lastPitch) / Mathf.Max(dt, 0.001f), -300f, 300f), 0f);
@@ -106,7 +111,7 @@ namespace SwordAndSpirit.Presentation
             right.Set(pose);
             PlaceSleeve(rightSleeve, right.Root, new Vector3(0.40f, -0.52f, 0.02f)); PlaceSleeve(leftSleeve, left.Root, new Vector3(-0.42f, -0.62f, 0.06f));
 
-            cards.Draw(sim, glow, page, flip, eyes, right.PalmCentre, time, dt);
+            cards.Draw(sim, glow, page, flip, eyes, right.PalmCentre, time, dt); cards.DrawChain(sim, glow, eyes, sway, right.PalmCentre, time, dt);
 
             // The drawing on the page glows in the colour of the spell, and so does the hand that casts it
             Color colour = art.spells[sim.spell], casting = art.spells[casts];
@@ -157,8 +162,6 @@ namespace SwordAndSpirit.Presentation
         // ---- Seen from the arena ----
         void DrawFigure(Sim sim, float dt)
         {
-            bool seen = !sim.mageMode || sim.swoop < 0.35f; if (figure.gameObject.activeSelf != seen) { figure.gameObject.SetActive(seen); }
-            if (!seen) { return; }
             float time = Time.time; var at = new Vector3(sim.mageX, sim.mageY - 1.6f + 0.18f * Mathf.Sin(time * 1.1f), sim.mageZ);
             float want = sim.Fighting() ? sim.mageYaw : Mathf.Atan2(sim.x - at.x, sim.z - at.z) * Mathf.Rad2Deg; figureYaw += Sim.Wrap(want - figureYaw) * (1f - Mathf.Exp((sim.Fighting() ? -9f : -2.5f) * dt)); // in practice she watches him; in a match she looks where she aims
             if (sim.downT > 0f) { at.y = sim.mageY < 1.4f ? 0.30f : sim.mageY - 1.0f; figure.SetPositionAndRotation(at, Quaternion.Euler(sim.mageY < 1.4f ? -82f : -40f, figureYaw, 0f)); return; } // knocked out of the sky

@@ -20,7 +20,7 @@ namespace SwordAndSpirit.Presentation
             tassel = new ClothRibbon("Spear tassel", art, transform, 5, 0.075f, 0.030f, 0.055f, false, 2.3f); MakeArcs();
         }
 
-        public void Draw(Sim sim, Transform eye, float dt)
+        public void Draw(Sim sim, Audience eye, float dt)
         {
             glow.Begin(eye); bool here = sim.weapon == Sim.SPEAR && sim.SpearHere() > 0f; if (here && !held) { shown = 0f; } held = here; shown += dt;
             bool stuck = !here && sim.spearAway > 0f && sim.spearStuck; bool seen = here || stuck; if (spear.gameObject.activeSelf != seen) { spear.gameObject.SetActive(seen); }

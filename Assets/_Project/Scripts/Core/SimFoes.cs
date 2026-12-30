@@ -123,7 +123,7 @@ public partial class Sim
         f.age = f.age + dt; f.hurt = f.hurt + dt; f.rest = f.rest - dt; V to = Sub(Vec(mageX, mageY - 0.35f, mageZ), f.at); float d = M.Max(0.01f, Len(to)); f.turn = TurnTo(f.turn, Deg(M.Atan2(to.x, to.z)), 200.0f * dt);
         // Fair play: it comes round to where she can see it before it strikes
         bool placed = d < 3.2f;
-        if ((mageMode || mageDriven) && f.wind <= 0.0f)
+        if ((Played() || mageDriven) && f.wind <= 0.0f)
         {
             float cy = Rad(mageYaw + ((float)(i % 3) - 1.0f) * 16.0f); float cp = Rad(Clamp(magePitch, -10.0f, 60.0f)); V post = Vec(mageX + M.Sin(cy) * M.Cos(cp) * 3.6f, mageY - M.Sin(cp) * 3.6f, mageZ + M.Cos(cy) * M.Cos(cp) * 3.6f);
             to = Sub(post, f.at); placed = Len(to) < 0.9f; if (d < 2.4f) { to = Add(to, Mul(Sub(f.at, Vec(mageX, mageY, mageZ)), 0.8f)); } // go around her, not through her
@@ -153,7 +153,7 @@ public partial class Sim
     void StepWard(Controls c, float dt)
     {
         if (wardBroken && ward > ward_max * 0.35f) { wardBroken = false; }
-        bool want = (mageMode || mageDriven) && c.block && !wardBroken && downT <= 0.0f;
+        bool want = (Played() || mageDriven) && c.block && !wardBroken && downT <= 0.0f;
         if (want && !warding && !wardWas) { warding = true; wardT = 0.0f; events = events | EV_WARD; }
         if (!want) { warding = false; } wardWas = c.block && !wardBroken;
         if (warding) { wardT = wardT + dt; ward = ward - ward_drain * dt; if (ward <= 0.0f) { ward = 0.0f; warding = false; wardBroken = true; } }
