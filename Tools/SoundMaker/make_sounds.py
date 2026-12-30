@@ -139,4 +139,17 @@ def turnover(v): return mix((whoosh(.24,170*v,620*v,190,.45,.9),1.),(whoosh(.20,
 save('spear_spin',[turnover(v) for v in (1.,1.07,.94,1.02)],-24)
 save('spear_throw',[drive(room(mix((whoosh(.60,1200*v,7500*v,900,.07,.45),1.),(bells([880*v,1319*v,1760*v],.0,.9,6),.45),(drive(drop(.5,340,62,22,9),2.6),1.2),(high(noise(.012),1800)*dec(.012,260),.9),(low(noise(.4),700)*dec(.4,14),.9)),1.3,.32,8500),1.4) for v in (1.,.95)],-14)
 q=t(.5); save('spear_back',[room(mix((sweep(noise(.5),900+5200*(q/.5)**2,.35)*(q/.5)**2*np.minimum(1,(.5-q)/.03),.8),(bells([988,1480],.03,.6,9),.45,.40),(modes(.3,[2100,3150,4700],[14,20,28],[.3,.2,.12]),.5,.44)),.8,.28,9000)],-22)
+
+# ---- Skill: timing, deadly hits, slips ----
+save('on_time',[mix((bells([1046.5],0,.30,15,.6),1.),(modes(.10,[2093,4186],[40,60],[.35,.15]),.6),(high(noise(.004),2500)*dec(.004,700),.35))],-23)
+save('dropped',[drive(mix((modes(.10,[196*v,277*v],[45,60],[.9,.5]),1.),(low(noise(.05),900)*dec(.05,70),.9)),1.4) for v in (1.,.94)],-24)
+q=t(1.1); fall=np.sin(2*np.pi*np.cumsum(38+150*np.exp(-q*4.2))/R)*np.exp(-q*2.6)*np.minimum(1,q/.004) # everything winds down
+save('time_slows',[drive(room(mix((fall,1.5),(sweep(noise(1.1),5200*np.exp(-q*3.6)+160,.5)*np.exp(-q*3.4)*np.minimum(1,q/.01),.9),(bells([2349,3136],.02,1.0,5,.25),.5)),1.4,.35,5000),1.3)],-14)
+def thump(v): return mix((drive(drop(.20,92*v,44*v,26,17),2.0),1.),(low(noise(.04),260)*dec(.04,70),.6))
+save('heartbeat',[mix((thump(1.),1.),(thump(.86),.7,.13))],-20)
+save('slip',[room(mix((whoosh(.32,700*v,5200*v,900,.30,.45),1.),(whoosh(.28,200*v,600*v,180,.35,.8),.6),(bells([1568*v,2349*v],.03,.6,9,.3),.45,.05)),.8,.28,9000) for v in (1.,1.08)],-18)
+save('glint',[room(mix((bells([2637,3951,5274],.022,1.0,6,.4),1.),(high(noise(.20),6500)*np.sin(np.pi*t(.20)/.20)**2,.10)),1.1,.35,12000)],-24)
+q=t(.62); save('winded',[mix((sweep(noise(.62),(900+900*np.sin(np.pi*q/.62))*v,.8)*np.sin(np.pi*np.minimum(1,q/.24))**2,1.),(sweep(noise(.62),(620+300*np.cos(np.pi*q/.62))*v,.8)*np.sin(np.pi*np.clip((q-.27)/.35,0,1))**2,.9)) for v in (1.,.92)],-23)
+save('feint',[mix((whoosh(.16,1500,600,300,.25,.6),1.),(band(noise(.06),900,3000)*dec(.06,60),.3,.10))],-26)
+save('tech',[drive(mix((step(1.1),1.),(whoosh(.26,500,2600,700,.25,.5),.8),(drop(.12,240,110,40,26),.8)),1.2)],-18)
 print(len(os.listdir(out)),'files')

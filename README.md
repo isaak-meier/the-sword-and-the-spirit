@@ -15,11 +15,15 @@ A 2v2 anime arena game. Each team has one sword fighter and one mage. The sword 
 | | Keyboard and mouse | Controller |
 | --- | --- | --- |
 | Move, look | WASD, mouse | Sticks |
-| Three-strike combo. Pause and it starts over | Left click, three times | X / Square |
-| Overhead | E | Y / Triangle |
+| Cut. Click again as the blade lands to go on; too early, or twice, drops the combo | Left click | X / Square |
+| Finisher, at any point in a combo: goes through a guard, throws further the longer the combo | E. Hold A, D or S for left, right or below | Y / Triangle, with the left stick |
 | Thrust | Q | RB / R1 |
 | Footwork: held as you swing | W steps in, nothing stays planted, S cuts forward while stepping back | Left stick |
-| Guard, parry | Hold right click. Raise it just before a hit to parry | LB / L1 |
+| Guard | Hold right click | LB / L1 |
+| Feint: take a swing back | Right click early in the swing | LB / L1 |
+| **When time slows:** parry | Move the crosshair onto the dot and click | Right stick, X or RT |
+| **When time slows:** dodge | W, A, S or D: whichever takes you away from the blade | Left stick |
+| Thrown: land on your feet | Space, Shift or right click just before the ground | A, B or LB |
 | Dash | Left Shift | B / Circle |
 | Jump | Space, tap for a short hop | A / Cross |
 | Super jump | In guard, hold Space to charge, let go to launch. Hold Space on the way down to glide | LB + A |
@@ -37,12 +41,12 @@ A 2v2 anime arena game. Each team has one sword fighter and one mage. The sword 
 | Mage: shield | Hold right click. Raise it just before a hit to throw the attacker back | LB / L1 |
 | Practice, and back to the fight | P | Start |
 | Practice with the sandbag: enemy spirits on, off | R | D-pad down |
-| Practice: next partner. The enemy stands still, guards, swings on a beat, punishes misses or fights; then the sandbag | T | D-pad up |
+| Practice: next partner. The enemy stands still, guards, swings on a beat, only finishes, punishes misses or fights; then the sandbag | T | D-pad up |
 | Hide the help text | H | |
 
 ## Tune the feel
 
-Every number that shapes the feel is in `Assets/StreamingAssets/feel.txt`. Open it from the menu in Unity: The Sword and The Spirit > Open feel.txt. Change one and save while the game runs. It applies within a quarter of a second. `enemy_skill` is the difficulty: 0 is sleepy, 1 is ruthless.
+Every number that shapes the feel is in `Assets/StreamingAssets/feel.txt`. Open it from the menu in Unity: The Sword and The Spirit > Open feel.txt. Change one and save while the game runs. It applies within a quarter of a second. `enemy_skill` is the difficulty: 0 is sleepy, 1 is ruthless. The sections on sword skill, finishers, the deadly moment, breath and standoffs hold the numbers behind the timing; `duel_rules = 0` turns all of it off.
 
 ## Change an animation
 

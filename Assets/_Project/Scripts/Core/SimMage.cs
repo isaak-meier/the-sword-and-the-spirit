@@ -99,7 +99,7 @@ public partial class Sim
             Raise(dueX, dueZ); rise = Vec(dueX, 0.0f, dueZ); events = events | EV_RISE; AddShake(0.25f);
             if (rival != null) { float ex = rival.x - dueX; float ez = rival.z - dueZ; if (ex * ex + ez * ez < 1.3f && rival.y < 0.6f) { rival.Toss(stone_damage); } }
             float px = x - dueX; float pz = z - dueZ;
-            if (px * px + pz * pz < 1.1f && y < 0.6f && state != DASH) { ClearQueue(); blocking = false; charging = false; charge = 0.0f; Enter(MOVE); vy = stone_launch; y = 0.02f; super = true; jumping = false; airT = coyote + 1.0f; events = events | EV_LAUNCH; } // up he goes
+            if (px * px + pz * pz < 1.1f && y < 0.6f && !Untouchable()) { ClearQueue(); blocking = false; charging = false; charge = 0.0f; Enter(MOVE); vy = stone_launch; y = 0.02f; super = true; jumping = false; airT = coyote + 1.0f; events = events | EV_LAUNCH; } // up he goes
             if (BagOn()) { Push(dueX, dueZ, 1.8f, 9.0f); } BlastFoes(Vec(dueX, 0.5f, dueZ), 1.4f, 12.0f);
             return;
         }

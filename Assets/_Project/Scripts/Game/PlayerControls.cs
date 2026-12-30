@@ -69,7 +69,7 @@ namespace SwordAndSpirit.Game
                 c.dash |= g.buttonEast.wasPressedThisFrame;
                 c.jump |= g.buttonSouth.wasPressedThisFrame;
                 c.jumpHeld |= g.buttonSouth.isPressed;
-                c.light |= sim.mageMode && g.rightTrigger.wasPressedThisFrame;
+                c.light |= (sim.mageMode || sim.doomer != null) && g.rightTrigger.wasPressedThisFrame;
                 c.foes |= g.dpad.down.wasPressedThisFrame;
                 c.swap |= g.selectButton.wasPressedThisFrame;
                 c.sink |= g.buttonEast.isPressed;

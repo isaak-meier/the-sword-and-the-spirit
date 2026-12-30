@@ -84,7 +84,7 @@ namespace SwordAndSpirit.Game
             if (AnimationWorkshop.Pressed()) { if (workshop.Open) { workshop.End(); } else { workshop.Begin(moves, feel, new Sim { stance = Sim.ATTACK }, view, Sim.weapon); } Stage(workshop.Open); }
             if (staged) { if (workshop.Open) { Pose(dt); return; } Stage(false); }
             moves.Tick(dt);
-            music.Tick(Practising ? 0 : Sim.matches, Sim.music_volume, Sim.battle_volume, dt);
+            music.Tick(Practising ? 0 : Sim.matches, Sim.music_volume, Sim.battle_volume, (1f - Mathf.Clamp01(Sim.standoff_hush) * Mathf.SmoothStep(0f, 1f, Sim.tension)) * (1f - 0.65f * Sim.doomIn), dt);
             if (PlayerControls.PracticePressed()) { if (Practising) { Sim.StartMatch(enemy); } else { Train(); } }
             else if (Practising && PlayerControls.PartnerPressed()) { partner = (partner + 1) % Partners.Length; Train(); }
             Sim.Frame(PlayerControls.Read(Sim, dt), dt);
@@ -97,12 +97,12 @@ namespace SwordAndSpirit.Game
             bool fighting = Sim.Fighting(); if (theirs.root.gameObject.activeSelf != fighting) { theirs.root.gameObject.SetActive(fighting); }
             bool witch = Sim.training == 0; if (theirs.mage.gameObject.activeSelf != witch) { theirs.mage.gameObject.SetActive(witch); }
             if (fighting) { Show(theirs, enemy, eye, dt); }
-            effects.Draw(Sim, eye, dt);
+            effects.Draw(Sim, eye, dt * Mathf.Min(1f, this.Sim.tempo * 1.6f));
         }
 
         // ---- Practice ----
-        // T goes through these. The first five are the other swordsman, the last two the sandbag.
-        static readonly string[] Partners = { "stands still", "guards", "swings on a beat", "dodges and punishes", "fights", "sandbag", "sandbag that swings" };
+        // T goes through these. The first six are the other swordsman, the last two the sandbag.
+        static readonly string[] Partners = { "stands still", "guards", "swings on a beat", "finishes", "dodges and punishes", "fights", "sandbag", "sandbag that swings" };
         int partner;
         public bool Practising => !Sim.Fighting() || Sim.training > 0;
         public string Partner => Partners[partner];
@@ -134,6 +134,7 @@ namespace SwordAndSpirit.Game
             if (hud != null) { hud.React(sim, events, sim == Sim ? 0 : 1); }
             if (sim == Sim && sim.crashes != crashes) { crashes = sim.crashes; Vector3 from = sim.crashFrom.ToWorld(), to = sim.crashTo.ToWorld(); sound.Crash((from + to) * 0.5f); effects.Crash(from, to); }
             sound.Archery(sim, sim == Sim); effects.Archery(sim, team.art); if (hud != null) { hud.Archery(sim, sim == Sim ? 0 : 1); } sim.noteCount = 0;
+            dt *= this.Sim.tempo; // cloth and trails hang in the air while time is slow
             team.fighter.Draw(sim, dt); team.bow.Draw(sim, eye, team.fighter.Torso, dt); team.spear.Draw(sim, eye, dt); team.slash.Draw(sim, eye.position, dt); team.spells.Draw(sim, eye, dt); team.mage.Draw(sim, eye, dt);
         }
     }

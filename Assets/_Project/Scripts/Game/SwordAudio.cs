@@ -17,7 +17,7 @@ namespace SwordAndSpirit.Game
         [SerializeField] AudioClip swing;
 
         readonly Dictionary<string, AudioClip[]> clips = new Dictionary<string, AudioClip[]>(); readonly Dictionary<string, int> last = new Dictionary<string, int>();
-        readonly List<Voice> voices = new List<Voice>(); AudioSource hum; Transform ear; float duck, loud = 0.8f; int phase = -1; bool rebounding;
+        readonly List<Voice> voices = new List<Voice>(); AudioSource hum; Transform ear; float duck, beatT, loud = 0.8f; int phase = -1; bool rebounding;
 
         public void Build(Transform listener)
         {
@@ -85,6 +85,7 @@ namespace SwordAndSpirit.Game
             phase = sim.Fighting() ? sim.phase : -1;
             if (sim.charging && !hum.isPlaying && sim.charge < 0.9f && clips.TryGetValue("charge", out AudioClip[] rising)) { hum.clip = rising[0]; hum.Play(); } hum.volume = 0.7f * loud;
             if (!sim.charging && hum.isPlaying) { hum.Stop(); }
+            if (sim.doomer != null) { beatT -= Time.unscaledDeltaTime; if (beatT <= 0f) { beatT = 0.36f; Play("heartbeat", ear.position, 0.9f, 1f, false, true); } } // your own heart, while it lasts
             Mix();
         }
 
@@ -104,6 +105,15 @@ namespace SwordAndSpirit.Game
                 if (n.kind == Sim.NOTE_SPUN) { Play("spear_spin", at, 0.9f * team); }
                 if (n.kind == Sim.NOTE_RETURN && mine) { Play("spear_back", at, 0.9f); }
                 if (n.kind == Sim.NOTE_STICK) { Play("arrow_stick", at, 0.45f + 0.4f * k); }
+                if (n.kind == Sim.NOTE_ONTIME && mine) { Play("on_time", at, 0.75f, Mathf.Pow(1.122f, Mathf.Min(k, 6f)) * (n.perfect ? 1.12f : 1f), false, true); } // a step higher with every cut
+                if (n.kind == Sim.NOTE_DROP && mine) { Play("dropped", at, 0.8f); }
+                if (n.kind == Sim.NOTE_DEADLY && (mine || sim.rival != null)) { Play("time_slows", at, n.perfect ? 1f : 0.55f, n.perfect ? 1f : 1.25f, true); if (n.perfect) { beatT = 0.18f; } }
+                if (n.kind == Sim.NOTE_SLIP) { Play("slip", at, team, 1f, mine); }
+                if (n.kind == Sim.NOTE_FUMBLE && mine) { Play("dropped", at, 0.7f, 1.3f); }
+                if (n.kind == Sim.NOTE_GLINT) { Play("glint", at, mine ? 0.8f : 0.9f, mine ? 1f : 0.82f); }
+                if (n.kind == Sim.NOTE_WINDED) { Play("winded", at, 0.9f * team); }
+                if (n.kind == Sim.NOTE_FEINT && mine) { Play("feint", at, 0.7f); }
+                if (n.kind == Sim.NOTE_TECH) { Play("tech", at, 0.9f * team); }
                 if (n.kind == Sim.NOTE_BLOCKED) { Play("block", at, 0.7f, 1.25f); }
                 if (n.kind == Sim.NOTE_SWITCH && mine) { Play("page", at, 1f, 0.7f); Play("step", at, 0.9f, 1.3f); }
             }
@@ -119,13 +129,13 @@ namespace SwordAndSpirit.Game
             foreach (Voice voice in voices) { if (voice.source.isPlaying) { voice.source.volume = voice.volume * (voice.big ? 1f : level); } }
         }
 
-        void Play(string kind, Vector3 at, float volume, float pitch = 1f, bool big = false)
+        void Play(string kind, Vector3 at, float volume, float pitch = 1f, bool big = false, bool exact = false)
         {
             if (volume * loud <= 0f || !clips.TryGetValue(kind, out AudioClip[] takes)) { return; }
             last.TryGetValue(kind, out int before); int take = takes.Length < 2 ? 0 : (before + Random.Range(1, takes.Length)) % takes.Length; last[kind] = take; // never the same one twice in a row
             Voice voice = Free(); Vector3 away = at - ear.position; float far = away.magnitude;
             voice.volume = loud * volume / (1f + Mathf.Max(0f, far - 6f) * 0.030f); voice.big = big; if (big) { duck = 1f; }
-            voice.source.clip = takes[take]; voice.source.pitch = pitch * Random.Range(0.97f, 1.03f); voice.source.panStereo = far < 1f ? 0f : Mathf.Clamp(Vector3.Dot(away / far, ear.right), -1f, 1f) * 0.55f * Mathf.Clamp01(far / 5f);
+            voice.source.clip = takes[take]; voice.source.pitch = exact ? pitch : pitch * Random.Range(0.97f, 1.03f); voice.source.panStereo = far < 1f ? 0f : Mathf.Clamp(Vector3.Dot(away / far, ear.right), -1f, 1f) * 0.55f * Mathf.Clamp01(far / 5f);
             voice.source.volume = voice.volume; voice.source.Play();
         }
 

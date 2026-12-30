@@ -14,7 +14,7 @@ namespace SwordAndSpirit.Presentation
         readonly Vector3[] vertices = new Vector3[Most * 4], motes = new Vector3[Motes];
         readonly Color[] colours = new Color[Most * 4];
         readonly Vector2[] kinds = new Vector2[Most * 4];
-        Mesh mesh; ArtSet art, own; int next; float owed; bool warned;
+        Mesh mesh; ArtSet art, own; int next; float owed, trailOwed; bool warned;
 
         public void Build(ArtSet set)
         {
@@ -85,6 +85,14 @@ namespace SwordAndSpirit.Presentation
                 if (n.kind == Sim.NOTE_THROW) { Halo(at, 0.9f, 0.20f, light); Puff(new Vector3(sim.x, sim.y + 0.05f, sim.z), -way * 0.8f, 8, 0.30f); }
                 if (n.kind == Sim.NOTE_PIERCE) { Burst(at, way, 26, 12f, Color.white, 0f); Halo(at, 1.3f, 0.28f, light); Shower(at, way, 22, Color.white); Mark(at, way, 2.4f, 0.12f, 0.18f, Color.white); }
                 if (n.kind == Sim.NOTE_STICK) { Burst(at, -way + Vector3.up * 0.4f, 7 + (int)(8f * k), 5f, art.spark, 0.25f); Puff(at, -way * 0.8f, 3 + (int)(4f * k), 0.20f); }
+                if (n.kind == Sim.NOTE_ONTIME) { Add(new Bit { at = at, life = 0.13f, size = 0.45f + 0.12f * k, colour = new Color(1f, 0.90f, 0.50f), kind = Kind.Flash }); if (n.perfect) { Halo(at, 0.9f, 0.20f, new Color(1f, 0.90f, 0.50f)); } }
+                if (n.kind == Sim.NOTE_DEADLY) { var hot = new Color(1f, 0.25f, 0.20f); Add(new Bit { at = at, life = 0.05f, size = 0.8f, colour = hot, kind = Kind.Flash }); Halo(at, 0.7f, 0.05f, Color.white); }
+                if (n.kind == Sim.NOTE_SLIP) { Halo(at, 1.5f, 0.24f, light); Burst(at, -way + Vector3.up * 0.2f, 16, 7f, art.stripe, 0f); Puff(new Vector3(at.x, sim.y + 0.05f, at.z), Vector3.zero, 9, 0.32f, 1.6f); }
+                if (n.kind == Sim.NOTE_GLINT) { Add(new Bit { at = at, life = 0.30f, size = 0.75f, colour = Color.white, kind = Kind.Flash }); Halo(at, 0.8f, 0.30f, light); }
+                if (n.kind == Sim.NOTE_FLUNG) { Puff(new Vector3(at.x, sim.y + 0.1f, at.z), way * 2f, 14, 0.45f, 1.6f); }
+                if (n.kind == Sim.NOTE_TECH) { Ring(at - Vector3.up * 0.2f, 2.0f, 0.28f, art.stripe); Puff(at, way * 1.5f, 12, 0.35f, 1.5f); }
+                if (n.kind == Sim.NOTE_AWAY) { Halo(at, 1.5f, 0.24f, art.spark); }
+                if (n.kind == Sim.NOTE_WINDED) { Puff(at, Vector3.up * 0.3f, 6, 0.20f, 0.4f); }
                 if (n.kind == Sim.NOTE_BLOCKED) { var steel = new Color(0.72f, 0.88f, 1f); Halo(at, 0.9f, 0.18f, steel); Shower(at, -way, 14, new Color(1f, 0.72f, 0.30f)); }
             }
             art = own;
@@ -112,7 +120,7 @@ namespace SwordAndSpirit.Presentation
         static Vector3 CutLine(Sim sim)
         {
             if (sim.weapon == Sim.SPEAR) { return Quaternion.Euler(0f, sim.yaw, 0f) * (sim.cut == Sim.OVERHEAD ? Vector3.right : Vector3.forward); }
-            Vector3 right = Quaternion.Euler(0f, sim.yaw, 0f) * Vector3.right; float tilt = sim.cut == Sim.STRIKE1 ? 33f : sim.cut == Sim.STRIKE2 ? -17f : sim.cut == Sim.STRIKE3 ? 66f : sim.cut == Sim.OVERHEAD ? 88f : 4f;
+            Vector3 right = Quaternion.Euler(0f, sim.yaw, 0f) * Vector3.right; float tilt = sim.cut == Sim.STRIKE1 ? 33f : sim.cut == Sim.STRIKE2 ? -17f : sim.cut == Sim.STRIKE3 ? 66f : sim.cut == Sim.OVERHEAD ? (sim.lane == Sim.FROM_LEFT ? -6f : sim.lane == Sim.FROM_RIGHT ? 6f : 88f) : 4f;
             return (right * Mathf.Cos(tilt * Mathf.Deg2Rad) + Vector3.up * Mathf.Sin(tilt * Mathf.Deg2Rad)).normalized;
         }
 
@@ -155,6 +163,13 @@ namespace SwordAndSpirit.Presentation
             }
         }
 
+        // Dust and streaks behind someone who was sent flying
+        void Fling(Sim sim, float dt)
+        {
+            if (!sim.flung) { return; } trailOwed += 70f * dt; Vector3 fast = new Vector3(sim.vx, sim.vy, sim.vz);
+            while (trailOwed >= 1f) { trailOwed -= 1f; Add(new Bit { at = new Vector3(sim.x, sim.y + 0.9f, sim.z) + Random.onUnitSphere * 0.4f, speed = fast * 0.15f, life = 0.26f, size = 0.020f, stretch = 0.16f, colour = own.dust, kind = Kind.Streak }); }
+        }
+
         void Puff(Vector3 at, Vector3 drift, int count, float size, float spread = 1f)
         {
             for (int i = 0; i < count; i++)
@@ -170,7 +185,7 @@ namespace SwordAndSpirit.Presentation
         {
             if (sim.freeze > 0f) { dt *= 0.15f; } // everything holds its breath on a hit
             Vector3 right = eye.right, up = eye.up, look = eye.forward;
-            Flow(sim, dt); if (sim.rival != null) { Flow(sim.rival, dt); Warn(sim.rival); }
+            Flow(sim, dt); if (sim.rival != null) { Flow(sim.rival, dt); Warn(sim.rival); Fling(sim, dt); Fling(sim.rival, dt); }
             for (int i = 0; i < Most; i++)
             {
                 if (i >= Most - Motes) { DrawMote(i, i - (Most - Motes), right, up, dt); continue; }

@@ -4,7 +4,7 @@ namespace SwordAndSpirit.Core
 {
 public partial class Sim
 {
-    public const int STANDS = 1, GUARDS = 2, SWINGS = 3, PUNISHES = 4, FIGHTS = 5; // what the training partner does. 0 = a real match, or the sandbag
+    public const int STANDS = 1, GUARDS = 2, SWINGS = 3, FINISHES = 4, PUNISHES = 5, FIGHTS = 6; // what the training partner does. 0 = a real match, or the sandbag
     const float TRAIN_Z = 2.2f;
     public int training = 0;
 
@@ -36,7 +36,7 @@ public partial class Sim
     void Heal(float dt) { if (!fallen && hurtT > 2.0f) { health = M.Min(fighter_health, health + fighter_health * dt); } }
 
     // His swing is over and it touched nobody
-    public bool Missed() { return state == CUT && (bodyCut & 1) == 0 && t > Windup(cut) + Active(cut); }
+    public bool Missed() { return state == CUT && (bodyCut & 1) == 0 && !touched && t > Windup(cut) + Active(cut); }
 }
 
 public partial class Brain
@@ -55,7 +55,14 @@ public partial class Brain
         {
             // Two cuts and an overhead, always on the same beat
             float ahead = d > 2.0f ? M.Min(1.0f, (d - 1.7f) * 0.8f) : d < 1.3f ? -0.4f : 0.0f; if (free) { Head(me, 0.0f, ahead, ref c); }
-            if (free && beat > 1.5f && d < 2.4f) { beat = 0.0f; beats = beats + 1; if (beats % 3 == 0) { c.heavy = true; } else { c.light = true; } }
+            if (free && beat > 1.5f && d < 2.4f) { beat = 0.0f; beats = beats + 1; me.botLane = (beats / 3) % 4; if (beats % 3 == 0) { c.heavy = true; } else { c.light = true; } }
+            return c;
+        }
+        if (kind == Sim.FINISHES)
+        {
+            // Walks up and finishes, from a different side every time: the dot, or the way out
+            float ahead = d > 2.0f ? M.Min(1.0f, (d - 1.6f) * 0.8f) : d < 1.3f ? -0.4f : 0.0f; if (free) { Head(me, 0.0f, ahead, ref c); }
+            if (free && beat > 1.9f && d < 2.4f && r.state != Sim.STUN && r.safeT <= 0.0f) { beat = 0.0f; beats = beats + 1; me.botLane = (beats + (int)(Roll() * 2.999f)) % 4; c.heavy = true; }
             return c;
         }
         if (kind == Sim.PUNISHES)

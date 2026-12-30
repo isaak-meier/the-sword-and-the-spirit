@@ -14,9 +14,10 @@ namespace SwordAndSpirit.Game
     {
         struct Slider { public int part; public string label; public float low, high; public Slider(int part, string label, float low, float high) { this.part = part; this.label = label; this.low = low; this.high = high; } }
 
-        static readonly string[] Titles = { "Stand", "Walk", "Run", "Dash", "Guard", "Charge a jump", "Rising", "Coming down", "Cut 1", "Cut 2", "Cut 3 (heavy)", "Overhead (E)", "Thrust (Q)", "Stand", "Shoot", "Walk", "Run", "Dash", "Charge a jump", "Rising", "Coming down",
-            "Stand", "Walk", "Run", "Dash", "Spin (guard)", "Charge a jump", "Rising", "Coming down", "Jab 1", "Jab 2", "Long jab", "Sweep (E)", "Throw (Q)" };
-        static readonly int[] SwordMoves = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }, BowMoves = { Sim.BOW_HOLD, Sim.BOW_WALK, Sim.BOW_RUN, Sim.BOW_DASHING, Sim.BOW_CHARGING, Sim.BOW_SOARING, Sim.BOW_DIVING, Sim.BOW_AIM }, SpearMoves = { 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33 };
+        static readonly string[] Titles = { "Stand", "Walk", "Run", "Dash", "Guard", "Charge a jump", "Rising", "Coming down", "Cut 1", "Cut 2", "Cut 3", "Finish: high (E)", "Thrust (Q)", "Stand", "Shoot", "Walk", "Run", "Dash", "Charge a jump", "Rising", "Coming down",
+            "Stand", "Walk", "Run", "Dash", "Spin (guard)", "Charge a jump", "Rising", "Coming down", "Jab 1", "Jab 2", "Long jab", "Sweep (E)", "Throw (Q)",
+            "Finish: right (D)", "Finish: left (A)", "Finish: low (S)", "Dodge up", "Dodge back", "Dodge left", "Dodge right", "Parry", "Out of breath" };
+        static readonly int[] SwordMoves = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, Sim.FINISH_RIGHT, Sim.FINISH_LEFT, Sim.FINISH_LOW, 12, Sim.DODGE_UP, Sim.DODGE_DOWN, Sim.DODGE_LEFT, Sim.DODGE_RIGHT, Sim.BEATING, Sim.WINDED }, BowMoves = { Sim.BOW_HOLD, Sim.BOW_WALK, Sim.BOW_RUN, Sim.BOW_DASHING, Sim.BOW_CHARGING, Sim.BOW_SOARING, Sim.BOW_DIVING, Sim.BOW_AIM }, SpearMoves = { 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33 };
         static readonly string[] Kits = { "", "Sword", "Bow", "Spear" }; static readonly int[] FirstMoves = { 0, Sim.IDLE, Sim.BOW_HOLD, Sim.SPEAR_HOLD };
         static readonly Slider[] Body =
         {
@@ -66,7 +67,7 @@ namespace SwordAndSpirit.Game
 
         Move Current => file.Book.Find(Sim.MoveNames[move]);
         float Length => Figure.MoveSeconds(move);
-        bool Timed => Sim.IsCut(move) || move == Sim.BOW_AIM || Current.loop; int Kit => move >= Sim.SPEAR_HOLD ? Sim.SPEAR : move >= Sim.BOW_HOLD ? Sim.BOW : Sim.SWORD; bool Archer => Kit == Sim.BOW;
+        bool Timed => Sim.IsCut(move) || Sim.IsShot(move) || move == Sim.BOW_AIM || Current.loop; int Kit => move >= Sim.FINISH_RIGHT ? Sim.SWORD : move >= Sim.SPEAR_HOLD ? Sim.SPEAR : move >= Sim.BOW_HOLD ? Sim.BOW : Sim.SWORD; bool Archer => Kit == Sim.BOW;
 
         public static bool Pressed() => Keyboard.current != null && Keyboard.current.kKey.wasPressedThisFrame;
 
@@ -206,7 +207,7 @@ namespace SwordAndSpirit.Game
         static void Fill(float x, float y, float w, float h, Color c) { GUI.color = c; GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture); GUI.color = Color.white; }
         void Spot(Vector2 at, float size, Color c) { GUI.color = c; GUI.DrawTexture(new Rect(at.x - size * 0.5f, at.y - size * 0.5f, size, size), disc); GUI.color = Color.white; }
         void Say(float x, float y, float w, string words, GUIStyle style, Color c) { GUI.color = c; GUI.Label(new Rect(x, y, w, 24f), words, style); GUI.color = Color.white; }
-        bool Press(float x, float y, float w, string words, bool on) { GUI.backgroundColor = on ? Teal : Color.white; bool hit = GUI.Button(new Rect(x, y, w, 26f), words, button); GUI.backgroundColor = Color.white; return hit; }
+        bool Press(float x, float y, float w, string words, bool on, float h = 26f) { GUI.backgroundColor = on ? Teal : Color.white; bool hit = GUI.Button(new Rect(x, y, w, h), words, button); GUI.backgroundColor = Color.white; return hit; }
 
         bool OnScreen(Vector3 world, out Vector2 at) { Vector3 p = view.WorldToViewportPoint(world); at = new Vector2(p.x * wide, (1f - p.y) * 900f); return p.z > 0.1f; }
 
@@ -237,13 +238,13 @@ namespace SwordAndSpirit.Game
 
         void Moves()
         {
-            Fill(10f, 10f, 170f, 642f, Ink); Say(22f, 16f, 150f, "Moves", strong, Color.white);
+            Fill(10f, 10f, 170f, 716f, Ink); Say(22f, 16f, 150f, "Moves", strong, Color.white);
             for (int k = 1; k < Kits.Length; k++) { if (Press(16f + (k - 1) * 53f, 44f, 51f, Kits[k], k == Kit) && k != Kit) { Settle(); key = 0; Select(FirstMoves[k]); playing = true; } }
-            int[] shown = Kit == Sim.SPEAR ? SpearMoves : Archer ? BowMoves : SwordMoves; for (int i = 0; i < shown.Length; i++) { if (Press(20f, 80f + i * 29f, 150f, Titles[shown[i]], shown[i] == move)) { Settle(); key = 0; Select(shown[i]); playing = true; } }
-            if (Kit == Sim.SWORD) { Say(22f, 462f, 150f, "Look", strong, Color.white); if (Press(20f, 490f, 72f, "Yours", !enemySword)) { enemySword = false; } if (Press(98f, 490f, 72f, "Enemy", enemySword)) { enemySword = true; }
-            if (Press(20f, 521f, 28f, "<", false)) { Choose(-1); } if (Press(142f, 521f, 28f, ">", false)) { Choose(1); }
-            GUI.Label(new Rect(48f, 522f, 94f, 24f), ArtSet.SwordNames[Carried - 1], centred); }
-            if (Press(20f, 614f, 150f, "Back to the fight (K)", false)) { End(); }
+            int[] shown = Kit == Sim.SPEAR ? SpearMoves : Archer ? BowMoves : SwordMoves; for (int i = 0; i < shown.Length; i++) { if (Press(20f, 78f + i * (Kit == Sim.SWORD ? 23.6f : 29f), 150f, Titles[shown[i]], shown[i] == move, Kit == Sim.SWORD ? 22f : 26f)) { Settle(); key = 0; Select(shown[i]); playing = true; } }
+            if (Kit == Sim.SWORD) { if (Press(20f, 606f, 72f, "Yours", !enemySword)) { enemySword = false; } if (Press(98f, 606f, 72f, "Enemy", enemySword)) { enemySword = true; }
+            if (Press(20f, 637f, 28f, "<", false)) { Choose(-1); } if (Press(142f, 637f, 28f, ">", false)) { Choose(1); }
+            GUI.Label(new Rect(48f, 638f, 94f, 24f), ArtSet.SwordNames[Carried - 1], centred); }
+            if (Press(20f, 690f, 150f, "Back to the fight (K)", false)) { End(); }
         }
 
         void Choose(int step)
@@ -300,7 +301,7 @@ namespace SwordAndSpirit.Game
         void Timeline()
         {
             float top = 740f; Rect t = Track; Fill(190f, top, wide - 380f, 150f, Ink);
-            Say(210f, top + 6f, 260f, (Kit > 1 ? Kits[Kit] + ": " : "") + Titles[move] + (Timed ? "    " + Mathf.Min(seconds, Length).ToString("0.00") + " of " + Length.ToString("0.00") + " s" : ""), strong, Color.white);
+            Say(210f, top + 6f, 460f, (Kit > 1 ? Kits[Kit] + ": " : "") + Titles[move] + (Timed ? "    " + Mathf.Min(seconds, Length).ToString("0.00") + " of " + Length.ToString("0.00") + " s" : ""), strong, Color.white);
             if (!Timed) { Say(210f, top + 40f, 700f, "This is one held pose. Drag the dots or use the sliders.", small, Color.white); Tips(top); return; }
             float x = 210f, y = top + 34f; if (Press(x, y, 80f, playing ? "Pause" : "Play", false)) { playing = !playing; } x += 90f;
             foreach (float s in Speeds) { if (Press(x, y, 52f, s == 1f ? "Full" : s == 0.5f ? "1/2" : s == 0.25f ? "1/4" : "1/10", s == speed)) { speed = s; } x += 57f; }
@@ -316,6 +317,7 @@ namespace SwordAndSpirit.Game
                 float a = t.x + t.width * Figure.MoveMoment(move, 1f) / Length, b = t.x + t.width * Figure.MoveMoment(move, 2f) / Length;
                 Fill(a, t.y, b - a, t.height, new Color(1f, 0.35f, 0.3f, 0.45f)); Say(t.x + 4f, t.y + 27f, 120f, "wind up", small, new Color(1f, 1f, 1f, 0.6f)); Say(a, t.y + 27f, 90f, Kit == Sim.SPEAR ? "striking" : "cutting", small, new Color(1f, 0.6f, 0.55f)); Say(b + 8f, t.y + 27f, 120f, "recover", small, new Color(1f, 1f, 1f, 0.6f));
             }
+            else if (Sim.IsShot(move)) { Say(t.x + 4f, t.y + 27f, 300f, move == Sim.BEATING ? "you clicked the dot" : "you pressed the key", small, new Color(1f, 1f, 1f, 0.6f)); }
             else { Say(t.x + 4f, t.y + 27f, 200f, "right foot lands", small, new Color(1f, 1f, 1f, 0.6f)); Say(t.x + t.width * 0.5f, t.y + 27f, 200f, "left foot lands", small, new Color(1f, 1f, 1f, 0.6f)); }
             if (Event.current.type == EventType.Repaint) { for (int i = 0; i < Current.keys.Count; i++) { Vector2 at = KeyAt(i); if (i == key) { Spot(at, 24f, Color.white); } Spot(at, 17f, i == key ? Teal : Gold); } }
             Fill(t.x + t.width * Mathf.Min(seconds, Length) / Length - 1f, t.y - 5f, 2f, t.height + 10f, Color.white);
@@ -328,7 +330,7 @@ namespace SwordAndSpirit.Game
 
         void Mouse(Event e)
         {
-            Vector2 m = e.mousePosition; bool panel = m.x < 185f && m.y < 656f || m.x > wide - 332f && m.y < 728f || m.y > 738f && m.x > 188f && m.x < wide - 188f;
+            Vector2 m = e.mousePosition; bool panel = m.x < 185f && m.y < 730f || m.x > wide - 332f && m.y < 728f || m.y > 738f && m.x > 188f && m.x < wide - 188f;
             if (e.rawType == EventType.MouseUp) { held = -1; slider = -1; turning = scrubbing = sliding = false; Settle(); return; }
             if (e.type == EventType.ScrollWheel && !panel) { distance = Mathf.Clamp(distance * (1f + e.delta.y * 0.03f), 1.2f, 9f); e.Use(); return; }
             if (e.type == EventType.MouseDown)
@@ -361,7 +363,7 @@ namespace SwordAndSpirit.Game
         void SlideKey(Vector2 m)
         {
             List<float[]> keys = Current.keys; if (Mathf.Abs(m.x - grabFrom.x) < 3f && grabbed[KeyPart.AT] == 0f) { return; }
-            if ((Sim.IsCut(move) || move == Sim.BOW_AIM) && (key == 0 || key == keys.Count - 1)) { note = "The first and last key stay put"; return; }
+            if ((Sim.IsCut(move) || Sim.IsShot(move) || move == Sim.BOW_AIM) && (key == 0 || key == keys.Count - 1)) { note = "The first and last key stay put"; return; }
             if (grabbed[KeyPart.AT] == 0f) { grabbed[KeyPart.AT] = 1f; Remember(); }
             float clock = Figure.MoveClock(move, Mathf.Clamp01((m.x - Track.x) / Track.width) * Length), low = key > 0 ? keys[key - 1][KeyPart.AT] + 0.02f : 0f, high = key < keys.Count - 1 ? keys[key + 1][KeyPart.AT] - 0.02f : 0.98f;
             Set(KeyPart.AT, Mathf.Clamp(clock, low, high)); seconds = Figure.MoveMoment(move, keys[key][KeyPart.AT]);

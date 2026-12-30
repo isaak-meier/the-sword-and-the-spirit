@@ -5,6 +5,16 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- Sword fights are about timing now, not clicking fast. A cut that hits nothing leaves you open. A combo goes on only if you click as the blade lands, and drops if you click too early or twice. `duel_rules = 0` in `feel.txt` brings the old combat back
+- Finishers. E ends a combo at any point, goes through a guard, and throws the other swordsman further the longer the combo was. Hold A, D or S to bring it from the left, the right or below. Steer while you fly, and press Space, dash or guard just before the ground to land on your feet
+- The deadly moment: when a finisher is about to land on you, time slows and the point of the blade becomes a dot. Move the crosshair onto it and click to parry, or press W, A, S or D to dodge. Only one of the four is right: away from the blade. The enemy parries and dodges yours too
+- Breath replaces the guard bar. Cuts, dashes, dodges and blocks spend it, standing back brings it back, and at zero you cannot attack or dash for a moment. The enemy has one too, under his health
+- Feints: right click early in a swing takes it back
+- Standoffs: when both hold still up close, the view closes in and the music fades. Stay calm long enough and your blade glints: the first cut after that hits harder
+- The enemy fights by the same rules: he waits, comes in for a short exchange, feints, backs off to breathe, and punishes misses and people who only guard
+- A training partner who only finishes, from a different side each time, with the right key lit up. T, fourth in the list
+- Nine new sword moves in the animation workshop: finishers from the right, left and below, four dodges, the parry, and being out of breath
+- Sounds for all of it: time slowing, a heartbeat, a note that climbs with the combo, slips, glints and lost breath
 - A training partner: the enemy swordsman, alone, with no rounds and no mages. T changes what he does: stands still, guards, swings on a beat, dodges and punishes misses, or fights for real. After that come the sandbag and the sandbag that swings. He heals when left alone and gets up when he goes down
 - A spear, on 3. Left click jabs twice, then a third, much longer jab. Right click spins it like a staff to block. E sweeps the feet: no guard stops it, it knocks whoever it catches on their back, and a jump clears it. All its numbers are in `feel.txt` under Spear
 - Q throws the spear as a beam that strikes at once, at whoever is nearest to where he looks. Hold Q to aim it. It stands where it lands and comes back out of light after `spear_back` seconds (2.5); until then he can move, dash and change weapons, but not attack or block

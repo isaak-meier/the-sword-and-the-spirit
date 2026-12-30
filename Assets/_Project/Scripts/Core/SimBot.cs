@@ -22,7 +22,7 @@ public partial class Brain
 
     public void Forget()
     {
-        plan = NEAR; left = Roll(0.1f, 0.5f); blows = 0; pressed = 9.0f; leapT = Roll(6.0f, 11.0f); flying = false; theirT = 9.0f; answer = 0; pressure = 0.0f; counter = false; starsSeen = 0; dodgeT = 9.0f; beat = 0.0f; beats = 0; backT = 9.0f; pounce = false;
+        plan = NEAR; left = Roll(0.1f, 0.5f); blows = 0; pressed = 9.0f; leapT = Roll(6.0f, 11.0f); flying = false; theirT = 9.0f; answer = 0; pressure = 0.0f; counter = false; starsSeen = 0; dodgeT = 9.0f; beat = 0.0f; beats = 0; backT = 9.0f; pounce = false; ForgetDuel();
         castIn = Roll(1.2f, 2.4f); goalSet = false; wardFor = 0.0f; threatWas = false; drift = Roll() * 6.0f;
     }
 
@@ -37,6 +37,7 @@ public partial class Brain
         if (r.downT > 1.0f && !r.mageOut && r.mageY < 2.0f) { float m = Flat(r.mageX - me.x, r.mageZ - me.z); if (m < 12.0f && m < d * 1.6f) { gx = r.mageX; gz = r.mageZ; d = m; man = false; } }
         for (int i = 0; i < me.foes.Length; i++) { Foe f = me.foes[i]; if (!f.on || f.hunter) { continue; } float m = Flat(f.at.x - me.x, f.at.z - me.z); if (m < 2.8f && m < d - 1.0f) { gx = f.at.x; gz = f.at.z; d = m; man = false; } }
         float to = Sim.Deg(M.Atan2(gx - me.x, gz - me.z)); me.camYaw = Sim.TurnTo(me.camYaw, to, 420.0f * dt); float high = man ? r.y - me.y : 0.0f;
+        if (me.Skilled()) { if (man && leapT <= 0.0f && !r.mageOut && r.downT <= 0.0f && mood == WAIT && me.state == Sim.MOVE && me.Grounded() && d > 3.2f && Flat(r.mageX - me.x, r.mageZ - me.z) < 15.0f) { leapT = Roll(12.0f, 20.0f); if (Roll() < 0.6f) { LeapNow(me); return Leap(me, r, c); } } return Climb(me, r, d, man, dt) ? Leap(me, r, c) : Duelist(me, r, d, high, man); }
 
         // The end of his combo, or a blow that bounced off: hit back
         if (man && d < 3.1f && me.state == Sim.MOVE && plan == GUARD && (r.state == Sim.STUN || r.state == Sim.REBOUND || (r.state == Sim.CUT && r.t > r.Windup(r.cut) + r.Active(r.cut) + 0.03f && r.cut != Sim.STRIKE1)) && Roll() < (3.0f + 9.0f * skill) * dt) { plan = STRIKE; blows = 3; left = 1.0f; counter = true; pressed = 9.0f; }
@@ -136,6 +137,12 @@ public partial class Brain
     }
 
     float perch = 0.0f; float perchFor = 1.6f; bool atMan = false;
+    // Someone standing up on a column: after a moment he jumps up after him
+    bool Climb(Sim me, Sim r, float d, bool man, float dt)
+    {
+        bool above = man && r.under > me.under + 1.4f && r.Grounded(); perch = above ? perch + dt : 0.0f; if (!above || perch < perchFor || me.state != Sim.MOVE || !me.Grounded() || d < 1.5f) { return false; }
+        perch = 0.0f; perchFor = Roll(1.0f, 3.0f); LeapUp(me, r); return true;
+    }
     void LeapUp(Sim me, Sim r) { plan = LEAP; flying = false; atMan = true; leapFor = Sim.Clamp((r.under - me.under + 2.6f) / me.super_height, me.super_least, 1.0f) * me.super_charge; left = leapFor + 4.0f; }
     public void LeapNow(Sim me) { plan = LEAP; flying = false; atMan = false; leapFor = Sim.Clamp((me.rival.mageY + 2.8f) / me.super_height, me.super_least, 1.0f) * me.super_charge; left = leapFor + 4.0f; }
 

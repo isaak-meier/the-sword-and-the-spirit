@@ -93,7 +93,7 @@ public partial class Sim
         else
         {
             if (loose) { loose = false; for (int i = 0; i < 2; i++) { feet[i].from = feet[i].at; feet[i].s = 0.0f; feet[i].planted = false; } gait = 0.88f; if (landT < 0.02f) { gait = 0.95f; } source = -1; } // the arms blend across the new count too
-            bool walk = state == MOVE && speed > 0.6f; int mode = walk ? 1 : state == CUT ? 1 + cut : 0;
+            bool walk = (state == MOVE || state == SLIP) && speed > 0.6f; int mode = walk ? 1 : state == CUT ? 1 + cut : 0;
             if (mode != footMode || (state == CUT && t < TICK * 1.5f)) { footMode = mode; for (int i = 0; i < 2; i++) { if (!feet[i].planted) { feet[i].from = feet[i].at; feet[i].s = 0.0f; } } }
             if (state == CUT) { if (footing == NEUTRAL) { PlantedFeet(dt); } else if (footing == RETREAT) { RetreatFeet(dt, face); } else { CutFeet(dt, face); } walking = false; }
             else if (walk) { WalkFeet(dt, speed, way, length, duty, go); }
@@ -123,9 +123,9 @@ public partial class Sim
 
         // Lean into a start or a turn, and back when braking
         calmX = Chase(calmX, vx, 8.0f); calmZ = Chase(calmZ, vz, 8.0f);
-        V lag = Turn(Vec(vx - calmX, 0.0f, vz - calmZ), -yaw); float feel = state == MOVE && grounded ? 1.0f : 0.0f; float away = state == CUT && footing == RETREAT && grounded && t < Windup(cut) + Active(cut) + 0.08f ? -9.0f : 0.0f;
+        V lag = Turn(Vec(vx - calmX, 0.0f, vz - calmZ), -yaw); float feel = state == MOVE && grounded ? 1.0f : state == SLIP ? 2.0f : 0.0f; float away = state == CUT && footing == RETREAT && grounded && t < Windup(cut) + Active(cut) + 0.08f ? -9.0f : 0.0f;
         body.lean = Chase(body.lean, Clamp(lag.z * 2.6f, -13.0f, 12.0f) * feel + away, 14.0f);
-        body.roll = Chase(body.roll, Clamp(lag.x * 2.4f, -11.0f, 11.0f) * feel, 14.0f);
+        body.roll = Chase(body.roll, Clamp(lag.x * 2.4f, -11.0f, 11.0f) * feel, state == SLIP ? 30.0f : 14.0f);
         Gather(); body.low = Chase(body.low, Sink(), 38.0f);
     }
 
@@ -314,9 +314,12 @@ public partial class Sim
     public const int IDLE = 0, WALK = 1, RUN = 2, DASHING = 3, GUARDING = 4, CHARGING = 5, SOARING = 6, DIVING = 7, CUTS = 8, BOW_HOLD = 13, BOW_AIM = 14; // the cuts are 8 to 12
     public const int BOW_WALK = 15, BOW_RUN = 16, BOW_DASHING = 17, BOW_CHARGING = 18, BOW_SOARING = 19, BOW_DIVING = 20;
     public const int SPEAR_HOLD = 21, SPEAR_WALK = 22, SPEAR_RUN = 23, SPEAR_DASHING = 24, SPEAR_GUARD = 25, SPEAR_CHARGING = 26, SPEAR_SOARING = 27, SPEAR_DIVING = 28, SPEAR_CUTS = 29; // the attacks are 29 to 33, in the same order as the sword's
-    public static bool IsCut(int move) { return (move >= CUTS && move < BOW_HOLD) || move >= SPEAR_CUTS; }
+    public static bool IsCut(int move) { return (move >= CUTS && move < BOW_HOLD) || (move >= SPEAR_CUTS && move <= FINISH_LOW); }
+    public const int FINISH_RIGHT = 34, FINISH_LEFT = 35, FINISH_LOW = 36, DODGE_UP = 37, DODGE_DOWN = 38, DODGE_LEFT = 39, DODGE_RIGHT = 40, BEATING = 41, WINDED = 42; // more of the sword's: the finishers, the ways out of one, and out of breath
+    public static bool IsShot(int move) { return move >= DODGE_UP && move <= BEATING; } // once through, from 0 to 1
     public static readonly string[] MoveNames = { "idle", "walk", "run", "dash", "guard", "charge", "soar", "dive", "cut 1", "cut 2", "cut 3", "overhead", "thrust", "bow", "bow aim", "bow walk", "bow run", "bow dash", "bow charge", "bow soar", "bow dive",
-        "spear", "spear walk", "spear run", "spear dash", "spear spin", "spear charge", "spear soar", "spear dive", "jab 1", "jab 2", "long jab", "sweep", "throw" };
+        "spear", "spear walk", "spear run", "spear dash", "spear spin", "spear charge", "spear soar", "spear dive", "jab 1", "jab 2", "long jab", "sweep", "throw",
+        "finish right", "finish left", "finish low", "dodge up", "dodge down", "dodge left", "dodge right", "parry", "winded" };
     // The same move with the bow or the spear in his hand
     int With(int move)
     {
@@ -327,7 +330,7 @@ public partial class Sim
     static int MoveOf(int k) { if (k == STRIKE2 || k == TO_RIGHT) { return CUTS + 1; } if (k == STRIKE3) { return CUTS + 2; } if (k == OVERHEAD) { return CUTS + 3; } if (k == THRUST) { return CUTS + 4; } return CUTS; }
     Move Named(int i) { Move m = moves.Find(MoveNames[i]); return m != null ? m : moves.moves[0]; }
 
-    float stride = 0.0f; float grown = 0.0f; // where in the arm swing he is, and how much of the run shows
+    float spent = 0.0f; float stride = 0.0f; float grown = 0.0f; // where in the arm swing he is, and how much of the run shows
     int source = -1; Pose lastPose = new Pose(); Pose gap = new Pose(); Pose drift = new Pose(); float fadeT = 0.0f; float fadeFor = 0.0f;
 
     public void Enter(int s) { state = s; t = 0.0f; source = -1; }
@@ -399,7 +402,7 @@ public partial class Sim
     // Where the sword and body are during a cut. p: 0 = drawn back, 1 = fully through, 2 = back to rest.
     public Pose CutPose(int k, float p)
     {
-        Move m = Named(With(MoveOf(k))); float at = Clamp(1.0f + p, 0.0f, 3.0f); Pose q = At(m, at);
+        Move m = Named(With(k == OVERHEAD && weapon == SWORD && lane != HIGH && (Rules() || posing) ? lane == LOW ? FINISH_LOW : lane == FROM_LEFT ? FINISH_RIGHT : FINISH_LEFT : MoveOf(k))); float at = Clamp(1.0f + p, 0.0f, 3.0f); Pose q = At(m, at);
         // The cutting edge faces the way the blade travels
         float mid = Clamp(at, 1.15f, 1.85f); float dt = M.Cos(Rad(m.Value(KeyPart.PITCH, mid))) * (m.Value(KeyPart.TURN, mid + 0.08f) - m.Value(KeyPart.TURN, mid - 0.08f)); float dp = m.Value(KeyPart.PITCH, mid + 0.08f) - m.Value(KeyPart.PITCH, mid - 0.08f);
         if (k != THRUST && (weapon != SPEAR || k == OVERHEAD) && M.Abs(dt) + M.Abs(dp) > 0.5f) { q.roll = q.roll + Deg(M.Atan2(dt, -dp)) * Smooth(at / 0.8f) * (1.0f - Smooth((at - 2.35f) / 0.55f)); }
@@ -433,6 +436,7 @@ public partial class Sim
             p.grip = 0.0f; p.left = Vec(-0.46f + 0.06f * hurtSide, 1.16f + 0.10f * hard, 0.16f + 0.12f * hard); if (weapon == BOW) { p.turn = rest.turn - 20.0f; p.pitch = rest.pitch + 25.0f * hard; }
             if (tripped) { p.lean = -10.0f; p.twist = -20.0f * hurtSide; p.hips = p.twist; p.squash = 1.0f; p.left = Vec(-0.56f, 1.30f, 0.10f); p.hand = Vec(0.52f, 1.22f, 0.10f); p.wide = 0.18f; } return p;
         }
+        if (state == SLIP) { kind = 60 + slipWay; blend = 0.07f; return Hold(DODGE_UP + (slipWay < 0 ? BEAT : slipWay), Clamp(t / (slipWay == BEAT ? 0.30f : slip_time), 0.0f, 1.0f)); }
         if (state == DASH) { kind = 4; blend = 0.05f; p = Hold(With(DASHING), 0.0f); p.squash = 0.88f; }
         else if (charging) { kind = 5; blend = 0.09f; p = Mix(weapon != SWORD ? rest : Hold(GUARDING, 0.0f), Hold(With(CHARGING), 0.0f), Smooth(charge * 2.5f)); p.drop = p.drop + 0.20f * Smooth(charge * 1.2f - 0.2f); }
         else if (BowUp()) { kind = looseT < bow_follow && !pulling ? 9 : 10; blend = kind == 9 ? 0.03f : looseT < 0.8f ? 0.18f : pulling ? 0.05f : 0.12f; return BowPose(); }
@@ -449,6 +453,7 @@ public partial class Sim
             // Standing, walking and running are one move: how fast he steps decides how much of each shows
             Pose walk = Hold(With(WALK), stride); Pose run = Hold(With(RUN), stride); p = Mix(p, Mix(walk, run, Smooth((grown - 1.2f) / (run_speed * 0.55f))), Smooth(grown / 1.5f)); p.hand.y = p.hand.y + 0.006f * M.Sin(breath * 1.9f - 0.6f);
         }
+        spent = Chase(spent, winded && state == MOVE ? 1.0f : 0.0f, 9.0f); if (spent > 0.01f && weapon == SWORD) { Pose tired = Hold(WINDED, 0.0f); tired.lean = tired.lean + 5.0f * M.Sin(breath * 9.0f); tired.hand.y = tired.hand.y + 0.025f * M.Sin(breath * 9.0f - 0.7f); p = Mix(p, tired, Smooth(spent) * (blocking ? 0.35f : 1.0f - 0.6f * Smooth(grown / run_speed))); }
         if (weapon == BOW) { kind = kind + 20; p.grip = 0.0f; } if (weapon == SPEAR) { kind = kind + 40; }
         if (slamT < 0.55f && y <= under && state == MOVE) { float k = Jolt(slamT, 0.0f) * (1.0f - Smooth((slamT - 0.22f) / 0.33f)); p.lean = p.lean + (24.0f - p.lean) * k; p.squash = p.squash * (1.0f - 0.10f * slam * k); }
         if (landT < 0.40f && state != DASH) { p.squash = p.squash * (1.0f - 0.24f * Jolt(landT, 13.0f)); }

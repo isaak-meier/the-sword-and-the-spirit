@@ -8,7 +8,7 @@ namespace SwordAndSpirit.Tests
     {
         static Sim Fight(float distance)
         {
-            var sim = new Sim { aim_dot = 0f, cut_angle = 0f };
+            var sim = new Sim { duel_rules = 0f, aim_dot = 0f, cut_angle = 0f };
             sim.Start();
             sim.z = sim.prevZ = sim.camZ = -distance;
             return sim;
@@ -50,7 +50,7 @@ namespace SwordAndSpirit.Tests
             Assert.That(Strikes(3, 0.3f), Is.EqualTo("5 6 7"));
             Assert.That(Strikes(4, 0.3f), Is.EqualTo("5 6 7 5"));
             Assert.That(Strikes(2, 0.65f), Is.EqualTo("5 5")); // too slow: the combo starts over
-            var sim = new Sim();
+            var sim = new Sim { duel_rules = 0f };
             Assert.That(sim.Damage(Sim.STRIKE1), Is.LessThan(sim.Damage(Sim.STRIKE3)));
         }
 
@@ -150,7 +150,7 @@ namespace SwordAndSpirit.Tests
         [Test]
         public void ChargingLongerJumpsHigher()
         {
-            var full = SuperJump(1.2f); var tap = SuperJump(0.1f); var sim = new Sim();
+            var full = SuperJump(1.2f); var tap = SuperJump(0.1f); var sim = new Sim { duel_rules = 0f };
             Assert.That(sim.super_height, Is.LessThan(full.top)); // the float at the top adds a little
             Assert.That(full.top, Is.LessThan(sim.super_height * 1.2));
             Assert.That(tap.top, Is.LessThan(full.top * 0.5));
@@ -273,7 +273,7 @@ namespace SwordAndSpirit.Tests
         [Test]
         public void AParriedArrowComesBack()
         {
-            Sim a = new Sim(), b = new Sim(); a.StartMatch(b); a.partner_helps = 0f; a.weapon = Sim.BOW; a.phase = Sim.OVER; a.phaseT = 0f; a.z = -4f; b.z = 4f; b.yaw = b.camYaw = 180f; b.blocking = true; b.blockT = 0f; float health = a.health;
+            Sim a = new Sim { duel_rules = 0f }, b = new Sim { duel_rules = 0f }; a.StartMatch(b); a.partner_helps = 0f; a.weapon = Sim.BOW; a.phase = Sim.OVER; a.phaseT = 0f; a.z = -4f; b.z = 4f; b.yaw = b.camYaw = 180f; b.blocking = true; b.blockT = 0f; float health = a.health;
             a.arrows[0] = new Arrow { on = true, at = new V { x = 0f, y = 1.2f, z = 3f }, v = new V { x = 0f, y = 0f, z = 50f }, power = 1f, damage = 22f, stone = -1, id = 1 };
             for (int k = 0; k < 4; k++) { b.blocking = true; b.blockT = 0f; b.StepMage(new Controls(), Sim.TICK); a.StepMage(new Controls(), Sim.TICK); } Assert.That(a.arrows[0].on, Is.EqualTo(false)); Assert.That(b.arrows[0].on, Is.EqualTo(true));
             for (int k = 0; k < 60; k++) { b.StepMage(new Controls(), Sim.TICK); } Assert.That(a.health, Is.LessThan(health));
@@ -284,7 +284,7 @@ namespace SwordAndSpirit.Tests
         {
             float Apart(float wide, float at)
             {
-                Sim sim = new Sim(); sim.Start(); string line = "0 0.1 1.03 0.42 -8 40 0 4 14 10 0.06 1 -0.3 1 0.2 0 0"; Assert.That(sim.moves.Read("[idle]\n" + line + (wide == 0f ? "" : " " + wide.ToString(System.Globalization.CultureInfo.InvariantCulture) + " 0 0 0 0 0")), Is.EqualTo(""));
+                Sim sim = new Sim { duel_rules = 0f }; sim.Start(); string line = "0 0.1 1.03 0.42 -8 40 0 4 14 10 0.06 1 -0.3 1 0.2 0 0"; Assert.That(sim.moves.Read("[idle]\n" + line + (wide == 0f ? "" : " " + wide.ToString(System.Globalization.CultureInfo.InvariantCulture) + " 0 0 0 0 0")), Is.EqualTo(""));
                 foreach (float[] key in sim.moves.Find("cut 1").keys) { key[KeyPart.WIDE] = wide; } sim.Preview(at < 0f ? 0 : Sim.CUTS, System.Math.Max(0f, at), Sim.Vec(0f, 0f, 0f), null); return sim.FootAt(0).x - sim.FootAt(1).x;
             }
             Assert.That(Apart(0.4f, -1f) - Apart(0f, -1f), Is.EqualTo(0.4f).Within(0.03)); Assert.That(Apart(0.4f, 0.12f) - Apart(0f, 0.12f), Is.EqualTo(0.4f).Within(0.05));
@@ -303,7 +303,7 @@ namespace SwordAndSpirit.Tests
         [Test]
         public void TheBowCanBePosedAndFollowsThrough()
         {
-            Sim sim = new Sim(); sim.Start(); V place = Sim.Vec(0f, 0f, 0f); sim.Preview(Sim.BOW_AIM, sim.bow_full * 0.98f, place, null); float upright = sim.bowUp.y, high = sim.bowGrip.y;
+            Sim sim = new Sim { duel_rules = 0f }; sim.Start(); V place = Sim.Vec(0f, 0f, 0f); sim.Preview(Sim.BOW_AIM, sim.bow_full * 0.98f, place, null); float upright = sim.bowUp.y, high = sim.bowGrip.y;
             sim.Preview(Sim.BOW_AIM, sim.bow_full + sim.bow_follow * 0.95f, place, null); Assert.That(sim.bowUp.y, Is.LessThan(upright - 0.1)); Assert.That(sim.bowGrip.y, Is.LessThan(high - 0.1)); // after the shot it tips and sinks
             foreach (float[] key in sim.moves.Find("bow run").keys) { key[KeyPart.ARROW] = 1f; key[KeyPart.BEND] = 0.5f; } sim.Preview(Sim.BOW_RUN, 0.1f, place, null); Assert.That(sim.bowArrow, Is.EqualTo(1f).Within(0.001)); Assert.That(sim.bowBend, Is.EqualTo(0.5f).Within(0.001));
             string saved = sim.moves.Write(); MoveBook again = MoveBook.Standard(); Assert.That(again.Read(saved), Is.EqualTo("")); Assert.That(again.Find("bow run").keys[0][KeyPart.BEND], Is.EqualTo(0.5f));
@@ -315,7 +315,7 @@ namespace SwordAndSpirit.Tests
         {
             foreach (float across in new[] { -0.45f, -0.1f, 0.2f }) foreach (float pitch in new[] { -30f, 2f, 20f })
             {
-                Sim sim = new Sim(); sim.Start(); sim.z = -9f; sim.camYaw = 40f; foreach (float[] key in sim.moves.Find("bow aim").keys) { key[KeyPart.LSIDE] = across; }
+                Sim sim = new Sim { duel_rules = 0f }; sim.Start(); sim.z = -9f; sim.camYaw = 40f; foreach (float[] key in sim.moves.Find("bow aim").keys) { key[KeyPart.LSIDE] = across; }
                 for (int i = 0; i < 90; i++) { sim.camPitch = pitch; sim.camYaw = 40f; Controls c = new Controls(); c.weapon = i == 0 ? Sim.BOW : 0; c.block = true; c.lightHeld = i >= 30; sim.Frame(c, 1f / 60f); }
                 V arrow = Sim.Norm(Sim.Sub(Sim.Add(sim.bowGrip, Sim.Mul(sim.bowUp, 0.03f)), sim.nock)), way = Sim.Norm(Sim.Sub(sim.bowTarget, sim.nock)); Assert.That(1f - Sim.Dot(arrow, way), Is.LessThan(0.0005f)); // within two degrees
             }
@@ -323,7 +323,7 @@ namespace SwordAndSpirit.Tests
 
         static Sim Raising(int casts, float across)
         {
-            Sim sim = new Sim(); sim.Start(); sim.mageMode = true; sim.magePitch = 45f;
+            Sim sim = new Sim { duel_rules = 0f }; sim.Start(); sim.mageMode = true; sim.magePitch = 45f;
             for (int k = 0; k < casts; k++) { sim.mageYaw = k * across; Controls c = new Controls(); c.spell = Sim.STONE + 1; sim.Frame(c, 1f / 60f); c.spell = 0; c.light = true; sim.Frame(c, 1f / 60f); for (int i = 0; i < 80; i++) { sim.Frame(new Controls(), 1f / 60f); } } return sim;
         }
         static int Standing(Sim sim) { int n = 0; for (int i = 0; i < Sim.COLUMN; i++) { if (sim.StoneUp(i) > 0.9f) { n++; } } return n; }
@@ -347,7 +347,7 @@ namespace SwordAndSpirit.Tests
         {
             foreach (bool perfect in new[] { true, false })
             {
-                Sim sim = new Sim(); sim.Start(); sim.z = -12f; int struck = 0; int full = (int)(sim.bow_full * 60f);
+                Sim sim = new Sim { duel_rules = 0f }; sim.Start(); sim.z = -12f; int struck = 0; int full = (int)(sim.bow_full * 60f);
                 for (int i = 0; i < 40 + full + 6 && struck == 0; i++)
                 {
                     sim.camPitch = 3f; sim.camYaw = 0f; Controls c = new Controls(); c.weapon = i == 0 ? Sim.BOW : 0; c.block = true; c.lightHeld = i >= 40 && i < (perfect ? 40 + full + 4 : 40 + full - 8); sim.Frame(c, 1f / 60f);
@@ -406,7 +406,7 @@ namespace SwordAndSpirit.Tests
         // Both teams, face to face, with the computer asleep
         static (Sim us, Sim them) Duel(float distance)
         {
-            var us = new Sim { aim_dot = 0f, partner_helps = 0f, round_wait = 0f }; var them = new Sim(); us.Start(); them.Start(); us.StartMatch(them); us.phase = Sim.FIGHT;
+            var us = new Sim { duel_rules = 0f, aim_dot = 0f, partner_helps = 0f, round_wait = 0f }; var them = new Sim { duel_rules = 0f }; us.Start(); them.Start(); us.StartMatch(them); us.phase = Sim.FIGHT;
             us.x = them.x = 0f; us.z = us.prevZ = -distance * 0.5f; them.z = them.prevZ = distance * 0.5f; return (us, them);
         }
 
@@ -471,7 +471,7 @@ namespace SwordAndSpirit.Tests
         // The computer plays all four. Returns how the match went, down to the last number.
         static string Watch(uint seed)
         {
-            var us = new Sim(); var them = new Sim(); us.Start(); them.Start(); us.StartMatch(them); us.autoplay = true; us.brain.Seed(seed); them.brain.Seed(seed * 7u + 1u); int frames = 0;
+            var us = new Sim { duel_rules = 0f }; var them = new Sim { duel_rules = 0f }; us.Start(); them.Start(); us.StartMatch(them); us.autoplay = true; us.brain.Seed(seed); them.brain.Seed(seed * 7u + 1u); int frames = 0;
             while (!us.matchOver && frames < 60 * 600) { us.Frame(new Controls(), 1f / 60f); frames++; }
             return us.matchOver + " " + us.wins + "-" + them.wins + " " + frames + " " + us.x.ToString("R") + " " + them.health.ToString("R");
         }
@@ -627,7 +627,7 @@ namespace SwordAndSpirit.Tests
         // Plays one kind of partner. Returns how often he swung, guarded and dashed, how often he hit us, and how often he went down.
         static (int swings, int guards, int dashes, int hits, int downs, Sim us, Sim him) Spar(int kind, float seconds, System.Func<int, Sim, Sim, Controls> play)
         {
-            var us = new Sim(); var him = new Sim(); us.Start(); him.Start(); us.StartTraining(him, kind); int swings = 0, guards = 0, dashes = 0, hits = 0, downs = 0, was = 0; bool guarding = false, down = false; float health = us.health;
+            var us = new Sim { duel_rules = 0f }; var him = new Sim { duel_rules = 0f }; us.Start(); him.Start(); us.StartTraining(him, kind); int swings = 0, guards = 0, dashes = 0, hits = 0, downs = 0, was = 0; bool guarding = false, down = false; float health = us.health;
             for (int i = 0; i < (int)(seconds * 60f); i++)
             {
                 us.camYaw = Sim.Deg(System.MathF.Atan2(him.x - us.x, him.z - us.z)); us.Frame(play(i, us, him), 1f / 60f); us.TakeEvents(); him.TakeEvents(); us.noteCount = him.noteCount = 0;
@@ -666,14 +666,14 @@ namespace SwordAndSpirit.Tests
         [Test]
         public void TrainingEndsInAMatchWithBothMages()
         {
-            var us = new Sim(); var him = new Sim(); us.Start(); him.Start(); us.StartTraining(him, Sim.FIGHTS); Assert.That(him.mageOut, Is.EqualTo(true)); us.StartMatch(him); Assert.That(us.training, Is.EqualTo(0)); Assert.That(him.mageOut, Is.EqualTo(false)); Assert.That(us.phase, Is.EqualTo(Sim.READY));
+            var us = new Sim { duel_rules = 0f }; var him = new Sim { duel_rules = 0f }; us.Start(); him.Start(); us.StartTraining(him, Sim.FIGHTS); Assert.That(him.mageOut, Is.EqualTo(true)); us.StartMatch(him); Assert.That(us.training, Is.EqualTo(0)); Assert.That(him.mageOut, Is.EqualTo(false)); Assert.That(us.phase, Is.EqualTo(Sim.READY));
             us.StartTraining(him, Sim.STANDS); us.EndMatch(); Assert.That(us.Fighting(), Is.EqualTo(false)); Assert.That(us.training, Is.EqualTo(0));
         }
 
         [Test]
         public void TuningFileAppliesAndReportsTypos()
         {
-            var sim = new Sim();
+            var sim = new Sim { duel_rules = 0f };
             string unknown = FeelFile.Apply(sim, "run_speed = 9.5  # faster\nrun_sped = 3\n");
             Assert.That(sim.run_speed, Is.EqualTo(9.5f));
             Assert.That(unknown.Trim(), Is.EqualTo("run_sped"));

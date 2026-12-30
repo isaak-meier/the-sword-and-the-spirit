@@ -67,7 +67,7 @@ public partial class Sim
     // The sweep: over a jump, but through any guard
     int Trip(float px, float pz, float damage, float pushX, float pushZ, float seconds)
     {
-        if (fallen || safeT > 0.0f || state == DASH || y > under + 0.35f) { return MISSED; }
+        if (fallen || safeT > 0.0f || Untouchable() || y > under + 0.35f) { return MISSED; }
         float bx = px - x; float bz = pz - z; float bl = M.Max(0.01f, M.Sqrt(bx * bx + bz * bz)); guardSpot = Vec(x + bx / bl * 0.55f, y + 1.2f, z + bz / bl * 0.55f); bool held = blocking;
         float across = pushX * M.Cos(Rad(yaw)) - pushZ * M.Sin(Rad(yaw)); hurtSide = Clamp(across / M.Max(0.1f, M.Sqrt(pushX * pushX + pushZ * pushZ)) * 2.5f, -1.0f, 1.0f);
         Stagger(seconds, pushX, pushZ); tripped = true; hurtHeavy = true; hurtRun = 1; freeze = 0.12f; AddShake(1.0f); Kick(0.7f, hurtSide * 6.0f); events = events | EV_HURT; if (held) { events = events | EV_BREAK; }

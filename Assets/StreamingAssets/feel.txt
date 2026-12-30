@@ -150,6 +150,65 @@ throw_damage = 36           # damage
 spear_back = 2.5            # seconds until a thrown spear is back in his hands
 spin_speed = 2.6            # turns a second while it guards
 
+# ---- Sword skill: timing ----
+duel_rules = 1              # 1 = the sword is a game of timing: misses leave you open, combos need rhythm, everything costs breath, finishers slow time. 0 = the old way
+whiff_more = 0.14           # seconds longer a swing that hits nothing holds you
+combo_window = 0.24         # seconds after the blade lands in which the next click carries the combo on
+combo_early = 0.07          # seconds before it lands that still count. Any earlier, or two clicks, and the combo drops
+drop_more = 0.16            # seconds longer a dropped combo holds you
+chain_cancel = 0.12         # share of the recovery before a well timed next cut starts
+combo_most = 6              # hits in a combo before the other one is thrown clear
+cut_hurt = 34               # damage of the first cut of a combo to a swordsman
+combo_fade = 0.78           # each further cut does this share of the one before
+cut_stun = 0.34             # seconds a cut holds whoever it hits
+cut_push = 2.7              # how hard a cut pushes him
+
+# ---- Finisher (E), and being thrown by one ----
+finish_hurt = 54            # finisher (E): damage
+finish_more = 10            # finisher: extra damage for every hit in the combo before it
+finish_quick = 0.17         # finisher out of a combo: seconds before the blade moves. On its own it takes over_windup
+finish_knock = 7.5          # finisher: how hard it throws him
+finish_push = 1.7           # finisher: how much harder for every hit in the combo before it
+finish_lift = 6.5           # finisher: how high it throws him
+fling_steer = 11            # how well you can steer while you are flying from a finisher
+tech_window = 0.2           # seconds before you hit the ground in which Space, dash or guard lands you on your feet
+down_time = 0.7             # seconds on your back if you do not
+
+# ---- The deadly moment: click the dot, or dodge away from the blade ----
+deadly_time = 1.1           # seconds you get when a finisher is about to land on you
+deadly_less = 0.1           # share of that you lose for every hit in the combo before it
+deadly_watch = 0.32         # the same when it is the enemy who has to answer yours
+deadly_lead = 0.12          # how far before the blow time slows down, in seconds of the fight
+dot_size = 0.1              # how close to the dot you have to click to parry. 1 = half the height of the screen
+dot_speed = 1               # mouse speed of the crosshair in that moment
+slip_time = 0.32            # seconds a dodge takes
+slip_speed = 6.5            # how fast you dodge, metres per second
+slip_open = 0.26            # seconds longer a finisher you dodged leaves him open
+enemy_answers = 1           # how often the enemy parries or dodges your finishers. 0 = never, 1 = as his skill allows
+
+# ---- Breath: the bar at the bottom ----
+strike_breath = 10          # breath a cut costs. The full bar is guard_max
+finish_breath = 20          # breath a finisher costs
+thrust_breath = 14          # breath a thrust costs
+dash_breath = 13            # breath a dash costs
+block_breath = 25           # breath a cut on your guard costs
+slip_breath = 6             # breath a dodge costs
+feint_breath = 5            # breath a feint costs
+breath_hit = 4              # breath you win back with every hit
+parry_breath = 45           # breath you win back with a parry
+breath_wait = 0.45          # seconds of rest before breath comes back
+breath_back = 36            # breath that comes back per second
+winded_until = 30           # at zero you are out of breath: no cuts and no dashes until this much is back
+dash_safe = 0.07            # seconds at the start of a dash in which nothing can hit you
+block_recoil = 0.36         # seconds a cut that bounced off a guard holds you
+break_time = 1              # seconds a broken guard leaves you open
+
+# ---- Standoff ----
+focus_time = 1.3            # seconds of calm in a standoff until your blade glints
+focus_power = 1.5           # how many times the damage the first cut after that does. 1 = no glint
+standoff_zoom = 8           # how much the view closes in during a standoff, degrees. 0 = off
+standoff_hush = 0.7         # how much the music fades in a standoff. 0 = off
+
 # ---- Guard ----
 block_move = 0.45           # share of run speed while blocking
 guard_max = 100             # full guard

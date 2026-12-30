@@ -223,6 +223,55 @@ public partial class Sim
     public float throw_damage = 36.0f; // spear: damage
     public float spear_back = 2.5f; // spear: seconds until a thrown spear is back in his hands
     public float spin_speed = 2.6f; // spear: turns a second while it guards
+    public float duel_rules = 1.0f; // skill: 1 = the sword is a game of timing: misses leave you open, combos need rhythm, everything costs breath, finishers slow time. 0 = the old way
+    public float whiff_more = 0.14f; // skill: seconds longer a swing that hits nothing holds you
+    public float combo_window = 0.24f; // skill: seconds after the blade lands in which the next click carries the combo on
+    public float combo_early = 0.07f; // skill: seconds before it lands that still count. Any earlier, or two clicks, and the combo drops
+    public float drop_more = 0.16f; // skill: seconds longer a dropped combo holds you
+    public float chain_cancel = 0.12f; // skill: share of the recovery before a well timed next cut starts
+    public float combo_most = 6.0f; // skill: hits in a combo before the other one is thrown clear
+    public float cut_hurt = 34.0f; // skill: damage of the first cut of a combo to a swordsman
+    public float combo_fade = 0.78f; // skill: each further cut does this share of the one before
+    public float cut_stun = 0.34f; // skill: seconds a cut holds whoever it hits
+    public float cut_push = 2.7f; // skill: how hard a cut pushes him
+    public float finish_hurt = 54.0f; // skill: finisher (E): damage
+    public float finish_more = 10.0f; // skill: finisher: extra damage for every hit in the combo before it
+    public float finish_quick = 0.17f; // skill: finisher out of a combo: seconds before the blade moves. On its own it takes over_windup
+    public float finish_knock = 7.5f; // skill: finisher: how hard it throws him
+    public float finish_push = 1.7f; // skill: finisher: how much harder for every hit in the combo before it
+    public float finish_lift = 6.5f; // skill: finisher: how high it throws him
+    public float fling_steer = 11.0f; // skill: how well you can steer while you are flying from a finisher
+    public float tech_window = 0.2f; // skill: seconds before you hit the ground in which Space, dash or guard lands you on your feet
+    public float down_time = 0.7f; // skill: seconds on your back if you do not
+    public float deadly_time = 1.1f; // skill: seconds you get when a finisher is about to land on you
+    public float deadly_less = 0.1f; // skill: share of that you lose for every hit in the combo before it
+    public float deadly_watch = 0.32f; // skill: the same when it is the enemy who has to answer yours
+    public float deadly_lead = 0.12f; // skill: how far before the blow time slows down, in seconds of the fight
+    public float dot_size = 0.1f; // skill: how close to the dot you have to click to parry. 1 = half the height of the screen
+    public float dot_speed = 1.0f; // skill: mouse speed of the crosshair in that moment
+    public float slip_time = 0.32f; // skill: seconds a dodge takes
+    public float slip_speed = 6.5f; // skill: how fast you dodge, metres per second
+    public float slip_open = 0.26f; // skill: seconds longer a finisher you dodged leaves him open
+    public float break_time = 1.0f; // skill: seconds a broken guard leaves you open
+    public float strike_breath = 10.0f; // skill: breath a cut costs. The full bar is guard_max
+    public float finish_breath = 20.0f; // skill: breath a finisher costs
+    public float thrust_breath = 14.0f; // skill: breath a thrust costs
+    public float dash_breath = 13.0f; // skill: breath a dash costs
+    public float block_recoil = 0.36f; // skill: seconds a cut that bounced off a guard holds you
+    public float block_breath = 25.0f; // skill: breath a cut on your guard costs
+    public float slip_breath = 6.0f; // skill: breath a dodge costs
+    public float feint_breath = 5.0f; // skill: breath a feint costs
+    public float breath_hit = 4.0f; // skill: breath you win back with every hit
+    public float parry_breath = 45.0f; // skill: breath you win back with a parry
+    public float breath_wait = 0.45f; // skill: seconds of rest before breath comes back
+    public float breath_back = 36.0f; // skill: breath that comes back per second
+    public float winded_until = 30.0f; // skill: at zero you are out of breath: no cuts and no dashes until this much is back
+    public float dash_safe = 0.07f; // skill: seconds at the start of a dash in which nothing can hit you
+    public float focus_time = 1.3f; // skill: seconds of calm in a standoff until your blade glints
+    public float focus_power = 1.5f; // skill: how many times the damage the first cut after that does. 1 = no glint
+    public float standoff_zoom = 8.0f; // skill: how much the view closes in during a standoff, degrees. 0 = off
+    public float standoff_hush = 0.7f; // skill: how much the music fades in a standoff. 0 = off
+    public float enemy_answers = 1.0f; // skill: how often the enemy parries or dodges your finishers. 0 = never, 1 = as his skill allows
     public float block_move = 0.45f; // share of run speed while blocking
     public float guard_max = 100.0f; // full guard
     public float guard_on_hit = 14.0f; // guard gained by landing a cut
@@ -432,6 +481,55 @@ public partial class Sim
         if (name == "throw_damage") { throw_damage = value; return true; }
         if (name == "spear_back") { spear_back = value; return true; }
         if (name == "spin_speed") { spin_speed = value; return true; }
+        if (name == "duel_rules") { duel_rules = value; return true; }
+        if (name == "whiff_more") { whiff_more = value; return true; }
+        if (name == "combo_window") { combo_window = value; return true; }
+        if (name == "combo_early") { combo_early = value; return true; }
+        if (name == "drop_more") { drop_more = value; return true; }
+        if (name == "chain_cancel") { chain_cancel = value; return true; }
+        if (name == "combo_most") { combo_most = value; return true; }
+        if (name == "cut_hurt") { cut_hurt = value; return true; }
+        if (name == "combo_fade") { combo_fade = value; return true; }
+        if (name == "cut_stun") { cut_stun = value; return true; }
+        if (name == "cut_push") { cut_push = value; return true; }
+        if (name == "finish_hurt") { finish_hurt = value; return true; }
+        if (name == "finish_more") { finish_more = value; return true; }
+        if (name == "finish_quick") { finish_quick = value; return true; }
+        if (name == "finish_knock") { finish_knock = value; return true; }
+        if (name == "finish_push") { finish_push = value; return true; }
+        if (name == "finish_lift") { finish_lift = value; return true; }
+        if (name == "fling_steer") { fling_steer = value; return true; }
+        if (name == "tech_window") { tech_window = value; return true; }
+        if (name == "down_time") { down_time = value; return true; }
+        if (name == "deadly_time") { deadly_time = value; return true; }
+        if (name == "deadly_less") { deadly_less = value; return true; }
+        if (name == "deadly_watch") { deadly_watch = value; return true; }
+        if (name == "deadly_lead") { deadly_lead = value; return true; }
+        if (name == "dot_size") { dot_size = value; return true; }
+        if (name == "dot_speed") { dot_speed = value; return true; }
+        if (name == "slip_time") { slip_time = value; return true; }
+        if (name == "slip_speed") { slip_speed = value; return true; }
+        if (name == "slip_open") { slip_open = value; return true; }
+        if (name == "break_time") { break_time = value; return true; }
+        if (name == "strike_breath") { strike_breath = value; return true; }
+        if (name == "finish_breath") { finish_breath = value; return true; }
+        if (name == "thrust_breath") { thrust_breath = value; return true; }
+        if (name == "dash_breath") { dash_breath = value; return true; }
+        if (name == "block_recoil") { block_recoil = value; return true; }
+        if (name == "block_breath") { block_breath = value; return true; }
+        if (name == "slip_breath") { slip_breath = value; return true; }
+        if (name == "feint_breath") { feint_breath = value; return true; }
+        if (name == "breath_hit") { breath_hit = value; return true; }
+        if (name == "parry_breath") { parry_breath = value; return true; }
+        if (name == "breath_wait") { breath_wait = value; return true; }
+        if (name == "breath_back") { breath_back = value; return true; }
+        if (name == "winded_until") { winded_until = value; return true; }
+        if (name == "dash_safe") { dash_safe = value; return true; }
+        if (name == "focus_time") { focus_time = value; return true; }
+        if (name == "focus_power") { focus_power = value; return true; }
+        if (name == "standoff_zoom") { standoff_zoom = value; return true; }
+        if (name == "standoff_hush") { standoff_hush = value; return true; }
+        if (name == "enemy_answers") { enemy_answers = value; return true; }
         if (name == "block_move") { block_move = value; return true; }
         if (name == "guard_max") { guard_max = value; return true; }
         if (name == "guard_on_hit") { guard_on_hit = value; return true; }
@@ -542,6 +640,7 @@ public partial class Sim
         if (c.swap) { SwapTo(!mageMode); }
         if (Fighting() && matchOver && phaseT > 1.5f && (c.light || c.jump)) { NewRound(); c.light = false; c.jump = false; }
         if (c.foes && !Fighting()) { foesOn = !foesOn; foeT = foe_every; if (!foesOn) { for (int i = 0; i < foes.Length; i++) { foes[i].on = false; } } }
+        float keyWasX = c.moveX; float keyWasY = c.moveY; if (doomer != null && !robot && !mageMode) { DoomInput(ref c, dt); } wasX = keyWasX; wasY = keyWasY; if (rival != null && rival.doomer != null) { rival.doomAge = rival.doomAge + dt; }
         mageHeld = MageInput(c, dt); if (mageMode) { c = new Controls(); } // whoever you are not playing stands still
         bool draw = cut_angle > 1.5f && DotWanted(c);
         if (!draw) { drawing = false; }
@@ -554,7 +653,7 @@ public partial class Sim
             turn = 0.0f; float unit = 0.017453293f / TanHalf();
             dotX = Clamp(dotX + c.lookX * unit, -1.4f, 1.4f); dotY = Clamp(dotY + c.lookY * unit, -0.92f, 0.92f);
         }
-        else { float home = M.Exp(-dt / 0.09f); dotX = dotX * home; dotY = dotY * home; }
+        else if (doomer == null || robot) { float home = M.Exp(-dt / 0.09f); dotX = dotX * home; dotY = dotY * home; }
         camYaw = Wrap(camYaw + c.lookX * turn);
         camPitch = Clamp(camPitch - c.lookY * turn, -78.0f, 65.0f);
         float keep = M.Exp(-dt / 0.07f);
@@ -573,7 +672,7 @@ public partial class Sim
         held.moveX = c.moveX; held.moveY = c.moveY; held.block = c.block; held.jumpHeld = c.jumpHeld; held.lightHeld = c.lightHeld; held.thrustHeld = c.thrustHeld; if (c.weapon > 0) { held.weapon = c.weapon; }
         held.light = held.light || c.light; held.heavy = held.heavy || c.heavy; held.thrust = held.thrust || c.thrust;
         held.dash = held.dash || c.dash; held.jump = held.jump || c.jump;
-        bank = bank + dt * Pace(dt);
+        tempo = Pace(dt); bank = bank + dt * tempo;
         while (bank >= TICK)
         {
             if (Fighting()) { StepTeams(held, mageHeld); } else { Step(held); StepMage(mageHeld, TICK); } mageHeld.light = false; mageHeld.spell = 0;
@@ -595,12 +694,12 @@ public partial class Sim
         ticks = ticks + 1; if (fallen) { c = new Controls(); bufCut = 0.0f; bufDash = 0.0f; bufJump = 0.0f; }
         prevX = x; prevY = y; prevZ = z; prevYaw = yaw; prevPose = pose; prevBagX = bagX; prevBagZ = bagZ;
 
-        BowPresses(ref c); SpearPresses(ref c); dotLive = DotWanted(c);
+        BowPresses(ref c); SpearPresses(ref c); DuelPresses(ref c); dotLive = DotWanted(c);
         offBag = offBag + dt; if (dotLive && aimOnBag) { offBag = 0.0f; bagPitch = aimPitch; }
 
         // Presses are remembered briefly, even while everything is frozen on a hit.
         if (c.light || c.heavy || c.thrust) { bufDot = dotLive; }
-        if (c.light) { bufCut = input_buffer; if (InStrike()) { bufCut = M.Max(input_buffer, strike_buffer); } bufCutKind = PickSide(c); pressAge = 0.0f; bufFlick = 0.0f; ReadAngle(); }
+        if (c.light) { bufCut = input_buffer; if (InStrike() && !Skilled()) { bufCut = M.Max(input_buffer, strike_buffer); } bufCutKind = PickSide(c); pressAge = 0.0f; bufFlick = 0.0f; ReadAngle(); }
         if (c.heavy) { bufCut = input_buffer; bufCutKind = OVERHEAD; }
         if (c.thrust) { bufCut = input_buffer; bufCutKind = THRUST; }
         // A swipe that starts just after the click still counts
@@ -627,7 +726,7 @@ public partial class Sim
         float wx = sx * M.Cos(cr) + sy * M.Sin(cr);
         float wz = -sx * M.Sin(cr) + sy * M.Cos(cr);
 
-        t = t + dt; dashCd = dashCd - dt; safeT = safeT - dt; lockT = lockT - dt; stopT = stopT + dt; hurtT = hurtT + dt; if (Fighting() && !blocking && state != STUN) { guard = M.Min(guard_max, guard + guard_regen * dt); } if (fallen) { fallT = fallT + dt; }
+        t = t + dt; dashCd = dashCd - dt; safeT = safeT - dt; lockT = lockT - dt; stopT = stopT + dt; hurtT = hurtT + dt; if (Rules()) { Breathe(dt); } else if (Fighting() && !blocking && state != STUN) { guard = M.Min(guard_max, guard + guard_regen * dt); } StepSkill(dt); if (fallen) { fallT = fallT + dt; }
         // How far past the earliest moment for the next cut this step landed. A queued cut starts with that time already on its clock.
         float over = 0.0f;
         if (state == CUT && drawn && Recovered()) { over = t - Windup(cut) - Active(cut) - Recovery(cut) * CancelAt(cut); if (over > dt) { over = 0.0f; } } landT = landT + dt; slamT = slamT + dt;
@@ -656,9 +755,10 @@ public partial class Sim
         jumpWas = c.jumpHeld;
 
         // What can start right now
-        bool dashReady = dashCd <= 0.0f && (ground || !airDash) && state != STUN && state != DASH && state != KO && state != REBOUND;
+        bool dashReady = dashCd <= 0.0f && (ground || !airDash) && state != STUN && state != DASH && state != KO && state != REBOUND && state != SLIP;
+        if (Skilled() && state == CUT && !Free()) { dashReady = false; }
         if (state == CUT && t < Windup(cut) + Active(cut)) { dashReady = false; }
-        bool cutReady = state == MOVE || (state == CUT && Recovered()) || (state == DASH && t > dash_time * 0.6f); if (lockT > 0.0f) { cutReady = false; }
+        bool cutReady = state == MOVE || (state == CUT && Recovered()) || (state == DASH && t > dash_time * (Rules() ? 0.35f : 0.6f)) || (state == SLIP && t > (slipWay == BEAT ? 0.10f : slip_time * 0.45f)); if (lockT > 0.0f) { cutReady = false; }
         bool jumpReady = airT <= coyote && !jumping && (state == MOVE || (state == CUT && Recovered()) || state == DASH);
 
         if (bufDash > 0.0f && dashReady)
@@ -666,12 +766,16 @@ public partial class Sim
             bufDash = 0.0f; blocking = false;
             if (mag > 0.2f) { dashX = wx / mag; dashZ = wz / mag; } else { float on = BowUp() ? yaw + bowTurn : yaw; dashX = M.Sin(Rad(on)); dashZ = M.Cos(Rad(on)); }
             if (!ground) { airDash = true; }
-            ClearQueue(); Enter(DASH); vy = 0.0f; events = events | EV_DASH;
+            ClearQueue(); Enter(DASH); vy = 0.0f; events = events | EV_DASH; Spend(dash_breath);
         }
         else if (bufJump > 0.0f && jumpReady)
         {
             bufJump = 0.0f; blocking = false; jumping = true;
             ClearQueue(); Enter(MOVE); vy = jump_speed; airT = coyote + 1.0f; events = events | EV_JUMP; ground = false;
+        }
+        else if (link > 0 && state == CUT && Skilled() && Free())
+        {
+            blocking = false; drawn = false; bufCut = 0.0f; StartCut(link == 1 ? 0 : link == 2 ? OVERHEAD : THRUST, wx, wz, mag, true);
         }
         else if (queued > 0 && cutReady)
         {
@@ -724,13 +828,14 @@ public partial class Sim
                 vx = dashX * keep; vz = dashZ * keep; dashCd = dash_cooldown; Enter(MOVE);
             }
         }
+        else if (state == SLIP) { tx = vx; tz = vz; rate = 0.0f; float drag = M.Exp(-(slipWay == BEAT ? 14.0f : 5.0f) * dt); vx = vx * drag; vz = vz * drag; tx = vx; tz = vz; if (t >= (slipWay == BEAT ? 0.30f : slip_time)) { Enter(MOVE); } }
         else if (state == REBOUND) { tx = wx * run_speed * 0.30f; tz = wz * run_speed * 0.30f; rate = decel * 0.45f; if (t >= stunFor) { Enter(MOVE); } } // the sword is still swinging away from him
         else if (state == STUN && t >= stunFor) { Enter(MOVE); }
 
         if (state != DASH)
         {
             float dx = tx - vx; float dz = tz - vz; float dl = M.Sqrt(dx * dx + dz * dz);
-            float most = rate * dt; if (state == STUN || state == KO) { most = decel * 0.35f * dt; }
+            float most = rate * dt; if (state == STUN || state == KO) { most = decel * 0.35f * dt; if (flung && !ground) { most = 2.0f * dt; } else if (tripped && Rules()) { most = decel * 0.6f * dt; } }
             if (dl <= most || dl < 0.0001f) { vx = tx; vz = tz; } else { vx = vx + dx / dl * most; vz = vz + dz / dl * most; }
             if (!ground)
             {
@@ -749,6 +854,7 @@ public partial class Sim
             super = false;
             y = under; vy = 0.0f;
         }
+        if (flung) { StepFlung(wx, wz, dt); }
         Walls();
 
         if (state == CUT)
@@ -756,8 +862,8 @@ public partial class Sim
             SwingSound();
             if (!hurled && t >= Windup(cut) + Active(cut) * 0.4f) { Hurl(); }
             if (!cutHit) { TryHit(); }
-            HitMagic(); HitRival();
-            if (state == CUT && t >= Windup(cut) + Active(cut) + Recovery(cut)) { Enter(MOVE); }
+            HitMagic(); HitRival(); if (state == CUT && Skilled()) { if (cut == OVERHEAD) { StepFinisher(rival); } if (state == CUT && !touched && (cutHit || foesCut != 0 || stonesCut != 0 || (bodyCut & 2) != 0)) { Touch(); } }
+            if (state == CUT && t >= (Skilled() ? EndOf() : Windup(cut) + Active(cut) + Recovery(cut))) { Enter(MOVE); }
         }
         if (BagOn()) { StepBag(dt); }
         StepPose(dt);
@@ -781,10 +887,11 @@ public partial class Sim
     }
 
     // ---- Cuts ----
-    public float Windup(int k) { if (weapon == SPEAR) { return Of(k, jab_windup, longjab_windup, sweep_windup, throw_windup); } if (k == STRIKE3) { return third_windup; } if (swordTell > 0.0f && k != STRIKE2) { return Quick(k) + swordTell; } return Quick(k); }
+    public float Windup(int k) { if (weapon == SPEAR) { return Of(k, jab_windup, longjab_windup, sweep_windup, throw_windup); } if (k == STRIKE3) { return third_windup; } if (linked && state == CUT && Skilled()) { return k == OVERHEAD ? finish_quick : Quick(k); } if (swordTell > 0.0f && k != STRIKE2) { return Quick(k) + swordTell; } return Quick(k); }
     float Quick(int k) { if (k == OVERHEAD) { return over_windup; } if (k == THRUST) { return thrust_windup; } return side_windup; }
     public float Active(int k) { if (weapon == SPEAR) { return Of(k, jab_active, longjab_active, sweep_active, 0.10f); } if (k == STRIKE3) { return third_active; } if (k == OVERHEAD) { return over_active; } if (k == THRUST) { return thrust_active; } return side_active; }
-    public float Recovery(int k) { if (weapon == SPEAR) { return Of(k, jab_recovery, longjab_recovery, sweep_recovery, 0.40f); } if (k == STRIKE3) { return third_recovery; } if (k == OVERHEAD) { return over_recovery; } if (k == THRUST) { return thrust_recovery; } return side_recovery; }
+    public float Recovery(int k) { return Skilled() && state == CUT && k == cut && !touched && t > Windup(k) + Active(k) ? Settle(k) + whiff_more + slipOpen : Settle(k); } // a miss takes longer to come back from
+    float Settle(int k) { if (weapon == SPEAR) { return Of(k, jab_recovery, longjab_recovery, sweep_recovery, 0.40f); } if (k == STRIKE3) { return third_recovery; } if (k == OVERHEAD) { return over_recovery; } if (k == THRUST) { return thrust_recovery; } return side_recovery; }
     public float CancelAt(int k) { if (weapon == SPEAR) { return Of(k, jab_cancel, longjab_cancel, sweep_cancel, 0.45f); } if (k == STRIKE3) { return third_cancel; } if (k == OVERHEAD) { return over_cancel; } if (k == THRUST) { return thrust_cancel; } return side_cancel; }
     public float Lunge(int k) { if (weapon == SPEAR) { return Of(k, jab_lunge, longjab_lunge, sweep_lunge, 2.5f); } if (k == STRIKE3) { return third_lunge; } if (k == OVERHEAD) { return over_lunge; } if (k == THRUST) { return thrust_lunge; } return side_lunge; }
     public float Reach(int k) { if (weapon == SPEAR) { return Of(k, jab_reach, longjab_reach, sweep_reach, 0.0f); } if (k == STRIKE3) { return third_reach; } if (k == OVERHEAD) { return over_reach; } if (k == THRUST) { return thrust_reach; } return side_reach; }
@@ -793,7 +900,7 @@ public partial class Sim
     public float Knock(int k) { if (weapon == SPEAR) { return Of(k, jab_knock, longjab_knock, sweep_knock, 0.0f); } if (k == STRIKE3) { return third_knock; } if (k == OVERHEAD) { return over_knock; } if (k == THRUST) { return thrust_knock; } return side_knock; }
     public float Freeze(int k) { if (weapon == SPEAR) { return Of(k, 0.045f, 0.09f, 0.09f, 0.0f); } if (k == STRIKE3) { return third_freeze; } if (k == OVERHEAD) { return over_freeze; } if (k == THRUST) { return thrust_freeze; } return side_freeze; }
 
-    public bool Recovered() { return t >= Windup(cut) + Active(cut) + Recovery(cut) * CancelAt(cut); }
+    public bool Recovered() { return Skilled() && state == CUT ? Free() : t >= Windup(cut) + Active(cut) + Recovery(cut) * CancelAt(cut); }
 
     // Left click is always a side cut. It travels the way the dot is moving; with the dot still, sides alternate.
     // aim_dot: 0 = never, 1 = always, 2 = only while guarding (a cut thrown from guard counts as guarding)
@@ -856,13 +963,13 @@ public partial class Sim
         return 0;
     }
 
-    public void StartCut(int kind, float wx, float wz, float mag)
+    public void StartCut(int kind, float wx, float wz, float mag, bool on = false)
     {
         if (kind == 0 && Combo()) { kind = NextStrike(); } else { strike = 0; }
         footing = stance; // what he holds as the cut starts decides, and stays decided until the next one
         if (kind == 0) { kind = TO_LEFT; if (lastSide == TO_LEFT) { kind = TO_RIGHT; } }
         if (kind == TO_LEFT || kind == TO_RIGHT) { lastSide = kind; }
-        cut = kind; cutHit = false; stonesCut = 0; foesCut = 0; bodyCut = 0;
+        cut = kind; cutHit = false; stonesCut = 0; foesCut = 0; bodyCut = 0; Commit(kind, on);
         dotCut = bufDot; swipeLock = false; cutRoll = 0.0f; cutAngle = 0.0f; if (kind == TO_LEFT) { cutAngle = 180.0f; }
         if (Angled() && IsSide(kind) && bufFlick > 0.0f) { SetAngle(bufAngle); }
         if (footing == RETREAT) { wx = M.Sin(Rad(camYaw)); wz = M.Cos(Rad(camYaw)); mag = 1.0f; } // stepping back, he cuts ahead of the camera, not the way he is walking
@@ -1074,12 +1181,12 @@ public partial class Sim
         // Aim over or under the bag and you miss it. The overhead sweeps top to bottom, so height does not matter.
         float high = y + 1.25f + M.Sin(Rad(cutPitch)) / M.Cos(Rad(cutPitch)) * M.Max(0.0f, d - BAG_R);
         if (dotCut && cut != OVERHEAD && cut != STRIKE3 && (high < 0.25f || high > 2.1f)) { return; }
-        cutHit = true; Count(Vec(bagX, 2.2f, bagZ), Damage(cut), false); combo = combo + 1; comboT = 0.0f; totalDamage = totalDamage + Damage(cut);
-        guard = M.Min(guard_max, guard + guard_on_hit);
+        cutHit = true; float hurt = Skilled() ? Hurts() : Damage(cut); Count(Vec(bagX, 2.2f, bagZ), hurt, false); combo = combo + 1; comboT = 0.0f; totalDamage = totalDamage + hurt;
+        if (!Rules()) { guard = M.Min(guard_max, guard + guard_on_hit); }
         float fx = M.Sin(Rad(yaw)); float fz = M.Cos(Rad(yaw));
         float side = 0.0f; if (cut == TO_RIGHT) { side = 0.75f * M.Cos(Rad(cutRoll)); } if (cut == TO_LEFT) { side = -0.75f * M.Cos(Rad(cutRoll)); }
         if (cut == STRIKE1) { side = -0.6f; } if (cut == STRIKE2) { side = 0.6f; } if (cut == STRIKE3) { side = -0.2f; } if (weapon == SPEAR) { side = cut == OVERHEAD ? -1.1f : 0.0f; }
-        hitSpot = Vec(bagX - bx / M.Max(d, 0.01f) * 0.42f, 1.2f, bagZ - bz / M.Max(d, 0.01f) * 0.42f); hitWay = Vec(fx + fz * side, 0.0f, fz - fx * side); float k = Knock(cut);
+        hitSpot = Vec(bagX - bx / M.Max(d, 0.01f) * 0.42f, 1.2f, bagZ - bz / M.Max(d, 0.01f) * 0.42f); hitWay = Vec(fx + fz * side, 0.0f, fz - fx * side); float k = Knock(cut); if (Skilled() && cut == OVERHEAD) { k = k * (1.6f + 0.5f * chain); }
         bagVX = bagVX * 0.3f + (fx + fz * side) * k; bagVZ = bagVZ * 0.3f + (fz - fx * side) * k;
         bagSquash = 0.3f + 0.35f * M.Max(0.0f, -M.Sin(Rad(cutAngle))) * M.Abs(M.Sin(Rad(cutRoll))); if (cut == OVERHEAD || cut == STRIKE3) { bagSquash = 0.8f; }
         bagState = 0; bagT = 0.0f;
@@ -1205,9 +1312,9 @@ public partial class Sim
 
     // ---- Camera ----
     // In a match the camera stands further back and to the side, so he does not hide his opponent
-    float CamFar() { float far = cam_distance + (Fighting() ? cam_match : 0.0f); return far + (bow_zoom - far) * aimIn; }
+    float CamFar() { float far = cam_distance + (Fighting() ? cam_match : 0.0f); far = far * (1.0f - 0.10f * tension) ; far = far + (3.1f - far) * doomIn; return far + (bow_zoom - far) * aimIn; }
     float CamHigh() { return cam_height + 0.55f * aimIn * M.Max(0.0f, -M.Sin(Rad(camPitch + tilt))); } // aiming up lifts it, so it looks past his shoulder and not past his knees
-    float CamSide() { float side = cam_shoulder + (Fighting() ? cam_match * 0.45f : 0.0f); return side + (0.62f - side) * aimIn; }
+    float CamSide() { float side = cam_shoulder + (Fighting() ? cam_match * 0.45f : 0.0f); side = side + (1.35f - side) * doomIn; return side + (0.62f - side) * aimIn; }
 
     // How far back the camera can go before a pillar or a stone gets between it and him
     float Room(float fx, float fy, float fz, float sideX, float sideZ)
@@ -1228,6 +1335,7 @@ public partial class Sim
     public void Camera(float dt)
     {
         aimIn = aimIn + ((aiming ? 1.0f : 0.0f) - aimIn) * (1.0f - M.Exp(-15.0f * dt)); if (aimIn < 0.001f) { aimIn = 0.0f; }
+        doomIn = doomIn + ((doomer != null && !robot ? 1.0f : 0.0f) - doomIn) * (1.0f - M.Exp((doomer != null ? -14.0f : -6.0f) * dt)); if (doomIn < 0.001f) { doomIn = 0.0f; }
         float k = 1.0f - M.Exp(-cam_follow * dt);
         float px = prevX + (x - prevX) * alpha; float py = prevY + (y - prevY) * alpha; float pz = prevZ + (z - prevZ) * alpha;
         camX = camX + (px - camX) * k; camZ = camZ + (pz - camZ) * k; float follow = py * 0.6f; if (py > 3.0f) { follow = py - 1.2f; }
@@ -1249,6 +1357,7 @@ public partial class Sim
         float want = 0.0f; if (state == DASH) { want = cam_dash_zoom; } if (charging) { want = -9.0f * charge; } if (super) { want = 15.0f * Clamp(M.Abs(vy) / 26.0f, 0.0f, 1.0f); }
         if (charging) { shake = M.Max(shake, 0.34f * charge * charge); }
         if (aimIn > 0.0f) { want = want * (1.0f - aimIn) - (9.0f + 7.0f * Drawn()) * aimIn; }
+        want = want - standoff_zoom * Smooth(tension) * (1.0f - doomIn) - 13.0f * doomIn;
         fovKick = fovKick + (want - fovKick) * (1.0f - M.Exp(-16.0f * dt)); fov = cam_fov + fovKick;
     }
 

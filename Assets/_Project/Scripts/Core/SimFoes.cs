@@ -106,7 +106,7 @@ public partial class Sim
         }
         f.v.y = f.v.y - 17.0f * dt; f.at = Add(f.at, Mul(f.v, dt));
         bool leap = f.age >= 100.0f && f.at.y > 0.0f;
-        if (leap && f.hurt > 0.3f && M.Sqrt((x - f.at.x) * (x - f.at.x) + (z - f.at.z) * (z - f.at.z)) < 0.75f && y < f.at.y + 0.8f && state != DASH)
+        if (leap && f.hurt > 0.3f && M.Sqrt((x - f.at.x) * (x - f.at.x) + (z - f.at.z) * (z - f.at.z)) < 0.75f && y < f.at.y + 0.8f && !Untouchable())
         {
             f.age = 1.0f; bool parried = TakeHitFrom(f.at.x, f.at.z, false); f.v = Vec(-dx / d * 5.0f, 4.0f, -dz / d * 5.0f); f.rest = 1.1f; f.hurt = 0.0f;
             if (parried) { foes[i] = f; HurtFoe(i, 99.0f, -dx / d * 9.0f, -dz / d * 9.0f); return foes[i]; }

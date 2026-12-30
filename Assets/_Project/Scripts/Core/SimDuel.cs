@@ -69,7 +69,7 @@ public partial class Sim
         for (int i = 0; i < foes.Length; i++) { foes[i].on = false; } for (int i = 0; i < stars.Length; i++) { stars[i].on = false; } for (int i = 0; i < spirits.Length; i++) { spirits[i].on = false; }
         mageLife = mage_life; mageOut = false; mageHealth = (int)mage_hits; downT = 0.0f; ward = ward_max; warding = false; wardBroken = false; castDue = false; mageHurt = 9.0f; for (int i = 0; i < SPELLS; i++) { ready[i] = 0.0f; }
         mageX = 0.0f; mageY = mage_height; mageZ = Fighting() ? atZ * 1.35f : -11.0f; mageVX = 0.0f; mageVY = 0.0f; mageVZ = 0.0f; mageWasX = mageX; mageWasY = mageY; mageWasZ = mageZ; mageYaw = facing; magePitch = 34.0f;
-        sliceCount = 0; numberCount = 0; ResetBow(); ResetSpear(); brain.Forget();
+        sliceCount = 0; numberCount = 0; ResetBow(); ResetSpear(); ResetSkill(); brain.Forget();
     }
 
     // ---- One step of a match ----
@@ -100,7 +100,7 @@ public partial class Sim
     // A knockout plays in slow motion
     float Pace(float dt)
     {
-        if (!Fighting()) { return 1.0f; } slowFor = slowFor - dt; if (slowFor > 0.0f) { return 0.30f; } // a parry earns a breath of slow motion
+        if (!Fighting()) { return 1.0f; } float slow; if (Slowed(out slow)) { return slow; } slowFor = slowFor - dt; if (slowFor > 0.0f) { return 0.30f; } // a parry earns a breath of slow motion
         return phase == OVER && phaseT < 0.55f ? 0.35f : 1.0f;
     }
 
@@ -109,11 +109,11 @@ public partial class Sim
     {
         if (rival == null) { return; }
         float u = (t - Windup(cut)) / Active(cut); if (u < 0.0f || u > 1.0f) { return; } float p = Whip(u); Sim r = rival;
-        if ((bodyCut & 1) == 0 && !r.fallen && r.state != DASH && r.safeT <= 0.0f && (Spears(OVERHEAD) ? M.Abs(r.under - y) < 0.6f && r.y < r.under + 0.35f : M.Abs(r.y - y) < 1.9f) && Reached(r.x, r.z, BODY_R, p)) { bodyCut = bodyCut | 1; StrikeSwordsman(r); if (state != CUT) { return; } }
+        if (!(Skilled() && cut == OVERHEAD) && (bodyCut & 1) == 0 && !r.fallen && !r.Untouchable() && r.safeT <= 0.0f && (Spears(OVERHEAD) ? M.Abs(r.under - y) < 0.6f && r.y < r.under + 0.35f : M.Abs(r.y - y) < 1.9f) && Reached(r.x, r.z, BODY_R, p)) { bodyCut = bodyCut | 1; if (Skilled()) { CutRival(r); } else { StrikeSwordsman(r); } if (state != CUT) { return; } }
         if ((bodyCut & 2) == 0 && !r.mageOut && M.Abs(r.mageY - 0.6f - (y + 1.1f)) < 1.8f && Reached(r.mageX, r.mageZ, 0.45f, p)) { bodyCut = bodyCut | 2; StrikeMage(r); }
     }
 
-    bool HeavyCut() { return cut == STRIKE3 || cut == OVERHEAD; }
+    bool HeavyCut() { return (cut == STRIKE3 && !Skilled()) || cut == OVERHEAD; }
 
     // Which way this cut throws whatever it hits
     V Throw()
@@ -159,13 +159,13 @@ public partial class Sim
     // A blow from (px, pz). Guard and parry work against all of them. Returns what became of it.
     public int Suffer(float px, float pz, float damage, float pushX, float pushZ, bool heavy)
     {
-        if (fallen || safeT > 0.0f || state == DASH) { return MISSED; }
+        if (fallen || safeT > 0.0f || Untouchable()) { return MISSED; }
         float bx = px - x; float bz = pz - z; float bl = M.Max(0.01f, M.Sqrt(bx * bx + bz * bz)); guardSpot = Vec(x + bx / bl * 0.55f, y + 1.2f, z + bz / bl * 0.55f);
         bool facing = bl < 0.3f || M.Abs(Wrap(Deg(M.Atan2(bx, bz)) - yaw)) < 90.0f;
         if (blocking && facing)
         {
             if (blockT <= parry_window) { guard = M.Min(guard_max, guard + parry_refund); freeze = 0.17f; AddShake(0.35f); stopT = 0.0f; stopHeavy = false; Kick(-0.35f, 0.0f); events = events | EV_PARRY; return PARRIED; }
-            guard = guard - guard_wear * (heavy ? 1.6f : 1.0f); freeze = heavy ? 0.12f : 0.08f; AddShake(heavy ? 0.6f : 0.4f); stopT = 0.0f; stopHeavy = heavy; Kick(heavy ? 0.45f : 0.28f, 0.0f); vx = pushX * (heavy ? 0.75f : 1.1f); vz = pushZ * (heavy ? 0.75f : 1.1f); events = events | EV_BLOCK;
+            if (Rules()) { Spend(guard_wear * (heavy ? 1.6f : 1.0f)); } else { guard = guard - guard_wear * (heavy ? 1.6f : 1.0f); } freeze = heavy ? 0.12f : 0.08f; AddShake(heavy ? 0.6f : 0.4f); stopT = 0.0f; stopHeavy = heavy; Kick(heavy ? 0.45f : 0.28f, 0.0f); vx = pushX * (heavy ? 0.75f : 1.1f); vz = pushZ * (heavy ? 0.75f : 1.1f); events = events | EV_BLOCK;
             if (guard <= 0.0f) { guard = guard_max * 0.4f; Stagger(0.9f, pushX * 0.6f, pushZ * 0.6f); events = events | EV_BREAK; }
             return BLOCKED;
         }
@@ -184,13 +184,13 @@ public partial class Sim
 
     void Stagger(float seconds, float pushX, float pushZ)
     {
-        blocking = false; charging = false; charge = 0.0f; combo = 0; strike = 0; ClearQueue(); bufCut = 0.0f; stunFor = seconds; Enter(STUN); vx = pushX; vz = pushZ; parried = false; tripped = false; cocking = false; aiming = false;
+        blocking = false; charging = false; charge = 0.0f; combo = 0; strike = 0; ClearQueue(); bufCut = 0.0f; stunFor = seconds; Enter(STUN); vx = pushX; vz = pushZ; parried = false; tripped = false; cocking = false; aiming = false; flung = false; chain = 0; link = 0; early = 0;
     }
 
     // The sword meets a guard and springs back the way it came. Until it settles he cannot attack.
     void BounceBack(bool wide, V way)
     {
-        float p = Clamp(BladePath(M.Max(0.0f, t - Windup(cut))), 0.25f, 1.0f); float time = wide ? parry_stagger : HeavyCut() ? rebound_heavy : rebound_time; float push = wide ? rebound_push * 1.25f : rebound_push;
+        float p = Clamp(BladePath(M.Max(0.0f, t - Windup(cut))), 0.25f, 1.0f); float time = wide ? parry_stagger : Skilled() ? block_recoil : HeavyCut() ? rebound_heavy : rebound_time; float push = wide ? rebound_push * 1.25f : rebound_push;
         Stagger(time, -way.x * push, -way.z * push); if (!wide) { state = REBOUND; } lockT = time; bounceP = p; parried = wide; freeze = 0.09f; AddShake(0.45f); Kick(0.35f, cut == STRIKE2 ? 2.2f : -2.2f);
     }
 
@@ -202,7 +202,7 @@ public partial class Sim
     // A stone rising underneath: up he goes
     void Toss(float damage)
     {
-        if (fallen || state == DASH || safeT > 0.0f) { return; }
+        if (fallen || Untouchable() || safeT > 0.0f) { return; }
         ClearQueue(); blocking = false; charging = false; charge = 0.0f; Enter(MOVE); vy = stone_launch; y = 0.02f; super = true; jumping = false; airT = coyote + 1.0f; events = events | EV_LAUNCH;
         if (damage > 0.0f) { events = events | EV_HURT; AddShake(0.6f); Wound(damage); }
     }

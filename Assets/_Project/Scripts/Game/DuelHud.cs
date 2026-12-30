@@ -33,22 +33,28 @@ namespace SwordAndSpirit.Game
             if (sim.mageMode) { DrawMage(sim, w, h, unit); return; }
             Edges(w, h, Mathf.Clamp01(1f - sim.hurtT / 0.45f));
             float bar = 300f * unit, y = h - 40f * unit;
-            Bar(w, y, bar, unit, sim.guard / sim.guard_max, sim.blocking ? Color.white : Teal);
+            bool tired = sim.winded && Mathf.Repeat(Time.unscaledTime * 5f, 1f) > 0.4f; DrawDeadly(sim, w, h, unit);
+            Bar(w, y, bar, unit, sim.guard / sim.guard_max, tired ? Color.white : sim.winded ? Scarlet : sim.blocking ? Color.white : Teal); if (sim.Skilled()) { DrawRhythm(sim, w, h, bar, unit); }
             if (sim.charging) { Bar(w, y - 20f * unit, bar, unit, sim.charge, sim.charge >= 1f && Mathf.Repeat(Time.time * 8f, 1f) > 0.5f ? Color.white : Gold); }
-            if (sim.combo > 1) { Label(w * 0.5f + 190f * unit, h - 48f * unit, sim.combo + " hits"); }
+            if (sim.combo > 1 && !sim.Skilled()) { Label(w * 0.5f + 190f * unit, h - 48f * unit, sim.combo + " hits"); }
             if (sim.dotLive) { DrawAim(sim, w, h); } if (sim.weapon != Sim.SWORD) { DrawBow(sim, w, h, unit); } DrawWeapons(sim, w, h, unit);
             if (duel.FeelNote.Length > 0) { Label(16f * unit, h - 30f * unit, duel.FeelNote); }
             if (!help) { return; }
             if (sim.weapon == Sim.BOW) { Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click quick shot    1 sword    3 spear    Tab: play the mage    P: " + (duel.Practising ? "fight" : "practice"), "Hold right click to aim, hold left click to draw, let go to shoot. Let go as it turns gold for a perfect shot"); return; }
             if (sim.weapon == Sim.SPEAR) { Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click x3 jabs    E sweep, no guard stops it    1 sword    2 bow    Tab: play the mage", "Right click spin to block    Q throw, hold Q to aim" + Extra(sim)); return; }
+            if (sim.Rules())
+            {
+                Panel(unit, sim, "Left click cut. Click again just as it lands to go on: too early or too often drops it. A miss leaves you open", "E finisher, goes through a guard. Hold A, D or S to bring it from the left, right or below    Q thrust    2 bow    3 spear",
+                    "Right click guard, or early in a swing: feint    Shift dash    Space jump, also to land on your feet" + Extra(sim)); return;
+            }
             Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click x3 combo    E overhead    Q thrust    2 bow    3 spear    Tab: play the mage",
                 "Right click guard    In guard: hold Space, let go to super jump" + Extra(sim));
         }
 
-        void Panel(float unit, Sim sim, string first, string second)
+        void Panel(float unit, Sim sim, string first, string second, string third = "")
         {
             float y = sim.Fighting() ? 92f * unit : 14f * unit; string sharp = duel.PictureScale < sim.sharpness - 0.01f ? " at " + Mathf.RoundToInt(duel.PictureScale * 100f) + "% sharpness" : "";
-            Box(8f * unit, y, 850f * unit, 74f * unit, new Color(0.08f, 0.07f, 0.16f, 0.6f));
+            Box(8f * unit, y, (third.Length > 0 ? 900f : 850f) * unit, (third.Length > 0 ? 96f : 74f) * unit, new Color(0.08f, 0.07f, 0.16f, 0.6f)); if (third.Length > 0) { Label(16f * unit, y + 70f * unit, third); }
             Label(16f * unit, y + 4f * unit, Mathf.RoundToInt(1f / Mathf.Max(0.001f, smoothDt)) + " fps" + sharp + "      H hides this      K: animation workshop" + (sim.mageMode ? "" : "      Swing with W: step in, S: step back"));
             Label(16f * unit, y + 26f * unit, first); Label(16f * unit, y + 48f * unit, second);
         }
@@ -70,7 +76,7 @@ namespace SwordAndSpirit.Game
                 Box(w * 0.5f - x - size, 22f * unit, size, size, i < sim.wins ? Gold : Dark); Box(w * 0.5f + x, 22f * unit, size, size, i < enemy.wins ? Gold : Dark);
             }
             Words(sim, w, h, unit, 0); Words(enemy, w, h, unit, 1);
-            if (!enemy.fallen) { Follow(new Vector3(enemy.x, enemy.y + 2.15f, enemy.z), w, h, unit, enemy.health / enemy.fighter_health); }
+            if (!enemy.fallen) { Follow(new Vector3(enemy.x, enemy.y + 2.15f, enemy.z), w, h, unit, enemy.health / enemy.fighter_health, enemy.Rules() ? enemy.guard / enemy.guard_max : -1f, enemy.winded); }
             if (sim.phase == Sim.READY) { Title(w, h, unit, sim.phaseT < sim.round_wait * 0.62f ? "Round " + (sim.wins + enemy.wins + 1) : "Ready"); }
             if (sim.phase == Sim.FIGHT && sim.phaseT < 0.7f) { Title(w, h, unit, "Fight!"); }
             if (sim.phase != Sim.OVER) { return; }
@@ -136,10 +142,10 @@ namespace SwordAndSpirit.Game
         }
 
         // A small bar over the enemy's head, or a marker at the edge of the screen when he is out of sight
-        void Follow(Vector3 at, float w, float h, float unit, float full)
+        void Follow(Vector3 at, float w, float h, float unit, float full, float breath, bool winded)
         {
             Vector3 p = duel.View.WorldToViewportPoint(at); bool off = p.z < 0f || p.x < 0.02f || p.x > 0.98f || p.y < 0.03f || p.y > 0.97f;
-            if (!off) { float wide = 74f * unit; Meter(p.x * w - wide * 0.5f, (1f - p.y) * h, wide, 5f * unit, unit * 0.6f, full, full, false, Scarlet); return; }
+            if (!off) { float wide = 74f * unit; Meter(p.x * w - wide * 0.5f, (1f - p.y) * h, wide, 5f * unit, unit * 0.6f, full, full, false, Scarlet); if (breath >= 0f) { Meter(p.x * w - wide * 0.5f, (1f - p.y) * h + 9f * unit, wide, 3f * unit, unit * 0.6f, breath, breath, false, winded && Mathf.Repeat(Time.unscaledTime * 5f, 1f) > 0.4f ? Color.white : Teal); } return; }
             float x = (p.x - 0.5f) * 2f, y = (p.y - 0.5f) * 2f; if (p.z < 0f) { x = -x; y = -1f; } float far = Mathf.Max(Mathf.Abs(x), Mathf.Abs(y), 0.01f); Spot(w, h, x / far * 0.94f * w / h, y / far * 0.90f, 20f * unit, Scarlet);
         }
 
@@ -157,7 +163,9 @@ namespace SwordAndSpirit.Game
         static Texture2D redEdge;
 
         // The rim of the picture glows red when you are hurt
-        static void Edges(float w, float h, float strength)
+        static void Edges(float w, float h, float strength) { Edges(w, h, 0.58f * strength, new Color(0.88f, 0.08f, 0.16f)); }
+
+        static void Edges(float w, float h, float strength, Color c)
         {
             if (strength <= 0f) { return; }
             if (redEdge == null)
@@ -166,7 +174,7 @@ namespace SwordAndSpirit.Game
                 for (int y = 0; y < 36; y++) for (int x = 0; x < 64; x++) { float dx = (x + 0.5f) / 32f - 1f, dy = (y + 0.5f) / 18f - 1f, far = Mathf.Clamp01((Mathf.Sqrt(dx * dx + dy * dy) - 0.75f) / 0.62f); redEdge.SetPixel(x, y, new Color(1f, 1f, 1f, far * far * (3f - 2f * far))); }
                 redEdge.Apply();
             }
-            GUI.color = new Color(0.88f, 0.08f, 0.16f, 0.58f * strength); GUI.DrawTexture(new Rect(0f, 0f, w, h), redEdge); GUI.color = Color.white;
+            c.a = strength; GUI.color = c; GUI.DrawTexture(new Rect(0f, 0f, w, h), redEdge); GUI.color = Color.white;
         }
 
         static void Bar(float w, float y, float wide, float unit, float full, Color c)
@@ -226,9 +234,57 @@ namespace SwordAndSpirit.Game
         {
             for (int i = 0; i < sim.noteCount; i++)
             {
-                BowNote n = sim.notes[i]; if (side == 0 && n.kind == Sim.NOTE_READY) { readied = 0f; } bool thrown = n.kind == Sim.NOTE_PIERCE; if (n.kind != Sim.NOTE_HIT && !thrown) { continue; } if (side == 0) { marked = 0f; markedGold = n.perfect || thrown; }
+                BowNote n = sim.notes[i]; Skill(n, side); if (side == 0 && n.kind == Sim.NOTE_READY) { readied = 0f; } bool thrown = n.kind == Sim.NOTE_PIERCE; if (n.kind != Sim.NOTE_HIT && !thrown) { continue; } if (side == 0) { marked = 0f; markedGold = n.perfect || thrown; }
                 if ((n.perfect || thrown) && sim.hit_words > 0.5f) { word[side] = thrown ? "Skewered!" : "Perfect!"; wordAge[side] = 0f; wordAt[side] = new Vector3(n.at.x, n.at.y + 0.9f, n.at.z); wordColour[side] = new Color(1f, 0.86f, 0.35f); }
             }
+        }
+
+        // The words of the sword's own game
+        void Skill(BowNote n, int side)
+        {
+            string say = n.kind == Sim.NOTE_SLIP ? "Slipped!" : n.kind == Sim.NOTE_WINDED ? "Out of breath" : n.kind == Sim.NOTE_TECH ? "Recovered!" : n.kind == Sim.NOTE_DROP && side == 0 ? "Too early" : ""; if (say.Length == 0 || duel.Sim.hit_words < 0.5f) { return; }
+            word[side] = say; wordAge[side] = 0f; wordAt[side] = new Vector3(n.at.x, n.at.y + 0.6f, n.at.z); wordColour[side] = n.kind == Sim.NOTE_SLIP ? new Color(0.62f, 0.97f, 1f) : n.kind == Sim.NOTE_TECH ? new Color(0.62f, 1f, 0.72f) : n.kind == Sim.NOTE_DROP ? new Color(0.82f, 0.82f, 0.86f) : new Color(1f, 0.60f, 0.62f);
+        }
+
+        // ---- The deadly moment ----
+        // The point of his blade is the dot. The ring shows the time that is left. Click the dot to parry, or press the key that takes you away from the blade.
+        static readonly string[] Keys = { "W", "S", "A", "D" }; static readonly Color Good = new Color(0.30f, 0.90f, 0.52f);
+        float shown, sinceDoom = 9f; int lane, way, outcome;
+
+        void DrawDeadly(Sim sim, float w, float h, float unit)
+        {
+            bool now = sim.doomer != null; if (now) { lane = sim.doomer.lane; way = sim.slipWay; outcome = sim.fate; sinceDoom = 0f; } else { sinceDoom += Time.unscaledDeltaTime; }
+            shown = Mathf.MoveTowards(shown, now ? 1f : 0f, Time.unscaledDeltaTime / 0.12f); if (shown > 0f) { Edges(w, h, 0.72f * shown, new Color(0.03f, 0.01f, 0.07f)); } if (sinceDoom > 0.9f) { return; }
+            if (now && (sim.fate == Sim.UNDECIDED || sim.fate == Sim.PARRIES))
+            {
+                float left = Mathf.Clamp01(1f - sim.doomAge / Mathf.Max(0.05f, sim.doomFor)), reach = sim.dot_size, dx = sim.tipX - sim.dotX, dy = sim.tipY - sim.dotY; bool on = dx * dx + dy * dy <= reach * reach, dead = sim.fumbled;
+                Color hot = dead ? new Color(0.45f, 0.43f, 0.50f, 0.6f) : new Color(1f, 0.16f + 0.10f * Mathf.Sin(Time.unscaledTime * 22f), 0.14f, 0.92f), ring = Color.Lerp(new Color(1f, 0.20f, 0.15f), Color.white, left); ring.a = dead ? 0.25f : 0.95f;
+                for (int i = 0; i < 40; i++) { float a = i * Mathf.PI / 20f, r = reach + 0.02f + 0.34f * left; Spot(w, h, sim.tipX + Mathf.Cos(a) * r, sim.tipY + Mathf.Sin(a) * r, 5f * unit, ring); }
+                Spot(w, h, sim.tipX, sim.tipY, reach * h * 0.86f, hot); Spot(w, h, sim.tipX, sim.tipY, reach * h * 0.30f, dead ? hot : Color.white); if (!dead) { Cross(w * 0.5f + sim.dotX * h * 0.5f, h * 0.5f - sim.dotY * h * 0.5f, unit, on ? Gold : Color.white); }
+            }
+            float fade = now ? shown : Mathf.Clamp01((0.9f - sinceDoom) * 4f), size = 50f * unit, x = w * 0.5f, y = h * 0.80f; int right = Sim.WayOut(lane); bool taught = sim.training == Sim.FINISHES, over = outcome != Sim.UNDECIDED || !now;
+            for (int i = 0; i < 4; i++)
+            {
+                float kx = x + (i == 2 ? -size * 1.12f : i == 3 ? size * 1.12f : 0f), ky = y + (i == 0 ? -size * 1.12f : 0f); Color c = Dark; bool told = over && outcome != Sim.PARRIES; if (i == right && (told || (taught && !over))) { c = told ? Good : Gold; } else if (told && i == way) { c = Scarlet; } c.a = (c.r > 0.2f ? 0.95f : 0.7f) * fade;
+                Box(kx - size * 0.5f, ky - size * 0.5f, size, size, c); Title(kx, ky, unit, Keys[i], 28f, Color.white, fade);
+            }
+        }
+
+        // The crosshair you move onto the dot
+        static void Cross(float x, float y, float unit, Color c)
+        {
+            var under = new Color(0.05f, 0.03f, 0.10f, 0.7f);
+            for (int pass = 0; pass < 2; pass++) for (int i = 0; i < 4; i++)
+            {
+                bool flat = i < 2; float sign = i % 2 == 0 ? 1f : -1f, far = 15f * unit, more = pass == 0 ? 2f * unit : 0f, bw = (flat ? 14f : 3.5f) * unit + more * 2f, bh = (flat ? 3.5f : 14f) * unit + more * 2f; Box(x + (flat ? sign * far : 0f) - bw * 0.5f, y + (flat ? 0f : sign * far) - bh * 0.5f, bw, bh, pass == 0 ? under : c);
+            }
+        }
+
+        // While the blade is in him: how long you have to press the next cut. And how far the combo has got.
+        void DrawRhythm(Sim sim, float w, float h, float bar, float unit)
+        {
+            float left = sim.state == Sim.CUT && sim.touched && !sim.dropped && sim.link == 0 && Sim.IsChain(sim.cut) ? 1f - sim.touchAge / Mathf.Max(0.02f, sim.combo_window) : 0f; if (left > 0f) { Box(w * 0.5f - bar * 0.5f * left, h - 55f * unit, bar * left, 7f * unit, Gold); }
+            if (sim.chain > 0 && sim.state == Sim.CUT) { Title(w * 0.5f, h - 86f * unit, unit, sim.chain.ToString(), 30f + 5f * Mathf.Min(6, sim.chain), sim.dropped ? new Color(0.6f, 0.6f, 0.66f) : sim.link > 0 ? Gold : Color.white, 1f, true); }
         }
 
         // The dot, with four marks that close in on it as the bow is drawn or the spear pulled back. They meet, and turn gold, in the sweet spot, or when he is ready to throw.
