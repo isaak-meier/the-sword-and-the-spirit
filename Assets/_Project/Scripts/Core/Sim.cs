@@ -80,6 +80,22 @@ public partial class Sim
     public float super_glide = 6.0f; // fastest you fall while holding Space on the way down
     public float super_slam = 6.0f; // how hard your landing throws the sandbag
     public float mage_speed = 9.0f; // how fast the mage drifts
+    public float fly = 1.0f; // mage: 1 = she flies like a bird, can sit in the air and walk. 0 = the old drifting
+    public float mage_walk = 4.6f; // mage: how fast she walks, metres per second
+    public float fly_jump = 8.5f; // flying: how hard a beat of her wings throws her up, metres per second
+    public float fly_push = 2.2f; // flying: how much speed it gives her forward as well
+    public float fly_every = 0.42f; // flying: seconds between beats while you hold the key
+    public float fly_fall = 13.0f; // flying: how quickly that wears off. Lower = floatier
+    public float fly_sink = 0.8f; // flying: how fast she sinks while she glides. Standing still in the air she does not sink at all
+    public float fly_turn = 4.0f; // flying: how quickly she picks up speed and turns. Lower = heavier, longer curves
+    public float fly_stop = 3.2f; // flying: how quickly she comes to a stop when you let go. Lower = drifts on for longer
+    public float fly_dive = 17.0f; // flying: fastest dive, metres per second
+    public float fly_swoop = 0.75f; // flying: share of the falling speed she flies on with as she comes out of a dive
+    public float fly_fast = 19.0f; // flying: as fast as a dive can make her
+    public float fly_carry = 2.6f; // flying: how quickly that extra speed fades, metres per second every second
+    public float fly_sit = 0.9f; // flying: seconds of stillness before she sits down in the air
+    public float fly_lean = 0.22f; // flying: how much the view leans into a turn. 0 = never
+    public float fly_fov = 5.0f; // flying: how much wider the view gets at full speed, degrees. 0 = never
     public float mage_height = 13.0f; // metres above the arena where she starts
     public float star_damage = 14.0f; // star: also drives how hard the bag flies
     public float star_radius = 2.6f; // star: metres
@@ -445,6 +461,22 @@ public partial class Sim
         if (name == "super_glide") { super_glide = value; return true; }
         if (name == "super_slam") { super_slam = value; return true; }
         if (name == "mage_speed") { mage_speed = value; return true; }
+        if (name == "fly") { fly = value; return true; }
+        if (name == "mage_walk") { mage_walk = value; return true; }
+        if (name == "fly_jump") { fly_jump = value; return true; }
+        if (name == "fly_push") { fly_push = value; return true; }
+        if (name == "fly_every") { fly_every = value; return true; }
+        if (name == "fly_fall") { fly_fall = value; return true; }
+        if (name == "fly_sink") { fly_sink = value; return true; }
+        if (name == "fly_turn") { fly_turn = value; return true; }
+        if (name == "fly_stop") { fly_stop = value; return true; }
+        if (name == "fly_dive") { fly_dive = value; return true; }
+        if (name == "fly_swoop") { fly_swoop = value; return true; }
+        if (name == "fly_fast") { fly_fast = value; return true; }
+        if (name == "fly_carry") { fly_carry = value; return true; }
+        if (name == "fly_sit") { fly_sit = value; return true; }
+        if (name == "fly_lean") { fly_lean = value; return true; }
+        if (name == "fly_fov") { fly_fov = value; return true; }
         if (name == "mage_height") { mage_height = value; return true; }
         if (name == "star_damage") { star_damage = value; return true; }
         if (name == "star_radius") { star_radius = value; return true; }
@@ -914,7 +946,7 @@ public partial class Sim
     // The steps have used these presses up
     void Spent()
     {
-        mageHeld.light = false; mageHeld.spell = 0; mageHeld.heavy = false; mageHeld.thrust = false; mageHeld.card = 0; mageHeld.cardStep = 0; mageHeld.cardOn = 0; mageHeld.chain = false; mageHeld.chainPage = 0; mageHeld.chainCard = 0; mageHeld.unchain = false;
+        mageHeld.light = false; mageHeld.jump = false; mageHeld.spell = 0; mageHeld.heavy = false; mageHeld.thrust = false; mageHeld.card = 0; mageHeld.cardStep = 0; mageHeld.cardOn = 0; mageHeld.chain = false; mageHeld.chainPage = 0; mageHeld.chainCard = 0; mageHeld.unchain = false;
         held.light = false; held.heavy = false; held.thrust = false; held.dash = false; held.jump = false; held.weapon = 0;
     }
 

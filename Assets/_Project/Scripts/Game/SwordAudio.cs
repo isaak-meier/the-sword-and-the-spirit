@@ -17,12 +17,13 @@ namespace SwordAndSpirit.Game
         [SerializeField] AudioClip swing;
 
         readonly Dictionary<string, AudioClip[]> clips = new Dictionary<string, AudioClip[]>(); readonly Dictionary<string, int> last = new Dictionary<string, int>();
-        readonly List<Voice> voices = new List<Voice>(); AudioSource hum; Transform ear; readonly List<Transform> ears = new List<Transform>(); float duck, beatT, loud = 0.8f; int phase = -1; readonly bool[] rebounding = new bool[2]; Sim charging;
+        readonly List<Voice> voices = new List<Voice>(); AudioSource hum, wind; Transform ear; readonly List<Transform> ears = new List<Transform>(); float duck, beatT, loud = 0.8f, gust, blowing; int phase = -1; readonly bool[] rebounding = new bool[2]; Sim charging;
 
         public void Build(Transform listener)
         {
             ear = listener; Hear(new[] { listener }); if (hum != null) { return; }
             hum = GetComponent<AudioSource>(); hum.spatialBlend = 0f; hum.playOnAwake = false;
+            wind = gameObject.AddComponent<AudioSource>(); wind.spatialBlend = 0f; wind.playOnAwake = false; wind.volume = 0f;
             for (int i = 0; i < 20; i++) { AudioSource source = gameObject.AddComponent<AudioSource>(); source.spatialBlend = 0f; source.playOnAwake = false; voices.Add(new Voice { source = source }); }
             var found = new SortedDictionary<string, List<AudioClip>>();
             foreach (AudioClip clip in Resources.LoadAll<AudioClip>("Sounds"))
@@ -38,7 +39,14 @@ namespace SwordAndSpirit.Game
         public void Hear(IEnumerable<Transform> all) { ears.Clear(); ears.AddRange(all); }
 
         /// <summary>Once a frame, after everything has been played.</summary>
-        public void Tick() { Mix(); }
+        public void Tick()
+        {
+            Mix(); if (wind.clip == null && clips.TryGetValue("wind", out AudioClip[] air)) { wind.clip = air[0]; wind.loop = true; } float want = 0.55f * loud * gust * gust; gust = 0f; blowing = Mathf.Lerp(blowing, want, 1f - Mathf.Exp(-5f * Time.unscaledDeltaTime)); wind.volume = blowing; wind.pitch = 0.75f + 0.7f * Mathf.Sqrt(blowing / Mathf.Max(0.01f, 0.55f * loud));
+            if (blowing > 0.004f && !wind.isPlaying && wind.clip != null) { wind.Play(); } else if (blowing <= 0.004f && wind.isPlaying) { wind.Stop(); }
+        }
+
+        // Wind in the ears of a mage somebody plays
+        void Wind(Sim sim) { if (sim.Played() && sim.Flies() && !sim.Inside() && sim.downT <= 0f) { gust = Mathf.Max(gust, Mathf.Clamp01((Mathf.Sqrt(sim.mageVX * sim.mageVX + sim.mageVY * sim.mageVY + sim.mageVZ * sim.mageVZ) - 5f) / 14f)); } }
 
         /// <param name="mine">false for the other team, which is a little quieter</param>
         public void React(Sim sim, int events, bool mine)
@@ -97,7 +105,7 @@ namespace SwordAndSpirit.Game
         /// <summary>Everything a bow did this frame.</summary>
         public void Archery(Sim sim, bool mine)
         {
-            float team = mine ? 1f : 0.75f;
+            float team = mine ? 1f : 0.75f; Wind(sim);
             for (int i = 0; i < sim.noteCount; i++)
             {
                 BowNote n = sim.notes[i]; Vector3 at = n.at.ToWorld(); float k = n.power;
@@ -139,6 +147,10 @@ namespace SwordAndSpirit.Game
                 if (n.kind == Sim.NOTE_LAUNCH && k > 9f) { float s = Mathf.Clamp01((k - 9f) / 9f); Play("hit_heavy", at, 0.45f + 0.45f * s, 1.15f - 0.30f * s, true); if (s > 0.35f) { Play("spear_throw", at, 0.5f * s, 0.75f); } }
                 if (n.kind == Sim.NOTE_BOUNCE) { Play("body_fall", at, 1f, 1.25f, true); }
                 if (n.kind == Sim.NOTE_CANCEL && mine) { Play("feint", at, 0.5f, 1.35f, false, true); }
+                if (n.kind == Sim.NOTE_FLAP) { Play("flap", at, mine ? 0.75f : 0.6f); }
+                if (n.kind == Sim.NOTE_TOUCH) { Play("step", at, 0.6f + 0.4f * k, 0.85f); }
+                if (n.kind == Sim.NOTE_PACE) { Play("step", at, 0.45f, 1.15f); }
+                if (n.kind == Sim.NOTE_SIT && mine) { Play("calm", at, 0.7f, 1f, false, true); }
                 if (n.kind == Sim.NOTE_SAND) { Play("stone_rise", at, 0.9f, 0.62f, true); }
                 if (n.kind == Sim.NOTE_GRAB) { Play(k > 0.5f ? "slip" : "arrow_stick", at, 0.9f, k > 0.5f ? 0.75f : 0.55f, mine); }
                 if (n.kind == Sim.NOTE_GUST) { if (k < 0.25f) { Play("spear_spin", at, 0.9f, 0.7f, true); } else if (k < 0.75f) { Play("shield_hit", at, 0.6f, 1.45f); } else { Play("slip", at, 1f, 0.55f, true); } }

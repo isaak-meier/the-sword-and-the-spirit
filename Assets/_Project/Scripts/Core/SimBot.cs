@@ -34,7 +34,7 @@ public partial class Brain
         if (plan == LEAP) { return Leap(me, r, c); }
         // Who to go for: usually the other swordsman; a spirit that is close; or their mage while she lies on the ground
         float gx = r.x; float gz = r.z; bool man = true; float d = Flat(gx - me.x, gz - me.z);
-        if (r.downT > 1.0f && r.MageHere() && r.mageY < 2.0f) { float m = Flat(r.mageX - me.x, r.mageZ - me.z); if (m < 12.0f && m < d * 1.6f) { gx = r.mageX; gz = r.mageZ; d = m; man = false; } }
+        if ((r.downT > 1.0f || (r.mageStands && r.downT <= 0.0f)) && r.MageHere() && r.mageY < 2.0f) { float m = Flat(r.mageX - me.x, r.mageZ - me.z); if (m < 12.0f && m < d * 1.6f) { gx = r.mageX; gz = r.mageZ; d = m; man = false; } }
         for (int i = 0; i < me.foes.Length; i++) { Foe f = me.foes[i]; if (!f.on || f.hunter) { continue; } float m = Flat(f.at.x - me.x, f.at.z - me.z); if (m < 2.8f && m < d - 1.0f) { gx = f.at.x; gz = f.at.z; d = m; man = false; } }
         float to = Sim.Deg(M.Atan2(gx - me.x, gz - me.z)); me.camYaw = Sim.TurnTo(me.camYaw, to, 420.0f * dt); float high = man ? r.y - me.y : 0.0f;
         if (me.Skilled()) { if (man && leapT <= 0.0f && r.MageHere() && r.downT <= 0.0f && mood == WAIT && me.state == Sim.MOVE && me.Grounded() && d > 3.2f && Flat(r.mageX - me.x, r.mageZ - me.z) < 15.0f) { leapT = Roll(12.0f, 20.0f); if (Roll() < 0.6f) { LeapNow(me); return Leap(me, r, c); } } return Climb(me, r, d, man, dt) ? Leap(me, r, c) : Duelist(me, r, d, high, man); }

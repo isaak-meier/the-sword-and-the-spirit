@@ -391,7 +391,7 @@ namespace SwordAndSpirit.Tests
         {
             var raid = Raid(3, false, 0f); Assert.That(raid.events & Sim.EV_FALL, Is.Not.Zero); raid.sim.foes[0].on = false; float low = 99f;
             for (int i = 0; i < 900; i++) { raid.sim.Frame(new Controls(), Sim.TICK); low = System.Math.Min(low, raid.sim.mageY); }
-            Assert.That(low, Is.LessThan(1.5)); Assert.That(8.4f, Is.LessThan(raid.sim.mageY)); Assert.That(raid.sim.mageHealth, Is.EqualTo(3));
+            Assert.That(low, Is.LessThan(1.5)); Assert.That(1.6f, Is.LessThan(raid.sim.mageY)); Assert.That(raid.sim.mageHealth, Is.EqualTo(3));
         }
 
         [Test]

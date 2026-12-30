@@ -158,4 +158,11 @@ ring=modes(1.6,[1870,2790,4130,5560,7230],[3.2,4.0,5.2,7.5,10],[.55,.45,.35,.22,
 save('neck_slice',[drive(room(mix((whoosh(.20,1800,9000,2600,.55,.35),1.3),(high(noise(.05),3500)*dec(.05,75),.8,.09),(ring,.42,.10),(drive(drop(.45,150,46,20,9),2.2),.75,.10)),1.8,.34,10000),1.2)],-14)
 save('heart_stab',[drive(room(mix((high(noise(.03),2600)*dec(.03,130),.7),(low(noise(.10),700)*dec(.10,38),1.2,.004),(drive(drop(.55,130,40,17,8),2.6),1.5,.004),(modes(.7,[1320,2210,3380],[7,10,14],[.30,.20,.12]),.5,.03),(crackle(.35,110,700,3600,8),.7,.05)),1.4,.28,6500),1.4)],-12.5)
 save('body_fall',[drive(mix((low(noise(.16),380)*dec(.16,24),1.2),(drop(.22,120*v,48*v,26,17),1.2),(low(noise(.10),900)*dec(.10,44),.5,.11),(crackle(.22,90,1200,5000,12),.35,.05)),1.4) for v in (1.,.93)],-17)
+# ---- The mage in flight ----
+def flap(v): # a big soft wing: air pressed down, feathers rustling, then the pull back up
+    return mix((whoosh(.30,120*v,520*v,110,.30,1.1),1.4),(whoosh(.26,500*v,1700*v,420,.32,.7),.55,.01),(crackle(.22,120,1400,5200,9),.10,.03),(whoosh(.26,260*v,620*v,180,.5,.9),.38,.20),(drop(.16,120*v,58*v,26,22),.35))
+save('flap',[flap(v) for v in (1.,.93,1.08)],-22)
+q=t(3.2); save('calm',[room(mix((sum(a*np.sin(2*np.pi*f*q+.4*np.sin(2*np.pi*.9*q))*np.exp(-q*k) for f,a,k in ((261.6,.9,1.1),(392,.5,1.3),(523.8,.45,1.5),(784.6,.2,2.0),(1048,.12,2.6)))*np.minimum(1,q/.09),1.),(high(noise(.9),5000)*np.sin(np.pi*t(.9)/.9)**2,.03)),1.6,.3,6000)],-28)
+# Wind that goes round without a seam: the end is faded into the beginning
+s=5.; c=.8; x=band(noise(s+c),160,1500)*(1+.30*np.sin(2*np.pi*t(s+c)*.8/1.)+.18*np.sin(2*np.pi*t(s+c)*1.4))+.30*band(noise(s+c),1500,5000); k=n(c); w=np.linspace(0,1,k); x[:k]=x[:k]*np.sqrt(w)+x[-k:]*np.sqrt(1-w); x=x[:n(s)]; x=x/np.abs(x).max()*.6; wavfile.write(os.path.join(out,'wind_1.wav'),R,(x*32767).astype(np.int16))
 print(len(os.listdir(out)),'files')

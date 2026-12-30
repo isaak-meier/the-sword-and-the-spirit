@@ -40,7 +40,7 @@ public partial class Sim
         h.lightHeld = c.lightHeld; h.heavy = h.heavy || c.heavy; h.thrust = h.thrust || c.thrust; h.thrustHeld = c.thrustHeld; if (c.card > 0) { h.card = c.card; } if (c.cardStep != 0) { h.cardStep = c.cardStep; } if (c.cardOn != 0) { h.cardOn = c.cardOn; } h.chain = h.chain || c.chain; if (c.chainPage > 0) { h.chainPage = c.chainPage; } if (c.chainCard > 0) { h.chainCard = c.chainCard; } h.unchain = h.unchain || c.unchain; h.unchainHeld = c.unchainHeld;
         if (Inside()) { PointInside(c.lookX, c.lookY, c.pad, dt); c.lookX = 0.0f; c.lookY = 0.0f; h.chain = false; h.chainPage = 0; h.chainCard = 0; h.unchain = false; h.heavy = false; h.thrust = false; h.thrustHeld = false; h.lightHeld = false; h.card = 0; h.cardStep = 0; h.cardOn = 0; h.light = h.light || c.light; return h; }
         mageYaw = Wrap(mageYaw + c.lookX); magePitch = Clamp(magePitch - c.lookY, -60.0f, 86.0f);
-        h.moveX = c.moveX; h.moveY = c.moveY; h.jumpHeld = c.jumpHeld; h.sink = c.sink; h.block = c.block; h.light = h.light || c.light; if (c.spell > 0) { h.spell = c.spell; }
+        h.moveX = c.moveX; h.moveY = c.moveY; h.jumpHeld = c.jumpHeld; h.jump = h.jump || c.jump; h.sink = c.sink; h.block = c.block; h.light = h.light || c.light; if (c.spell > 0) { h.spell = c.spell; }
         return h;
     }
 
@@ -49,13 +49,13 @@ public partial class Sim
         mageWasX = mageX; mageWasY = mageY; mageWasZ = mageZ; hover = hover + dt; castT = castT + dt; spellT = spellT + dt;
         for (int i = 0; i < SPELLS; i++) { ready[i] = M.Max(0.0f, ready[i] - dt); }
 
-        // She drifts: slow to start, slow to stop
         if (downT > 0.0f) { c = new Controls(); } bool away = Inside(); if (away) { c = StepDive(c, dt); }
-        float r = Rad(mageYaw); float mag = M.Max(1.0f, M.Sqrt(c.moveX * c.moveX + c.moveY * c.moveY)); float sx = c.moveX / mag; float sy = c.moveY / mag;
-        float tx = (sx * M.Cos(r) + sy * M.Sin(r)) * mage_speed; float tz = (sy * M.Cos(r) - sx * M.Sin(r)) * mage_speed; float ty = ((c.jumpHeld ? 1.0f : 0.0f) - (c.sink ? 1.0f : 0.0f)) * mage_speed * 0.6f;
-        float k = 1.0f - M.Exp(-3.5f * dt); mageVX = mageVX + (tx - mageVX) * k; mageVY = mageVY + (ty - mageVY) * k; mageVZ = mageVZ + (tz - mageVZ) * k;
-        mageX = mageX + mageVX * dt; mageZ = mageZ + mageVZ * dt; if (!away) { StepFall(dt); } StepWard(c, dt);
-        float out_ = M.Sqrt(mageX * mageX + mageZ * mageZ); float most = ARENA_R + 2.0f; if (out_ > most) { mageX = mageX * most / out_; mageZ = mageZ * most / out_; }
+        if (Flies())
+        {
+            if (downT > 0.0f) { mageStands = false; sit = 0.0f; diving = false; float slow = 1.0f - M.Exp(-3.5f * dt); mageVX = mageVX - mageVX * slow; mageVZ = mageVZ - mageVZ * slow; mageX = mageX + mageVX * dt; mageZ = mageZ + mageVZ * dt; StepFall(dt); } else if (!away) { StepFlight(c, dt); } else { mageStands = false; sit = 0.0f; diving = false; }
+            StepWard(c, dt);
+        }
+        else { Drift(c, away, dt); }
 
         PointAt(); if (Magic()) { StepMana(dt); StepMark(Played() ? c : new Controls(), dt); StepMagic(dt); }
         if (Played() && Magic()) { orderT = orderT + dt; if (c.heavy) { Order(); } StepCards(ref c, dt); }
@@ -66,6 +66,16 @@ public partial class Sim
         }
         if (castDue && castT >= Lead() + (castKind == STONE ? spellTell : 0.0f)) { castDue = false; Release(); } // the spell leaves when the gesture lands
         StepStars(dt); StepStones(dt); StepArrows(dt); StepSpirits(dt); StepFoes(dt);
+    }
+
+    // The old way, without any weight: slow to start, slow to stop. fly = 0
+    void Drift(Controls c, bool away, float dt)
+    {
+        float r = Rad(mageYaw); float mag = M.Max(1.0f, M.Sqrt(c.moveX * c.moveX + c.moveY * c.moveY)); float sx = c.moveX / mag; float sy = c.moveY / mag;
+        float tx = (sx * M.Cos(r) + sy * M.Sin(r)) * mage_speed; float tz = (sy * M.Cos(r) - sx * M.Sin(r)) * mage_speed; float ty = ((c.jumpHeld ? 1.0f : 0.0f) - (c.sink ? 1.0f : 0.0f)) * mage_speed * 0.6f;
+        float k = 1.0f - M.Exp(-3.5f * dt); mageVX = mageVX + (tx - mageVX) * k; mageVY = mageVY + (ty - mageVY) * k; mageVZ = mageVZ + (tz - mageVZ) * k;
+        mageX = mageX + mageVX * dt; mageZ = mageZ + mageVZ * dt; if (!away) { StepFall(dt); } StepWard(c, dt);
+        float out_ = M.Sqrt(mageX * mageX + mageZ * mageZ); float most = ARENA_R + 2.0f; if (out_ > most) { mageX = mageX * most / out_; mageZ = mageZ * most / out_; }
     }
 
     // Where her finger points on the arena floor

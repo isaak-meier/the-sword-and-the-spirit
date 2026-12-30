@@ -269,7 +269,7 @@ namespace SwordAndSpirit.Game
             if (!help) { return; }
             Panel(unit, sim, Prompts.PageKeys + "    " + Prompts.AllCards + "    " + Prompts.Light + " cast. Hold it for a pillar's height or a wall's length",
                 Prompts.Link + ": add the card to your chain, or " + Prompts.LinkFast + "    " + Prompts.Unlink + ": take one off, hold for all    " + Prompts.Light + ": the next one, hold to let them all go",
-                Prompts.Guard + " shield    " + Prompts.Move + " drift    " + Prompts.Jump + " up    " + Prompts.Dash + " down    Mana: fly close to a portal on the spirit tree, and click each dot as its ring closes",
+                Prompts.Guard + " shield    " + Prompts.Move + " glide    " + Prompts.Jump + " beat your wings    " + Prompts.Dash + " dive, all the way down to walk    Let go: stop, and sit    Mana: fly close to a portal on the spirit tree, and click each dot as its ring closes",
                 Prompts.Finish + " sends minions to what you look at, twice sets them free. On an enemy mark it lays a trap    " + Prompts.Swap + (sim.Shared() ? ": trade places" : ": swordsman") + Extra(sim));
         }
 

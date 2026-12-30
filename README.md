@@ -39,7 +39,10 @@ Everything works at the same time: pick up a controller and the words on screen 
 | Spear: sweep the feet, through any guard | E | Return or / | Y |
 | Spear: throw it | Q, or hold Q to aim and let go | . | B, or hold the right stick down to aim |
 | **Switch to the mage and back** | Tab | \ | View |
-| Mage: look, drift, up, down | Mouse, WASD, Space, Left Shift | Mouse, arrows, right Option, right Shift | Sticks, A, X |
+| Mage: look and glide | Mouse, WASD | Mouse, arrows | Sticks |
+| Mage: a beat of her wings. Hold it to climb | Space | Right Option | A |
+| Mage: dive, and keep holding to land and walk | Left Shift | Right Shift | X |
+| Mage: stop and stay where you are. After a moment she sits down in the air | Let go of everything | The same | The same |
 | Mage: turn the pages of the book | 1, 2, 3 | 8, 9, 0 | D-pad left, right |
 | Mage: choose a card on the page | The same number again, or scroll | The same number again, or scroll | D-pad up, down |
 | Mage: chain cards. The one you chose joins the chain | F | , (or F) | RB |
@@ -92,6 +95,14 @@ The combo test on C is the place to learn it. The numbers are under "Combos" in 
 ## Quicksand and the air shield
 
 Both are on the second page of the book. **Quicksand** slows whoever wades in, then arms of sand take him by the legs. A jump or a dash tears him loose, until they catch him again. The **air shield** stops everything from the front and above, and is open behind. It stays where you put it, closed towards the side you are looking to. Cast near your own swordsman, it goes up around him.
+
+## Flying
+
+The mage moves like a bird. A beat of her wings throws her up and a little forward, and moving is gliding, so she sinks slowly while she does it. Diving turns height into speed: hold the dive while you move, let go, and she swoops out of it twice as fast as she flies. The speed is hers to steer until it fades.
+
+Let go of everything and she stops, anywhere, and does not sink. After a moment she crosses her legs and sits there. She can cast while sitting. She can also come all the way down, walk about, stand on columns, and take off again. On the ground a sword can reach her.
+
+`feel.txt` has every number of it, starting with `fly_`. `fly_lean = 0` and `fly_fov = 0` keep the view completely level, and `fly = 0` brings the old drifting back.
 
 ## The spirit tree
 

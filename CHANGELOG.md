@@ -5,6 +5,7 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- The mage flies like a bird, on wings of light: beats that throw her up, gliding, dives that turn into speed, and wind in her ears. She stops anywhere in the air and sits down there cross-legged, and she can land, walk and stand on columns (`fly_` in `feel.txt`)
 - The spirit tree is a place to go into. Portals open at the tips of its branches, and inside a mage gathers mana by clicking three to five dots as their rings close. Every visit grows a branch and a new portal. Drinking from blossoms is gone, and so are its settings (`tree_mana`, `tree_reach`, `tree_time`, `tree_step`, `tree_back`); the new ones start with `dive_`
 - Combos in the spirit of Melee. Hits throw the other swordsman, further the more he is hurt, and walking, standing or stepping back as you swing decides where. A hit that lands goes into the next one with any weapon, or into a jump or a dash. You can hit him in the air, off walls and off the ground. Whoever is being thrown can bend his flight. The combo test can start him fresh, hurt or nearly down (R)
 - Quicksand: a card that slows the enemy swordsman, with arms of sand that take hold of his legs until he tears loose

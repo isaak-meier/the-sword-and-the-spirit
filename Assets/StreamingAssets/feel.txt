@@ -269,6 +269,22 @@ bag_every = 1.6             # seconds between its swings
 
 # ---- Mage (Tab) ----
 mage_speed = 9              # how fast the mage drifts
+fly = 1                     # mage: 1 = she flies like a bird, can sit in the air and walk. 0 = the old drifting
+mage_walk = 4.6             # mage: how fast she walks, metres per second
+fly_jump = 8.5              # flying: how hard a beat of her wings throws her up, metres per second
+fly_push = 2.2              # flying: how much speed it gives her forward as well
+fly_every = 0.42            # flying: seconds between beats while you hold the key
+fly_fall = 13               # flying: how quickly that wears off. Lower = floatier
+fly_sink = 0.8              # flying: how fast she sinks while she glides. Standing still in the air she does not sink at all
+fly_turn = 4                # flying: how quickly she picks up speed and turns. Lower = heavier, longer curves
+fly_stop = 3.2              # flying: how quickly she comes to a stop when you let go. Lower = drifts on for longer
+fly_dive = 17               # flying: fastest dive, metres per second
+fly_swoop = 0.75            # flying: share of the falling speed she flies on with as she comes out of a dive
+fly_fast = 19               # flying: as fast as a dive can make her
+fly_carry = 2.6             # flying: how quickly that extra speed fades, metres per second every second
+fly_sit = 0.9               # flying: seconds of stillness before she sits down in the air
+fly_lean = 0.22             # flying: how much the view leans into a turn. 0 = never
+fly_fov = 5                 # flying: how much wider the view gets at full speed, degrees. 0 = never
 mage_height = 13            # metres above the arena where she starts
 star_damage = 14            # star: also drives how hard the bag flies
 star_radius = 2.6           # star: metres

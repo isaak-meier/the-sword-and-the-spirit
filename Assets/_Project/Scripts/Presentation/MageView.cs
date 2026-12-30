@@ -38,15 +38,15 @@ namespace SwordAndSpirit.Presentation
             },
         };
 
-        Transform eyes, book, figure, leftSleeve, rightSleeve; HandRig left, right; GlowSheet glow; ArtSet art;
+        Transform eyes, book, leftSleeve, rightSleeve; HandRig left, right; GlowSheet glow; ArtSet art; MageFigure figure;
         SpellBookView spells; CardView cards; float reading;
-        Vector3 lag; float lastYaw, lastPitch, figureYaw, raised; int turnedFrom, layer = -1;
+        Vector3 lag; float lastYaw, lastPitch, raised; int turnedFrom, layer = -1;
 
         /// <param name="hands">false for a mage nobody looks through the eyes of. She gets them once somebody does</param>
         public void Build(ArtSet set, bool hands = true)
         {
-            art = set; glow = new GlowSheet("Mage glow", art, transform, 40);
-            figure = Convert.Piece("Mage, seen from the arena", art.mage, art.character, transform); if (hands) { Hands(); }
+            art = set; glow = new GlowSheet("Mage glow", art, transform, 80);
+            figure = new MageFigure(art, transform, hands ? new Color(0.62f, 0.72f, 1f) : new Color(1f, 0.52f, 0.62f)); if (hands) { Hands(); }
         }
 
         void Hands()
@@ -81,7 +81,7 @@ namespace SwordAndSpirit.Presentation
             if (eyes != null && eyes.gameObject.activeSelf != inside) { eyes.gameObject.SetActive(inside); }
             glow.Begin(audience); if (inside) { if (layer != Audience.Only(me.index)) { layer = Audience.Only(me.index); Audience.Put(eyes, layer); } glow.For(me.Bit); DrawHands(sim, me, dt); }
             // She does not see herself, but everyone else does
-            bool hidden = me != null && me.inside >= 0.35f; int where = hidden ? Audience.NotFor(me.index) : 0; if (figure.gameObject.layer != where) { figure.gameObject.layer = where; } glow.For(hidden ? ~me.Bit : Audience.Everyone); DrawFigure(sim, dt);
+            bool hidden = me != null && me.inside >= 0.35f; int where = hidden ? Audience.NotFor(me.index) : 0; figure.Layer(where); DrawFigure(sim, hidden ? ~me.Bit : Audience.Everyone, dt); if (inside) { glow.For(me.Bit); Rush(sim, me, dt); }
             glow.End();
         }
 
@@ -160,15 +160,27 @@ namespace SwordAndSpirit.Presentation
         }
 
         // ---- Seen from the arena ----
-        void DrawFigure(Sim sim, float dt)
+        void DrawFigure(Sim sim, int others, float dt)
         {
-            float time = Time.time; var at = new Vector3(sim.mageX, sim.mageY - 1.6f + 0.18f * Mathf.Sin(time * 1.1f), sim.mageZ);
-            float want = sim.Fighting() ? sim.mageYaw : Mathf.Atan2(sim.x - at.x, sim.z - at.z) * Mathf.Rad2Deg; figureYaw += Sim.Wrap(want - figureYaw) * (1f - Mathf.Exp((sim.Fighting() ? -9f : -2.5f) * dt)); // in practice she watches him; in a match she looks where she aims
-            figure.localScale = Vector3.one * (sim.dive == Sim.OUTSIDE ? 1f : sim.dive == Sim.GOING_IN ? Mathf.Clamp01(1f - sim.diveT / Sim.DIVE_IN) : sim.dive == Sim.PLAYING ? 0f : Mathf.Clamp01(sim.diveT / Sim.DIVE_OUT)); if (sim.dive == Sim.PLAYING) { return; } // inside the spirit tree
-            if (sim.downT > 0f) { at.y = sim.mageY < 1.4f ? 0.30f : sim.mageY - 1.0f; figure.SetPositionAndRotation(at, Quaternion.Euler(sim.mageY < 1.4f ? -82f : -40f, figureYaw, 0f)); return; } // knocked out of the sky
-            if (sim.castT < 0.5f) { float light = 1f - sim.castT / 0.5f; Vector3 hand = figure.TransformPoint(-0.34f, 1.25f, 0.5f); glow.Billboard(hand, 0.9f * light + 0.2f, art.spells[Sim.PageOf(sim.castKind)], light, Glow.Flash, time * 6f); glow.Billboard(hand, 1.1f, art.spells[Sim.PageOf(sim.castKind)], light * 0.7f, Glow.Soft); }
-            figure.SetPositionAndRotation(at, Quaternion.Euler(8f + 2f * Mathf.Sin(time * 0.8f), figureYaw, 2f * Mathf.Sin(time * 0.6f)));
-            glow.Flat(at + Vector3.down * 0.15f, Vector3.right * 1.25f, Vector3.forward * 1.25f, art.spells[sim.spell], 0.8f, Glow.MagicCircle, time * 0.4f);
+            float time = Time.time, want = sim.Fighting() ? sim.mageYaw : Mathf.Atan2(sim.x - sim.mageX, sim.z - sim.mageZ) * Mathf.Rad2Deg; // in practice she watches him; in a match she looks where she aims
+            float size = sim.dive == Sim.OUTSIDE ? 1f : sim.dive == Sim.GOING_IN ? Mathf.Clamp01(1f - sim.diveT / Sim.DIVE_IN) : sim.dive == Sim.PLAYING ? 0f : Mathf.Clamp01(sim.diveT / Sim.DIVE_OUT); figure.Draw(sim, want, size, time, dt); if (size <= 0f || sim.downT > 0f) { return; }
+            glow.For(others); if (sim.castT < 0.5f) { float light = 1f - sim.castT / 0.5f; Vector3 hand = figure.Body.TransformPoint(-0.34f, 1.25f, 0.5f); glow.Billboard(hand, 0.9f * light + 0.2f, art.spells[Sim.PageOf(sim.castKind)], light, Glow.Flash, time * 6f); glow.Billboard(hand, 1.1f, art.spells[Sim.PageOf(sim.castKind)], light * 0.7f, Glow.Soft); }
+            if (sim.mageStands) { return; } float still = Mathf.Clamp01(1f - sim.MagePace() / 5f) * Mathf.Clamp01(1f - Mathf.Abs(sim.mageVY) / 4f) * size, sit = sim.Flies() ? Mathf.SmoothStep(0f, 1f, sim.sit) : 0f; var under = new Vector3(sim.mageX, sim.mageY - Mathf.Lerp(1.75f, 1.36f, sit), sim.mageZ); Color ink = art.spells[sim.spell];
+            glow.Flat(under, Vector3.right * 1.25f, Vector3.forward * 1.25f, ink, 0.8f * still * (1f - sit), Glow.MagicCircle, time * 0.4f); if (sit <= 0f) { return; }
+            // Sitting, she rests on a wide slow circle, and small lights rise around her. She sees only a hint of it, or it would be in the way when she aims
+            float breath = 1f + 0.04f * Mathf.Sin(time * 1.1f), wide = (1.2f + 0.45f * sit) * breath; for (int own = 0; own < (others == Audience.Everyone ? 1 : 2); own++)
+            {
+                glow.For(own == 0 ? others : ~others); float much = own == 0 ? sit : 0.16f * sit; glow.Flat(under, Vector3.right * wide, Vector3.forward * wide, ink, 0.85f * much, Glow.MagicCircle, time * 0.22f); if (own == 0) { glow.Flat(under + Vector3.down * 0.10f, Vector3.right * (wide * 0.62f), Vector3.forward * (wide * 0.62f), Color.Lerp(ink, Color.white, 0.5f), 0.6f * sit, Glow.MagicCircle, -time * 0.35f); glow.Flat(under, Vector3.right * (wide * 1.5f), Vector3.forward * (wide * 1.5f), ink, 0.30f * sit, Glow.Soft, 0f); }
+                for (int i = 0; i < 12; i++) { float u = Mathf.Repeat(time * (0.13f + 0.03f * (i % 3)) + i * 0.37f, 1f), a = i * 2.4f + time * 0.25f, far = (own == 0 ? 1.0f : 1.9f) + 0.35f * Mathf.Sin(i * 1.7f); glow.Billboard(under + new Vector3(Mathf.Cos(a) * far, u * 2.0f, Mathf.Sin(a) * far), (0.05f + 0.025f * (i % 3)) * (own == 0 ? 1f : 0.7f), Color.Lerp(ink, Color.white, 0.6f), sit * Mathf.Sin(u * Mathf.PI) * (own == 0 ? 0.9f : 0.45f), Glow.Flash, time * 2f + i); }
+            }
         }
+
+        // Air rushing past her when she is fast
+        void Rush(Sim sim, Viewer me, float dt)
+        {
+            if (!sim.Flies() || sim.Inside() || sim.downT > 0f) { return; } var way = new Vector3(sim.mageVX, sim.mageVY, sim.mageVZ); float pace = way.magnitude, much = Mathf.Clamp01((pace - 10.5f) / 8f); rush += dt * pace * 0.10f; if (much <= 0f) { return; } way /= pace; Vector3 side = Vector3.Cross(way, Mathf.Abs(way.y) > 0.9f ? Vector3.right : Vector3.up).normalized, over = Vector3.Cross(side, way);
+            for (int i = 0; i < 14; i++) { float u = Mathf.Repeat(rush + i * 0.377f, 1f), a = i * 2.4f, far = 1.7f + 0.9f * Mathf.Repeat(i * 0.61f, 1f); Vector3 at = me.eye.position + side * (Mathf.Cos(a) * far) + over * (Mathf.Sin(a) * far) + way * Mathf.Lerp(7f, -2f, u); glow.Streak(at - way * (0.5f + 0.9f * much), at + way * (0.5f + 0.9f * much), 0.022f, Color.white, 0.55f * much * Mathf.Sin(u * Mathf.PI)); }
+        }
+        float rush;
     }
 }

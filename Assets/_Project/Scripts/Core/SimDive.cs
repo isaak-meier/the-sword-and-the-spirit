@@ -99,7 +99,7 @@ public partial class Sim
         }
         else
         {
-            float k = Smooth(diveT / DIVE_OUT); float up = M.Max(diveFrom.y, 9.0f); mageX = divePort.x; mageZ = divePort.z; mageY = divePort.y + (up - divePort.y) * k; if (diveT >= DIVE_OUT) { dive = OUTSIDE; diveT = 0.0f; lastDive = 0.0f; }
+            float k = Smooth(diveT / DIVE_OUT); float up = Flies() ? M.Max(diveFrom.y, divePort.y + 1.0f) : M.Max(diveFrom.y, 9.0f); mageX = divePort.x; mageZ = divePort.z; mageY = divePort.y + (up - divePort.y) * k; if (diveT >= DIVE_OUT) { dive = OUTSIDE; diveT = 0.0f; lastDive = 0.0f; }
         }
         return new Controls();
     }
