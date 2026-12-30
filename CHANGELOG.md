@@ -5,6 +5,10 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- Combos in the spirit of Melee. Hits throw the other swordsman, further the more he is hurt, and walking, standing or stepping back as you swing decides where. A hit that lands goes into the next one with any weapon, or into a jump or a dash. You can hit him in the air, off walls and off the ground. Whoever is being thrown can bend his flight. The combo test can start him fresh, hurt or nearly down (R)
+- Quicksand: a card that slows the enemy swordsman, with arms of sand that take hold of his legs until he tears loose
+- The air shield: a card that stops arrows, spells and blades from the front and above, open behind. It stays where it was cast
+- Pages of the mage's book hold any number of cards. With more than four they lie in two rows, and 5 and 6, or the triggers, choose the new ones while chaining
 - Split screen for two to four people on one computer, on M or by holding Menu. Against each other, or side by side against the computer, which plays whoever is left. Each person has the keyboard and mouse or a controller, half the screen, and their own help text, rumble and slow-motion escape
 - Card chains for the mage. F puts the chosen card on the chain; holding F and typing page and card builds long ones quickly. A click casts the next, holding it casts them all, faster than one by one. Cards are paid for as they leave, and a chain stops where the mana does
 - Two ways to end a round. Someone thrown on his back can be finished: get close and press E for a leap and a stab through the heart. He still gets his moment to roll away from the blade. And the cut that takes the last of someone's health is now one slice across the neck, in slow motion, with a little blood. The enemy does both to you. `kill_moves`, `blood` and `kill_camera` in `feel.txt` turn them off or down

@@ -75,7 +75,7 @@ public partial class Sim
     }
 
     // 0 = on his feet, 1 = flat on his back
-    float Lying(float since) { if (state != STUN || !tripped) { return 0.0f; } return Smooth(since / 0.24f) * (1.0f - Smooth((since - (stunFor - 0.40f)) / 0.38f)); }
+    float Lying(float since) { if (state != STUN || !tripped) { return 0.0f; } return M.Max(layFrom * (flung ? 1.0f : 0.0f), Smooth(since / 0.24f)) * (1.0f - Smooth((since - (stunFor - 0.40f)) / 0.38f)); }
 
     // ---- Spinning it ----
     void StepSpin(float dt)

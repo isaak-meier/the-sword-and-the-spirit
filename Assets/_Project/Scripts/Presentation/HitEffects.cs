@@ -81,6 +81,8 @@ namespace SwordAndSpirit.Presentation
             art = own;
         }
 
+        static readonly Color Sandy = new Color(0.95f, 0.76f, 0.50f);
+
         /// <summary>Everything a bow did this frame.</summary>
         public void Archery(Sim sim, ArtSet look)
         {
@@ -112,7 +114,15 @@ namespace SwordAndSpirit.Presentation
                 if (n.kind == Sim.NOTE_COLLAPSE) { Puff(at, Vector3.zero, 12, 0.34f, 1.5f); }
                 if (n.kind == Sim.NOTE_BLEED && sim.blood > 0f) { if (n.perfect) { Pool(at, k * Mathf.Sqrt(sim.blood)); } else { Bleed(at, way, k * sim.blood, sim.under); } }
                 if (n.kind == Sim.NOTE_BLOCKED) { var steel = new Color(0.72f, 0.88f, 1f); Halo(at, 0.9f, 0.18f, steel); Shower(at, -way, 14, new Color(1f, 0.72f, 0.30f)); }
+                if (n.kind == Sim.NOTE_LAUNCH) { float s = Mathf.Clamp01((k - 5f) / 11f); Puff(at - Vector3.up * 0.9f, way * -1.2f, 4 + (int)(12f * s), 0.26f + 0.24f * s); if (s > 0.3f) { Halo(at, 1.2f + 2.2f * s, 0.20f + 0.10f * s, Color.white); Burst(at, way, 10 + (int)(26f * s), 8f + 12f * s, art.slash, 0.8f + 1.4f * s); } }
+                if (n.kind == Sim.NOTE_BOUNCE) { if (n.perfect) { Halo(at, 1.8f, 0.24f, art.dust); Burst(at, way, 18, 8f, art.dust, 0f); } else { Ring(at + Vector3.up * 0.04f, 2.6f, 0.28f, art.dust); } Puff(at, way * 1.5f, 16, 0.40f, 2.2f); }
+                if (n.kind == Sim.NOTE_CANCEL) { Halo(at, 1.1f, 0.16f, light); }
+                if (n.kind == Sim.NOTE_SAND) { Ring(at + Vector3.up * 0.05f, sim.sand_radius * 1.15f, 0.55f, Sandy); Burst(at + Vector3.up * 0.1f, Vector3.up * 1.4f, 34, 7f, Sandy, 0f); Puff(at, Vector3.up * 0.8f, 22, 0.6f, 3.4f); }
+                if (n.kind == Sim.NOTE_GRAB) { Burst(at, Vector3.up * (k > 0.5f ? 2f : 0.8f), k > 0.5f ? 34 : 16, k > 0.5f ? 8f : 4f, Sandy, 0f); Puff(new Vector3(at.x, 0.08f, at.z), Vector3.up * 0.4f, k > 0.5f ? 12 : 6, 0.30f, 1.0f); }
+                if (n.kind == Sim.NOTE_GUST) { var breeze = new Color(0.80f, 0.98f, 1f); if (k < 0.25f) { Ring(new Vector3(at.x, 0.06f, at.z), sim.gale_radius * 1.4f, 0.45f, breeze); Burst(at, Vector3.up * 0.8f, 20, 7f, breeze, 0.8f); } else if (k < 0.75f) { Burst(at, way * -1f, 9, 6f, breeze, 0.5f); } else { Halo(at, 3.4f, 0.40f, breeze); Burst(at, Vector3.up * 0.6f, 44, 10f, breeze, 1.2f); } }
             }
+            // Thrown hard, he drags a trail behind him
+            float pace = Mathf.Sqrt(sim.vx * sim.vx + sim.vy * sim.vy + sim.vz * sim.vz); if (sim.Trapped() && pace > 8f && Random.value < Time.deltaTime * 40f) { Puff(new Vector3(sim.x, sim.y + 0.8f, sim.z), Vector3.zero, 1, 0.20f + 0.02f * pace); }
             art = own;
         }
 

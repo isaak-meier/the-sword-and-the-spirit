@@ -136,6 +136,12 @@ namespace SwordAndSpirit.Game
                 if (n.kind == Sim.NOTE_STAB) { Play("heart_stab", at, 1f, 1f, true); }
                 if (n.kind == Sim.NOTE_COLLAPSE) { Play("body_fall", at, 0.9f); }
                 if (n.kind == Sim.NOTE_BLOCKED) { Play("block", at, 0.7f, 1.25f); }
+                if (n.kind == Sim.NOTE_LAUNCH && k > 9f) { float s = Mathf.Clamp01((k - 9f) / 9f); Play("hit_heavy", at, 0.45f + 0.45f * s, 1.15f - 0.30f * s, true); if (s > 0.35f) { Play("spear_throw", at, 0.5f * s, 0.75f); } }
+                if (n.kind == Sim.NOTE_BOUNCE) { Play("body_fall", at, 1f, 1.25f, true); }
+                if (n.kind == Sim.NOTE_CANCEL && mine) { Play("feint", at, 0.5f, 1.35f, false, true); }
+                if (n.kind == Sim.NOTE_SAND) { Play("stone_rise", at, 0.9f, 0.62f, true); }
+                if (n.kind == Sim.NOTE_GRAB) { Play(k > 0.5f ? "slip" : "arrow_stick", at, 0.9f, k > 0.5f ? 0.75f : 0.55f, mine); }
+                if (n.kind == Sim.NOTE_GUST) { if (k < 0.25f) { Play("spear_spin", at, 0.9f, 0.7f, true); } else if (k < 0.75f) { Play("shield_hit", at, 0.6f, 1.45f); } else { Play("slip", at, 1f, 0.55f, true); } }
                 if (n.kind == Sim.NOTE_SWITCH && mine) { Play("page", at, 1f, 0.7f); Play("step", at, 0.9f, 1.3f); }
             }
         }

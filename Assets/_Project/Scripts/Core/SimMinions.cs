@@ -76,7 +76,7 @@ public partial class Sim
     }
 
     // A blow from one of them. True if he parried it
-    bool Struck(Foe f, float damage, float wayX, float wayZ) { return Suffer(f.at.x - wayX * 0.3f, f.at.z - wayZ * 0.3f, damage, wayX * 3.0f, wayZ * 3.0f, false) == PARRIED; }
+    bool Struck(Foe f, float damage, float wayX, float wayZ) { if (Sheltered(Add(f.at, Vec(0.0f, 0.7f, 0.0f)))) { return false; } return Suffer(f.at.x - wayX * 0.3f, f.at.z - wayZ * 0.3f, damage, wayX * 3.0f, wayZ * 3.0f, false) == PARRIED; }
 
     void Room(ref Foe f, int i, float wide, float dt) { for (int j = OLD_FOES; j < foes.Length; j++) { if (j == i || !foes[j].on) { continue; } float ex = f.at.x - foes[j].at.x; float ez = f.at.z - foes[j].at.z; float e = M.Sqrt(ex * ex + ez * ez); if (e < wide && M.Abs(f.at.y - foes[j].at.y) < 1.0f) { if (e < 0.02f) { ex = i % 2 == 0 ? 1.0f : -1.0f; ez = 0.3f; e = 1.0f; } f.at.x = f.at.x + ex / e * 2.5f * dt; f.at.z = f.at.z + ez / e * 2.5f * dt; } } }
 
@@ -90,7 +90,7 @@ public partial class Sim
         turnT = turnT - dt;
         for (int i = 0; i < bolts.Length; i++)
         {
-            Bolt b = bolts[i]; if (!b.on) { continue; } b.age = b.age + dt; b.at = Add(b.at, Mul(b.v, dt)); if (b.age > 2.5f || b.at.y < 0.0f) { b.on = false; bolts[i] = b; continue; } float l = Len(b.v);
+            Bolt b = bolts[i]; if (!b.on) { continue; } b.age = b.age + dt; V was = b.at; b.at = Add(b.at, Mul(b.v, dt)); V met; int wind; if (Shelters(was, b.at, out met, out wind)) { Buffet(wind, 5.0f, met); b.on = false; bolts[i] = b; continue; } if (b.age > 2.5f || b.at.y < 0.0f) { b.on = false; bolts[i] = b; continue; } float l = Len(b.v);
             if (!fallen && Len(Sub(Vec(x, y + 1.0f, z), b.at)) < 0.62f) { b.on = false; Suffer(b.at.x - b.v.x / l, b.at.z - b.v.z / l, bowman_damage, b.v.x / l * 2.5f, b.v.z / l * 2.5f, false); }
             else if (!mageOut && downT <= 0.0f && Len(Sub(Vec(mageX, mageY - 0.6f, mageZ), b.at)) < 0.95f) { b.on = false; wardSpot = b.at; MageStruck(Mul(b.v, 0.12f)); }
             for (int s = 0; s < stones.Length && b.on; s++) { if (b.at.y > StoneTop(s)) { continue; } float sx = b.at.x - stones[s].x; float sz = b.at.z - stones[s].z; float r = StoneR(s); if (sx * sx + sz * sz < r * r) { b.on = false; } } // stone is cover

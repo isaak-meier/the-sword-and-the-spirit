@@ -109,8 +109,8 @@ public partial class Sim
     void HitRival()
     {
         if (rival == null) { return; }
-        float u = (t - Windup(cut)) / Active(cut); if (u < 0.0f || u > 1.0f) { return; } float p = Whip(u); Sim r = rival;
-        if (!(Skilled() && cut == OVERHEAD) && (bodyCut & 1) == 0 && !r.fallen && !r.Untouchable() && r.safeT <= 0.0f && (Spears(OVERHEAD) ? M.Abs(r.under - y) < 0.6f && r.y < r.under + 0.35f : M.Abs(r.y - y) < 1.9f) && Reached(r.x, r.z, BODY_R, p)) { bodyCut = bodyCut | 1; if (Skilled()) { CutRival(r); } else { StrikeSwordsman(r); } if (state != CUT) { return; } }
+        float u = (t - Windup(cut)) / Active(cut); if (u < 0.0f || u > 1.0f) { return; } float p = Whip(u); Sim r = rival; if (Magic() && p > 0.3f && weapon != BOW && CutWind(Throw())) { return; } bool covered = Magic() && r.Sheltered(Vec(x, y + 1.1f, z));
+        if (!covered && !(Skilled() && cut == OVERHEAD) && (bodyCut & 1) == 0 && !r.fallen && !r.Untouchable() && r.safeT <= 0.0f && (Spears(OVERHEAD) ? M.Abs(r.under - y) < 0.6f && r.y < r.under + 0.35f : (M.Abs(r.y - y) < 1.9f || (Melee() && r.Trapped() && r.y > y && r.y - y < 2.5f))) && Reached(r.x, r.z, BODY_R, p)) { bodyCut = bodyCut | 1; if (Skilled()) { CutRival(r); } else { StrikeSwordsman(r); } if (state != CUT) { return; } }
         if ((bodyCut & 2) == 0 && !r.mageOut && M.Abs(r.mageY - 0.6f - (y + 1.1f)) < 1.8f && Reached(r.mageX, r.mageZ, 0.45f, p)) { bodyCut = bodyCut | 2; StrikeMage(r); }
     }
 
@@ -125,7 +125,7 @@ public partial class Sim
 
     void StrikeSwordsman(Sim r)
     {
-        V way = Throw(); bool heavy = HeavyCut(); float push = heavy ? 9.5f : cut == THRUST ? 7.5f : 3.2f; // light hits keep him close enough for the next one
+        V way = Throw(); if (Melee() && weapon == SPEAR && (Spears(OVERHEAD) || !r.Guards(-way.x, -way.z, true))) { MeleeSpear(r, way, r.blocking); return; } bool heavy = HeavyCut(); float push = heavy ? 9.5f : cut == THRUST ? 7.5f : 3.2f; // light hits keep him close enough for the next one
         if (weapon == SPEAR) { push = Knock(cut); }
         int came = Spears(OVERHEAD) ? r.Trip(x, z, Damage(cut), way.x * push, way.z * push, sweep_down) : r.Suffer(x, z, Damage(cut), way.x * push, way.z * push, heavy || cut == THRUST);
         if (came == MISSED) { bodyCut = bodyCut & ~1; return; }
@@ -170,12 +170,20 @@ public partial class Sim
             if (guard <= 0.0f) { guard = guard_max * 0.4f; Stagger(0.9f, pushX * 0.6f, pushZ * 0.6f); events = events | EV_BREAK; }
             return BLOCKED;
         }
+        if (Melee() && Trapped() && Airborne()) // magic, arrows and spirits join in without letting him off
+        {
+            juggle = juggle + 1; juggleHurt = juggleHurt + damage; vx = vx * 0.5f + pushX * 0.6f; vz = vz * 0.5f + pushZ * 0.6f; vy = M.Max(vy, heavy ? 6.0f : 3.4f); reel = M.Max(reel, heavy ? 0.5f : 0.3f); if (!flung) { stunFor = M.Max(stunFor, t + reel); } if (juggle >= (int)combo_limit) { safeT = flung ? 9.0f : 0.6f; }
+            freeze = heavy ? 0.10f : 0.05f; AddShake(heavy ? 1.0f : 0.6f); events = events | EV_HURT; Wound(damage); return HURT;
+        }
         float across = pushX * M.Cos(Rad(yaw)) - pushZ * M.Sin(Rad(yaw)); hurtSide = Clamp(across / M.Max(0.1f, M.Sqrt(pushX * pushX + pushZ * pushZ)) * 2.5f, -1.0f, 1.0f); // which way it throws him, as he sees it
         hurtRun = hurtT < 0.9f ? hurtRun + 1 : 1; Stagger(heavy ? 0.55f : 0.36f, pushX, pushZ); hurtHeavy = heavy; freeze = heavy ? 0.12f : 0.07f; AddShake(heavy ? 1.1f : 0.75f); Kick(heavy ? 0.8f : 0.4f, hurtSide * (heavy ? 5.0f : 2.8f)); events = events | EV_HURT;
         if (heavy) { vy = 3.4f; y = M.Max(y, under + 0.01f); }
         if (heavy || hurtRun >= 4) { safeT = stunFor + 0.25f; } // no blow keeps him down for ever
         Wound(damage); return HURT;
     }
+
+    // Is his guard up against something moving this way? towards = the direction is the one he would have to look in
+    bool Guards(float wx, float wz, bool towards = false) { if (!blocking) { return false; } float s = towards ? 1.0f : -1.0f; return M.Abs(Wrap(Deg(M.Atan2(wx * s, wz * s)) - yaw)) < 90.0f; }
 
     void Wound(float damage)
     {
@@ -212,7 +220,7 @@ public partial class Sim
     // Returns true if it reached him, guard or no guard
     bool BlastRival(V at, float radius, float damage, bool heavy = false)
     {
-        if (rival == null) { return false; } Sim r = rival; float dx = r.x - at.x; float dz = r.z - at.z; float d = M.Sqrt(dx * dx + dz * dz); float gap = M.Max(0.0f, d - BODY_R); if (gap > radius || M.Abs(r.y - at.y) > 2.2f) { return false; }
+        if (rival == null) { return false; } Sim r = rival; float dx = r.x - at.x; float dz = r.z - at.z; float d = M.Sqrt(dx * dx + dz * dz); float gap = M.Max(0.0f, d - BODY_R); if (gap > radius || M.Abs(r.y - at.y) > 2.2f || r.Sheltered(Vec(at.x, at.y + 0.6f, at.z))) { return false; }
         float k = 1.0f - 0.55f * gap / radius; float flat = M.Max(0.2f, d); int came = r.Suffer(at.x, at.z, damage * k, dx / flat * 5.5f, dz / flat * 5.5f, heavy); if (came == HURT) { totalDamage = totalDamage + damage * k; combo = combo + 1; comboT = 0.0f; } return came != MISSED;
     }
 

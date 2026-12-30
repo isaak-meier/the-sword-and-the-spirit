@@ -31,12 +31,13 @@ namespace SwordAndSpirit.Game
         public string Spells => Pick("1 2 3 or scroll: pick a spell", "8 9 0 or scroll: pick a spell", "LB, RB: pick a spell", "L1, R1: pick a spell");
         public string Sides => Pick("Hold A, D or S", "Hold left, right or down", "Stick left, right or down", "Stick left, right or down");
 
+        public string Throws => Pick("W knocks him away, standing still pops him up, S throws him straight up", "Up knocks him away, standing still pops him up, down throws him straight up", "Stick forward knocks him away, still pops him up, back throws him straight up", "Stick forward knocks him away, still pops him up, back throws him straight up");
         public string PageKeys => Pick("1 2 3: turn to a page, again for its next card", "8 9 0: turn to a page, again for its next card", "D-pad left, right: turn the page", "D-pad left, right: turn the page");
         public string AllCards => Pick("Scroll: next card", "Scroll: next card", "D-pad up, down: choose a card", "D-pad up, down: choose a card");
 
         public string Link => Pick("F", "Comma", "RB", "R1");
         public string Unlink => Pick("X", "Semicolon", "LB", "L1");
-        public string LinkFast => Pick("hold F and type page, card: 1 3, 2 1, 3 3...", "hold Comma and type page, card: 8 0, 9 8...", "hold RB: X, Y, B, A are the cards on the page", "hold R1: Square, Triangle, Circle, Cross are the cards on the page");
+        public string LinkFast => Pick("hold F and type page, card: 1 3, 2 1, 3 3...", "hold Comma and type page, card: 8 0, 9 8...", "hold RB: X, Y, B, A, LT, RT are the cards on the page", "hold R1: Square, Triangle, Circle, Cross, L2, R2 are the cards on the page");
         public string Players => Pick("M", "M", "Hold Menu", "Hold Options");
 
         /// <summary>The number in front of a weapon or a spell. A controller has none.</summary>

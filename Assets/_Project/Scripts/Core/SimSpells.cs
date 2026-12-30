@@ -20,6 +20,7 @@ public partial class Sim
             float dx = dueEndX - dueX; float dz = dueEndZ - dueZ; float l = M.Sqrt(dx * dx + dz * dz); int n = 1 + (int)(l / WALL_STEP + 0.5f); if (l < 0.1f) { dx = 0.0f; dz = 0.0f; l = 1.0f; } if (n > OURS - 2) { n = OURS - 2; } if (n > wallDue) { n = wallDue; }
             for (int i = 0; i < n; i++) { float px = dueX + dx / l * WALL_STEP * i; float pz = dueZ + dz / l * WALL_STEP * i; if (!Taken(px, pz)) { Grow(px, pz, STONE_H, power); } } return;
         }
+        if (castKind == SAND || castKind == GALE) { Conjure(castKind); return; }
         if (castKind == QUAKE) { quake.on = true; quake.done = false; quake.t = 0.0f; quake.at = Vec(dueX, 0.0f, dueZ); quake.power = power; Tell(NOTE_QUAKE, quake.at, Vec(0.0f, 1.0f, 0.0f), 0.0f, false); return; }
         if (castKind == BOULDER) { boulder.on = true; boulder.at = Vec(dueX, 0.3f, dueZ); boulder.v = Vec(0.0f, 7.0f, 0.0f); boulder.t = 0.0f; boulder.hitT = 0.3f; boulder.power = power; rise = Vec(dueX, 0.0f, dueZ); events = events | EV_RISE; AddShake(0.4f); return; }
         if (rival != null) { SummonMinion(castKind - SWORDMAN + 1, dueX, dueZ, power); return; } castKind = SPIRIT; Release(); // alone with the sandbag: a spirit that goes for it
@@ -40,7 +41,8 @@ public partial class Sim
     void Lance(float power)
     {
         lanceT = 0.0f; lanceFrom = MageHand(); lanceTo = Add(starSpot, Vec(0.0f, 0.2f, 0.0f)); float hurt = lance_damage * power;
-        if (rival != null && aimMage) { V her = Vec(rival.mageX, rival.mageY - 0.6f, rival.mageZ); lanceTo = her; rival.wardSpot = her; V way = Norm(Sub(her, lanceFrom)); rival.MageStruck(Mul(way, 5.0f)); }
+        V stop; int wind; if (rival != null && !aimMage && rival.Shelters(lanceFrom, Vec(starSpot.x, starSpot.y + 0.8f, starSpot.z), out stop, out wind)) { lanceTo = stop; rival.Buffet(wind, 30.0f, stop); }
+        else if (rival != null && aimMage) { V her = Vec(rival.mageX, rival.mageY - 0.6f, rival.mageZ); lanceTo = her; rival.wardSpot = her; V way = Norm(Sub(her, lanceFrom)); rival.MageStruck(Mul(way, 5.0f)); }
         else
         {
             V way = Norm(Sub(lanceTo, lanceFrom)); if (rival != null && !rival.fallen) { V him = Vec(rival.x, rival.y + 1.0f, rival.z); float on = Dot(Sub(him, lanceFrom), way); V near = Add(lanceFrom, Mul(way, on)); if (Len(Sub(him, near)) < lance_width + BODY_R) { lanceTo = near; if (rival.Suffer(near.x - way.x, near.z - way.z, hurt, way.x * 6.0f, way.z * 6.0f, false) == HURT) { totalDamage = totalDamage + hurt; events = events | EV_STARHIT; } } }
@@ -57,7 +59,7 @@ public partial class Sim
 
     void StepMagic(float dt)
     {
-        lanceT = lanceT + dt;
+        lanceT = lanceT + dt; StepGround(dt);
         if (quake.on)
         {
             quake.t = quake.t + dt; if (quake.t >= QUAKE_WAIT && !quake.done) { quake.done = true; Shatter(); } if (quake.t > QUAKE_WAIT + 0.8f) { quake.on = false; }
@@ -79,7 +81,7 @@ public partial class Sim
     void StepBoulder(float dt)
     {
         Boulder b = boulder; b.t = b.t + dt; b.hitT = b.hitT - dt; V goal = aimMage && rival != null ? Vec(rival.mageX, rival.mageY - 0.6f, rival.mageZ) : Add(starSpot, Vec(0.0f, 1.1f, 0.0f)); V to = Sub(goal, b.at); float d = M.Max(0.01f, Len(to));
-        if (b.t > 0.35f) { V want = Mul(to, M.Min(boulder_speed, d * 5.0f) / d); b.v = Add(b.v, Mul(Sub(want, b.v), 1.0f - M.Exp(-boulder_turn * dt))); } b.at = Add(b.at, Mul(b.v, dt)); if (b.at.y < 0.8f && b.t > 0.35f) { b.at.y = 0.8f; }
+        if (b.t > 0.35f) { V want = Mul(to, M.Min(boulder_speed, d * 5.0f) / d); b.v = Add(b.v, Mul(Sub(want, b.v), 1.0f - M.Exp(-boulder_turn * dt))); } V was = b.at; b.at = Add(b.at, Mul(b.v, dt)); V met; int gust; if (rival != null && rival.Shelters(was, b.at, out met, out gust)) { boulder.at = met; rival.Buffet(gust, 55.0f, met); BreakBoulder(); return; } if (b.at.y < 0.8f && b.t > 0.35f) { b.at.y = 0.8f; }
         float fast = Len(b.v); boulder = b;
         if (b.hitT <= 0.0f && fast > 3.0f)
         {

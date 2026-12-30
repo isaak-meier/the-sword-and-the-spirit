@@ -41,14 +41,14 @@ public partial class Sim
     {
         if (robot) { wanted = SWORD; } else if (c.weapon >= SWORD && c.weapon <= SPEAR) { wanted = c.weapon; }
         if (weapon != BOW) { return; }
-        if (c.light) { bufShot = input_buffer; } c.light = false; c.heavy = false; c.thrust = false;
+        if (c.light) { bufShot = Melee() && rival != null && rival.Trapped() ? 0.30f : input_buffer; } c.light = false; c.heavy = false; c.thrust = false;
     }
 
     void BowStep(Controls c, float dt)
     {
-        if (wanted != weapon && (state == MOVE || state == DASH || (state == CUT && Recovered())))
+        if (wanted != weapon && (state == MOVE || state == DASH || (state == CUT && Recovered()) || HitCancel()))
         {
-            weapon = wanted; ClearQueue(); bufCut = 0.0f; strike = 0; blocking = false; pulling = false; aiming = false; snapT = 0.0f; looseT = 9.0f; bowCd = 0.12f; cocking = false; if (state == CUT) { Enter(MOVE); } Tell(NOTE_SWITCH, Vec(x, y + 1.2f, z), Vec(0.0f, 1.0f, 0.0f), 0.0f, false);
+            weapon = wanted; ClearQueue(); bufCut = 0.0f; strike = 0; blocking = false; pulling = false; aiming = false; snapT = 0.0f; looseT = 9.0f; bowCd = 0.12f; cocking = false; if (HitCancel()) { Tell(NOTE_CANCEL, Vec(x, y + 1.2f, z), Vec(0.0f, 1.0f, 0.0f), 0.0f, false); } if (state == CUT) { Enter(MOVE); } Arrived(); Tell(NOTE_SWITCH, Vec(x, y + 1.2f, z), Vec(0.0f, 1.0f, 0.0f), 0.0f, false);
         }
         bowCd = bowCd - dt; looseT = looseT + dt; bufShot = bufShot - dt; if (weapon != BOW) { aiming = false; pulling = false; return; }
         if (state != MOVE) { aiming = false; pulling = false; snapT = 0.0f; return; }
@@ -86,6 +86,7 @@ public partial class Sim
         float cy = Rad(camYaw); float cp = Rad(camPitch - 8.0f); V look = Vec(M.Sin(cy) * M.Cos(cp), -M.Sin(cp), M.Cos(cy) * M.Cos(cp)); float best = 0.90f; // about 25 degrees
         if (BagOn()) { Nearer(Vec(bagX, 1.2f, bagZ), chest, look, ref best); }
         if (rival != null) { if (!rival.fallen) { Nearer(Vec(rival.x, rival.y + 1.15f, rival.z), chest, look, ref best); } if (!rival.mageOut) { Nearer(Vec(rival.mageX, rival.mageY - 0.6f, rival.mageZ), chest, look, ref best); } }
+        float qx; float qz; float qd; if (weapon != SWORD && Quarry(16.0f, out qx, out qz, out qd)) { quickAt = Vec(rival.x + rival.vx * 0.05f, rival.y + 1.0f + rival.vy * 0.05f, rival.z + rival.vz * 0.05f); return; } // whoever he is hitting around
         for (int i = 0; i < foes.Length; i++) { if (foes[i].on) { Nearer(Add(foes[i].at, Vec(0.0f, 0.3f, 0.0f)), chest, look, ref best); } }
     }
     void Nearer(V spot, V chest, V look, ref float best) { float k = Dot(Norm(Sub(spot, chest)), look); if (k > best) { best = k; quickAt = spot; } }
@@ -115,7 +116,7 @@ public partial class Sim
         float loose = quick ? bow_spread : 3.0f * Clamp(1.0f - k / 0.6f, 0.0f, 1.0f); V fly = Lob(from, to, speed, bow_drop);
         if (loose > 0.0f) { float a = BowDice() * 6.2832f; float r = M.Sqrt(BowDice()) * Rad(loose); V side = Norm(Cross(Vec(0.0f, 1.0f, 0.0f), way)); V over = Cross(way, side); fly = Mul(Norm(Add(Norm(fly), Add(Mul(side, M.Cos(a) * r), Mul(over, M.Sin(a) * r)))), speed); }
         float damage = quick ? bow_quick : (bow_least + (bow_damage - bow_least) * k) * (perfect ? bow_critical : 1.0f);
-        if (perfect) { Beam(from, way, damage, false); } else { Fly(from, fly, quick ? 0.0f : k, damage, false, quick, Len(Sub(to, from))); } looseT = 0.0f; loosePerfect = perfect; strung = 0.0f; bowCd = quick ? bow_quick_every : bow_reload;
+        if (perfect) { Beam(from, way, damage, false); } else { Fly(from, fly, quick ? 0.0f : k, damage, false, quick, Len(Sub(to, from))); } looseT = 0.0f; loosePerfect = perfect; strung = 0.0f; float qx; float qz; float qd; bowCd = quick ? (Quarry(16.0f, out qx, out qz, out qd) ? bow_quick_every * 0.6f : bow_quick_every) : bow_reload;
         Tell(NOTE_LOOSE, from, way, quick ? 0.15f : k, perfect); AddShake(perfect ? 0.38f : 0.10f + 0.16f * k); Kick(perfect ? -0.30f : -0.12f * k, 0.0f);
     }
 
@@ -125,15 +126,16 @@ public partial class Sim
     void Beam(V from, V way, float damage, bool spear)
     {
         Arrow a = new Arrow(); a.on = true; a.v = Mul(way, bow_speed); a.power = 1.0f; a.damage = damage; a.perfect = !spear; a.spear = spear; a.stone = -1; V d = Mul(way, 80.0f); V end = Add(from, d);
+        V met = end; int wind = 0; bool blown = false; if (rival != null) { blown = rival.Shelters(from, end, out met, out wind); } float upTo = blown ? Len(Sub(met, from)) / 80.0f : 9.0f;
         for (int i = 0; i < 3; i++)
         {
-            int what; float k = Meets(from, d, 0.08f, a.missed, out what); if (k > 1.0f) { end = Add(from, d); a.on = false; break; }
+            int what; float k = Meets(from, d, 0.08f, a.missed, out what); if (blown && k >= upTo) { end = met; a.on = false; rival.Buffet(wind, 35.0f, met); break; } if (k > 1.0f) { end = Add(from, d); a.on = false; break; }
             end = Add(from, Mul(d, k)); a.at = end; int before = a.missed; a = Struck(a, what); if (a.missed == before) { break; } // otherwise he dashed out of its way, and it goes on
         }
         beamSpear = spear; if (spear) { spearStuck = a.on && a.stuck; spearInBag = a.inBag; spearAt = a.inBag ? a.off : a.at; spearWay = way; } else if (a.on) { a.was = a.at; a.start = from; Keep(a); } beams = beams + 1; beamFrom = from; beamTo = end;
     }
 
-    void Fly(V from, V fly, float power, float damage, bool perfect, bool quick, float far)
+    public void Fly(V from, V fly, float power, float damage, bool perfect, bool quick, float far)
     {
         Arrow a = new Arrow(); a.on = true; a.at = from; a.was = from; a.v = fly; a.power = power; a.damage = damage; a.perfect = perfect; a.quick = quick; a.stone = -1; a.start = from; a.far = far; Keep(a);
     }
@@ -163,7 +165,7 @@ public partial class Sim
                 if (a.stone >= 0 && (!stones[a.stone].on || stones[a.stone].cuts != a.cuts || StoneUp(a.stone) < 0.98f)) { a.on = false; } // the stone it was in is gone
                 if (a.age > 12.0f) { a.on = false; } arrows[i] = a; continue;
             }
-            a.v.y = a.v.y - bow_drop * dt; V d = Mul(a.v, dt); int what; float k = Meets(a.at, d, 0.05f, a.missed, out what);
+            a.v.y = a.v.y - bow_drop * dt; V d = Mul(a.v, dt); int what; V met; int wind; if (rival != null && rival.Shelters(a.at, Add(a.at, d), out met, out wind)) { rival.Buffet(wind, 10.0f + 10.0f * a.power, met); a.on = false; arrows[i] = a; continue; } float k = Meets(a.at, d, 0.05f, a.missed, out what);
             if (k > 1.0f) { a.at = Add(a.at, d); if (a.age > 5.0f || a.at.y < -2.0f) { a.on = false; } arrows[i] = a; continue; }
             a.at = Add(a.at, Mul(d, k)); arrows[i] = Struck(a, what);
         }
@@ -175,7 +177,7 @@ public partial class Sim
         V way = Norm(a.v); float flat = M.Max(0.05f, M.Sqrt(way.x * way.x + way.z * way.z)); float px = way.x / flat; float pz = way.z / flat; float strong = a.quick ? 0.0f : a.power;
         if (what == ON_RIVAL)
         {
-            Sim r = rival; bool heavy = a.perfect || a.spear; float push = heavy ? 8.0f : 1.2f + 3.0f * strong; int came = r.Suffer(r.x - px * 3.0f, r.z - pz * 3.0f, a.damage, px * push, pz * push, heavy);
+            Sim r = rival; if (Melee() && !r.fallen && r.safeT <= 0.0f && !r.Untouchable() && !r.Guards(px, pz)) { a.on = false; MeleeArrow(r, a, Norm(Vec(px, 0.0f, pz)), strong); Hit(a, way); return a; } bool heavy = a.perfect || a.spear; float push = heavy ? 8.0f : 1.2f + 3.0f * strong; int came = r.Suffer(r.x - px * 3.0f, r.z - pz * 3.0f, a.damage, px * push, pz * push, heavy);
             if (came == MISSED) { a.missed = a.missed | 1; return a; } // a dash goes straight past it
             a.on = false;
             if (came == PARRIED && a.spear) { r.Tell(NOTE_PARRIED, a.at, way, 1.0f, false); return a; }

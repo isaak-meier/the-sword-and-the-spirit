@@ -132,6 +132,15 @@ public partial class Sim
     public float pillar_mana = 8.0f; // mana: pillar of the usual height
     public float pillar_more = 2.0f; // mana: every metre a pillar is taller than that
     public float wall_mana = 4.0f; // mana: every stone in a wall
+    public float sand_mana = 16.0f; // mana: quicksand
+    public float sand_radius = 3.0f; // quicksand: how wide it is, metres from the middle
+    public float sand_time = 9.0f; // quicksand: seconds it stays
+    public float sand_slow = 0.40f; // quicksand: share of his speed left while he wades. With hands round his legs it is a good third less again
+    public float sand_grab = 0.35f; // quicksand: seconds in it before the arms have him
+    public float gale_mana = 20.0f; // mana: air shield
+    public float gale_radius = 2.6f; // air shield: how big it is, metres from the middle
+    public float gale_time = 9.0f; // air shield: seconds it stays
+    public float gale_health = 100.0f; // air shield: how much it can take. An arrow costs it 10 to 20, a cut 15, a star 24, a comet 70
     public float quake_mana = 25.0f; // mana: quake
     public float boulder_mana = 22.0f; // mana: boulder
     public float swordman_mana = 16.0f; // mana: a swordsman
@@ -283,6 +292,18 @@ public partial class Sim
     public float drop_more = 0.16f; // skill: seconds longer a dropped combo holds you
     public float chain_cancel = 0.12f; // skill: share of the recovery before a well timed next cut starts
     public float combo_most = 6.0f; // skill: hits in a combo before the other one is thrown clear
+    public float melee = 1.0f; // combos: 1 = knockback grows with damage, people can be hit in the air, and a hit can be broken off into a jump, a dash or another weapon. 0 = as before
+    public float cut_knock = 4.4f; // combos: how hard a sword cut throws someone who is fresh, metres per second
+    public float combo_tire = 0.90f; // combos: every hit in a combo does this share of the damage the one before it would have
+    public float knock_grow = 1.3f; // combos: how much further everything throws someone who is nearly down. 1.3 = 2.3 times as far
+    public float knock_stun = 0.20f; // combos: seconds nobody can act after any hit
+    public float knock_hold = 0.040f; // combos: seconds more for every metre per second he is thrown at
+    public float knock_lift = 5.6f; // combos: thrown harder than this, he leaves the ground
+    public float knock_tumble = 9.0f; // combos: thrown harder than this, he tumbles and lands on his back unless he catches himself
+    public float knock_float = 15.0f; // combos: pull on someone being hit around in the air. Lower = he hangs there longer
+    public float knock_bend = 18.0f; // combos: how far you can bend your own flight by leaning on the keys as you are hit, degrees
+    public float knock_chase = 4.5f; // combos: from how far away the next blow carries you to him, metres
+    public float combo_limit = 12.0f; // combos: hits before he is thrown clear
     public float cut_hurt = 34.0f; // skill: damage of the first cut of a combo to a swordsman
     public float combo_fade = 0.78f; // skill: each further cut does this share of the one before
     public float cut_stun = 0.34f; // skill: seconds a cut holds whoever it hits
@@ -516,6 +537,15 @@ public partial class Sim
         if (name == "pillar_mana") { pillar_mana = value; return true; }
         if (name == "pillar_more") { pillar_more = value; return true; }
         if (name == "wall_mana") { wall_mana = value; return true; }
+        if (name == "sand_mana") { sand_mana = value; return true; }
+        if (name == "sand_radius") { sand_radius = value; return true; }
+        if (name == "sand_time") { sand_time = value; return true; }
+        if (name == "sand_slow") { sand_slow = value; return true; }
+        if (name == "sand_grab") { sand_grab = value; return true; }
+        if (name == "gale_mana") { gale_mana = value; return true; }
+        if (name == "gale_radius") { gale_radius = value; return true; }
+        if (name == "gale_time") { gale_time = value; return true; }
+        if (name == "gale_health") { gale_health = value; return true; }
         if (name == "quake_mana") { quake_mana = value; return true; }
         if (name == "boulder_mana") { boulder_mana = value; return true; }
         if (name == "swordman_mana") { swordman_mana = value; return true; }
@@ -621,6 +651,18 @@ public partial class Sim
         if (name == "drop_more") { drop_more = value; return true; }
         if (name == "chain_cancel") { chain_cancel = value; return true; }
         if (name == "combo_most") { combo_most = value; return true; }
+        if (name == "melee") { melee = value; return true; }
+        if (name == "cut_knock") { cut_knock = value; return true; }
+        if (name == "combo_tire") { combo_tire = value; return true; }
+        if (name == "knock_grow") { knock_grow = value; return true; }
+        if (name == "knock_stun") { knock_stun = value; return true; }
+        if (name == "knock_hold") { knock_hold = value; return true; }
+        if (name == "knock_lift") { knock_lift = value; return true; }
+        if (name == "knock_tumble") { knock_tumble = value; return true; }
+        if (name == "knock_float") { knock_float = value; return true; }
+        if (name == "knock_bend") { knock_bend = value; return true; }
+        if (name == "knock_chase") { knock_chase = value; return true; }
+        if (name == "combo_limit") { combo_limit = value; return true; }
         if (name == "cut_hurt") { cut_hurt = value; return true; }
         if (name == "combo_fade") { combo_fade = value; return true; }
         if (name == "cut_stun") { cut_stun = value; return true; }
@@ -803,6 +845,7 @@ public partial class Sim
         if (dt > 0.1f) { dt = 0.1f; }
         if (c.swap) { SwapTo(!mageMode); }
         if (Fighting() && matchOver && phaseT > 1.5f && (c.light || c.jump)) { NewRound(); c.light = false; c.jump = false; }
+        if (c.foes && Testing()) { WearLab(); }
         if (c.foes && !Fighting()) { foesOn = !foesOn; foeT = foe_every; if (!foesOn) { for (int i = 0; i < foes.Length; i++) { foes[i].on = false; } } }
         Hear(c, c, dt);
         tempo = Pace(dt); bank = bank + dt * tempo;
@@ -906,7 +949,7 @@ public partial class Sim
         // Pushing forward: step in. Pulling back: step back. Neither: stand. The computer always steps in.
         stance = robot || sy > 0.3f ? ATTACK : sy < -0.3f ? RETREAT : NEUTRAL;
         float wx = sx * M.Cos(cr) + sy * M.Sin(cr);
-        float wz = -sx * M.Sin(cr) + sy * M.Cos(cr);
+        float wz = -sx * M.Sin(cr) + sy * M.Cos(cr); StepReel(wx, wz, mag, dt); StepMire(dt);
 
         t = t + dt; dashCd = dashCd - dt; safeT = safeT - dt; lockT = lockT - dt; stopT = stopT + dt; hurtT = hurtT + dt; if (Rules()) { Breathe(dt); } else if (Fighting() && !blocking && state != STUN) { guard = M.Min(guard_max, guard + guard_regen * dt); } StepSkill(dt); if (fallen) { fallT = fallT + dt; StepFall(); } if (getUp > 0.0f) { getUp = getUp - dt; }
         // How far past the earliest moment for the next cut this step landed. A queued cut starts with that time already on its clock.
@@ -938,22 +981,22 @@ public partial class Sim
 
         // What can start right now
         bool dashReady = dashCd <= 0.0f && (ground || !airDash) && state != STUN && state != DASH && state != KO && state != REBOUND && state != SLIP && state != KILL;
-        if (Skilled() && state == CUT && !Free()) { dashReady = false; }
-        if (state == CUT && t < Windup(cut) + Active(cut)) { dashReady = false; }
+        bool broken = HitCancel(); if (Skilled() && state == CUT && !Free()) { dashReady = false; }
+        if (state == CUT && t < Windup(cut) + Active(cut)) { dashReady = false; } if (broken && dashCd <= 0.0f && (ground || !airDash)) { dashReady = true; }
         bool cutReady = state == MOVE || (state == CUT && Recovered()) || (state == DASH && t > dash_time * (Rules() ? 0.35f : 0.6f)) || (state == SLIP && t > (slipWay == BEAT ? 0.10f : slip_time * 0.45f)); if (lockT > 0.0f) { cutReady = false; }
-        bool jumpReady = airT <= coyote && !jumping && (state == MOVE || (state == CUT && Recovered()) || state == DASH);
+        bool jumpReady = airT <= coyote && !jumping && (state == MOVE || (state == CUT && Recovered()) || state == DASH || broken);
 
         if (bufDash > 0.0f && dashReady)
         {
             bufDash = 0.0f; blocking = false;
             if (mag > 0.2f) { dashX = wx / mag; dashZ = wz / mag; } else { float on = BowUp() ? yaw + bowTurn : yaw; dashX = M.Sin(Rad(on)); dashZ = M.Cos(Rad(on)); }
             if (!ground) { airDash = true; }
-            ClearQueue(); Enter(DASH); vy = 0.0f; events = events | EV_DASH; Spend(dash_breath);
+            ClearQueue(); TearLoose(); Enter(DASH); vy = 0.0f; events = events | EV_DASH; Spend(dash_breath);
         }
         else if (bufJump > 0.0f && jumpReady)
         {
             bufJump = 0.0f; blocking = false; jumping = true;
-            ClearQueue(); Enter(MOVE); vy = jump_speed; airT = coyote + 1.0f; events = events | EV_JUMP; ground = false; Spend(jump_breath);
+            ClearQueue(); Enter(MOVE); vy = jump_speed * TearLoose(); airT = coyote + 1.0f; events = events | EV_JUMP; ground = false; Spend(jump_breath); LeapAfter();
         }
         else if (link > 0 && state == CUT && Skilled() && Free())
         {
@@ -973,7 +1016,7 @@ public partial class Sim
         float tx = 0.0f; float tz = 0.0f; float rate = decel;
         if (state == MOVE)
         {
-            float top = run_speed; if (blocking) { top = top * block_move; } if (aiming && ground) { top = top * bow_move; } if (charging) { top = top * 0.35f; } if (super) { top = super_speed; }
+            float top = run_speed * Wading(); if (blocking) { top = top * block_move; } if (aiming && ground) { top = top * bow_move; } if (charging) { top = top * 0.35f; } if (super) { top = super_speed; }
             tx = wx * top; tz = wz * top;
             if (mag > 0.05f) { rate = accel; }
             if (!ground) { rate = air_accel; if (mag < 0.05f) { rate = air_accel * 0.25f; } }
@@ -990,24 +1033,24 @@ public partial class Sim
             // Follow the dot early in the wind-up, then commit. The lunge moves the camera, which would drag the dot off your target.
             if (dotCut && t < Windup(cut) * 0.45f) { AimCut(); }
             float fx = M.Sin(Rad(faceTo)); float fz = M.Cos(Rad(faceTo));
-            tx = wx * run_speed * attack_move; tz = wz * run_speed * attack_move;
+            tx = wx * run_speed * attack_move * Wading(); tz = wz * run_speed * attack_move * Wading();
             bool driving = t > Windup(cut) * 0.45f && t < Windup(cut) + Active(cut);
             if (footing != ATTACK && ground)
             {
                 // Neutral: he stands his ground. Retreat: the step goes the other way. Either way the cut decides, not the movement keys.
                 tx = 0.0f; tz = 0.0f; rate = stance_stop; if (footing == RETREAT && (driving || (t < Windup(cut) && vx * fx + vz * fz < -0.5f))) { float back = M.Min(retreat_most, Lunge(cut) * retreat_step); tx = -fx * back; tz = -fz * back; rate = M.Max(rate, accel * 2.5f); }
             }
-            else if (footing == ATTACK && driving && !BagInFace(weapon == SPEAR ? 2.3f : 1.45f)) { tx = tx + fx * Lunge(cut); tz = tz + fz * Lunge(cut); rate = accel * 2.5f; }
+            else if (footing == ATTACK && driving && !BagInFace(weapon == SPEAR ? 2.3f : 1.45f)) { tx = tx + fx * Lunge(cut) * Wading(); tz = tz + fz * Lunge(cut) * Wading(); rate = accel * 2.5f; }
             else if (!driving && t < Windup(cut)) { rate = decel * 0.4f; }
-            if (!ground) { rate = rate * 0.5f; }
+            if (!ground) { rate = rate * 0.5f; } Follow(ref tx, ref tz, ref rate, ground);
             float turn = turn_rate * 2.0f; if (footing == RETREAT) { turn = M.Max(turn, M.Abs(Wrap(faceTo - yaw)) / M.Max(dt, Windup(cut) * 0.9f - t)); } // running away, he has to spin round before the blade comes through
             yaw = TurnTo(yaw, faceTo, turn * dt);
         }
         else if (state == DASH)
         {
-            vx = dashX * dash_speed; vz = dashZ * dash_speed; tx = vx; tz = vz; vy = 0.0f;
+            float quick = torn ? 0.55f : 1.0f; vx = dashX * dash_speed * quick; vz = dashZ * dash_speed * quick; tx = vx; tz = vz; vy = 0.0f;
             yaw = TurnTo(yaw, Deg(M.Atan2(dashX, dashZ)), turn_rate * 2.0f * dt);
-            if (t >= dash_time)
+            if (t >= dash_time || Arrives())
             {
                 float keep = 0.0f; if (mag > 0.2f) { keep = dash_exit_speed; }
                 vx = dashX * keep; vz = dashZ * keep; dashCd = dash_cooldown; Enter(MOVE);
@@ -1020,14 +1063,14 @@ public partial class Sim
         if (state != DASH)
         {
             float dx = tx - vx; float dz = tz - vz; float dl = M.Sqrt(dx * dx + dz * dz);
-            float most = rate * dt; if (state == STUN || state == KO) { most = decel * 0.35f * dt; if (flung && !ground) { most = 2.0f * dt; } else if (tripped && Rules()) { most = decel * 0.6f * dt; } }
+            float most = rate * dt; if (state == STUN || state == KO) { most = decel * 0.35f * dt; if (flung && !ground) { most = 2.0f * dt; } else if (tripped && Rules()) { most = decel * 0.6f * dt; } else if (Melee() && !ground && juggle > 0) { most = 3.0f * dt; } }
             if (dl <= most || dl < 0.0001f) { vx = tx; vz = tz; } else { vx = vx + dx / dl * most; vz = vz + dz / dl * most; }
             if (!ground)
             {
                 if (jumping && vy > 0.0f && !c.jumpHeld) { vy = vy * short_hop; jumping = false; }
                 float g = gravity; if (vy < 0.0f) { g = g * fall_gravity; }
                 if (super) { g = super_gravity; float slow = Clamp(1.0f - M.Abs(vy) / 9.0f, 0.0f, 1.0f); g = g * (1.0f + (super_hang - 1.0f) * slow); }
-                vy = vy - g * dt;
+                g = Weight(g); vy = vy - g * dt;
                 if (super && c.jumpHeld && vy < -super_glide) { vy = M.Min(-super_glide, vy + (g + 60.0f) * dt); }
             }
         }
@@ -1201,7 +1244,7 @@ public partial class Sim
         if (BagOn()) { Consider(bagX, bagZ, 0.0f, wx, wz, mag, ref best, ref want); }
         else if (rival != null)
         {
-            if (!rival.fallen && M.Abs(rival.y - y) < 2.4f) { Consider(rival.x, rival.z, -1.2f, wx, wz, mag, ref best, ref want); }
+            if (!rival.fallen && M.Abs(rival.y - y) < (Melee() && rival.Trapped() ? 4.0f : 2.4f)) { Consider(rival.x, rival.z, -1.2f, wx, wz, mag, ref best, ref want); }
             if (!rival.mageOut && M.Abs(rival.mageY - 0.6f - (y + 1.1f)) < 3.0f) { Consider(rival.mageX, rival.mageZ, -1.0f, wx, wz, mag, ref best, ref want); }
         }
         for (int i = 0; i < foes.Length; i++) { if (foes[i].on && M.Abs(foes[i].at.y - y) < 2.2f) { Consider(foes[i].at.x, foes[i].at.z, -1.5f, wx, wz, mag, ref best, ref want); } } // enemies first
@@ -1480,7 +1523,7 @@ public partial class Sim
 
     public void Walls()
     {
-        StoneWalls(); PushApart();
+        StoneWalls(); PushApart(); WindWalls();
         if (y < 1.9f && BagOn())
         {
             float bx = x - bagX; float bz = z - bagZ;
@@ -1491,7 +1534,7 @@ public partial class Sim
         if (d > edge)
         {
             float nx = x / d; float nz = z / d; x = nx * edge; z = nz * edge;
-            float into = vx * nx + vz * nz; if (into > 0.0f) { vx = vx - nx * into; vz = vz - nz * into; }
+            float into = vx * nx + vz * nz; if (into > 0.0f) { vx = vx - nx * into; vz = vz - nz * into; OffTheWall(nx, nz, into); }
         }
     }
 

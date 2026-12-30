@@ -14,13 +14,13 @@ namespace SwordAndSpirit.Game
         const float DegreesPerMouseCount = 0.07f;
 
         /// <summary>One way to lay the keys out. Several keys can do the same thing.</summary>
-        class Layout { public Key[] up, down, left, right, finish, thrust, dash, jump, foes, swap, partner, one, two, three, four, link, unlink; }
+        class Layout { public Key[] up, down, left, right, finish, thrust, dash, jump, foes, swap, partner, one, two, three, four, five, six, link, unlink; }
 
         // The left hand on WASD, the right hand on the mouse
         static readonly Layout RightHanded = new Layout
         {
             up = new[] { Key.W }, down = new[] { Key.S }, left = new[] { Key.A }, right = new[] { Key.D }, finish = new[] { Key.E }, thrust = new[] { Key.Q }, dash = new[] { Key.LeftShift }, jump = new[] { Key.Space },
-            foes = new[] { Key.R }, swap = new[] { Key.Tab }, partner = new[] { Key.T }, one = new[] { Key.Digit1 }, two = new[] { Key.Digit2 }, three = new[] { Key.Digit3 }, four = new[] { Key.Digit4 }, link = new[] { Key.F }, unlink = new[] { Key.X }
+            foes = new[] { Key.R }, swap = new[] { Key.Tab }, partner = new[] { Key.T }, one = new[] { Key.Digit1 }, two = new[] { Key.Digit2 }, three = new[] { Key.Digit3 }, four = new[] { Key.Digit4 }, five = new[] { Key.Digit5 }, six = new[] { Key.Digit6 }, link = new[] { Key.F }, unlink = new[] { Key.X }
         };
 
         // The right hand on the arrow keys and what lies around them, the left hand on the mouse. The second keys are for keyboards where the arrows stand apart.
@@ -28,7 +28,7 @@ namespace SwordAndSpirit.Game
         {
             up = new[] { Key.UpArrow }, down = new[] { Key.DownArrow }, left = new[] { Key.LeftArrow }, right = new[] { Key.RightArrow }, finish = new[] { Key.Slash, Key.Enter, Key.End }, thrust = new[] { Key.Period, Key.Delete },
             dash = new[] { Key.RightShift, Key.PageDown }, jump = new[] { Key.RightAlt, Key.RightCtrl, Key.Numpad0, Key.Space }, foes = new[] { Key.I, Key.R }, swap = new[] { Key.Backslash, Key.Tab }, partner = new[] { Key.O, Key.T },
-            one = new[] { Key.Digit8, Key.Digit1, Key.Numpad1 }, two = new[] { Key.Digit9, Key.Digit2, Key.Numpad2 }, three = new[] { Key.Digit0, Key.Digit3, Key.Numpad3 }, four = new[] { Key.Minus, Key.Digit4, Key.Numpad4 }, link = new[] { Key.Comma, Key.F }, unlink = new[] { Key.Semicolon, Key.X }
+            one = new[] { Key.Digit8, Key.Digit1, Key.Numpad1 }, two = new[] { Key.Digit9, Key.Digit2, Key.Numpad2 }, three = new[] { Key.Digit0, Key.Digit3, Key.Numpad3 }, four = new[] { Key.Minus, Key.Digit4, Key.Numpad4 }, five = new[] { Key.Equals, Key.Digit5, Key.Numpad5 }, six = new[] { Key.Backspace, Key.Digit6, Key.Numpad6 }, link = new[] { Key.Comma, Key.F }, unlink = new[] { Key.Semicolon, Key.X }
         };
 
         readonly bool everything, keys; readonly Gamepad own; float menuHeld; int page; bool typed; // page = the page she typed while adding to the chain, waiting for the card
@@ -91,7 +91,7 @@ namespace SwordAndSpirit.Game
             c.moveX = (Held(k.right) ? 1f : 0f) - (Held(k.left) ? 1f : 0f); c.moveY = (Held(k.up) ? 1f : 0f) - (Held(k.down) ? 1f : 0f);
             c.heavy = Pressed(k.finish); c.thrust = Pressed(k.thrust); c.thrustHeld = Held(k.thrust); c.dash = Pressed(k.dash); c.sink = Held(k.dash); c.jump = Pressed(k.jump); c.jumpHeld = Held(k.jump);
             c.foes = Pressed(k.foes); c.swap = Pressed(k.swap); if (Board.escapeKey.wasPressedThisFrame) { CaptureMouse(false); }
-            int digit = Pressed(k.one) ? 1 : Pressed(k.two) ? 2 : Pressed(k.three) ? 3 : Pressed(k.four) ? 4 : 0;
+            int digit = Pressed(k.one) ? 1 : Pressed(k.two) ? 2 : Pressed(k.three) ? 3 : Pressed(k.four) ? 4 : Pressed(k.five) ? 5 : Pressed(k.six) ? 6 : 0;
             if (cards)
             {
                 // Tapped, the key adds the card she has chosen. Held, it takes numbers: page, card, page, card...
@@ -125,7 +125,7 @@ namespace SwordAndSpirit.Game
             c.heavy |= g.buttonNorth.wasPressedThisFrame;
             c.thrust |= blade && (thrust.wasPressedThisFrame || aim.wasPressedThisFrame); c.thrustHeld |= blade && (thrust.isPressed || aim.isPressed);
             c.dash |= dash.wasPressedThisFrame; c.sink |= dash.isPressed; c.jump |= g.buttonSouth.wasPressedThisFrame; c.jumpHeld |= g.buttonSouth.isPressed;
-            c.foes |= g.dpad.down.wasPressedThisFrame && !sim.Fighting() && !cards;
+            c.foes |= g.dpad.down.wasPressedThisFrame && (!sim.Fighting() || sim.Testing()) && !cards;
             if (cards)
             {
                 // Left and right turn the page, up and down go through the cards on it
@@ -137,11 +137,11 @@ namespace SwordAndSpirit.Game
             if (mage) { c.spell = (sim.spell + step + Sim.SPELLS) % Sim.SPELLS + 1; } else { c.weapon = (sim.weapon - 1 + step + Sim.WEAPONS) % Sim.WEAPONS + 1; }
         }
 
-        // The right shoulder adds the chosen card to the chain. Held down, the four buttons are the four cards on the page. The left one takes cards off again
+        // The right shoulder adds the chosen card to the chain. Held down, the four buttons and then the triggers are the cards on the page. The left one takes cards off again
         bool Linking(Gamepad g, Sim sim, ref Controls c)
         {
-            c.unchain |= g.leftShoulder.wasPressedThisFrame; c.unchainHeld |= g.leftShoulder.isPressed; if (g.rightShoulder.wasPressedThisFrame) { typed = false; } if (g.rightShoulder.wasReleasedThisFrame && !typed) { c.chain = true; } if (!g.rightShoulder.isPressed) { return false; }
-            int card = g.buttonWest.wasPressedThisFrame ? 1 : g.buttonNorth.wasPressedThisFrame ? 2 : g.buttonEast.wasPressedThisFrame ? 3 : g.buttonSouth.wasPressedThisFrame ? 4 : 0, pages = Sim.Pages.Length; if (card > 0) { c.chainCard = card; typed = true; }
+            c.unchain |= g.leftShoulder.wasPressedThisFrame; c.unchainHeld |= g.leftShoulder.isPressed; if (g.rightShoulder.wasPressedThisFrame) { typed = false; } if (g.rightShoulder.wasReleasedThisFrame && !typed) { c.chain = true; } if (!g.rightShoulder.isPressed) { return false; } c.light = c.lightHeld = c.block = false;
+            int card = g.buttonWest.wasPressedThisFrame ? 1 : g.buttonNorth.wasPressedThisFrame ? 2 : g.buttonEast.wasPressedThisFrame ? 3 : g.buttonSouth.wasPressedThisFrame ? 4 : g.leftTrigger.wasPressedThisFrame ? 5 : g.rightTrigger.wasPressedThisFrame ? 6 : 0, pages = Sim.Pages.Length; if (card > 0) { c.chainCard = card; typed = true; }
             if (g.dpad.left.wasPressedThisFrame) { c.chainPage = (sim.spell + pages - 1) % pages + 1; typed = true; } if (g.dpad.right.wasPressedThisFrame) { c.chainPage = (sim.spell + 1) % pages + 1; typed = true; } if (g.dpad.down.wasPressedThisFrame) { c.cardOn = 1; } if (g.dpad.up.wasPressedThisFrame) { c.cardOn = -1; } Typing = sim.spell + 1; return true;
         }
 

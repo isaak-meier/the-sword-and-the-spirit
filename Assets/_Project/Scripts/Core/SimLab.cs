@@ -13,7 +13,10 @@ public partial class Sim
     public LabClick[] labClicks = new LabClick[24]; public int labClickCount = 0;
     public int labBestHits = 0; public float labBestHurt = 0.0f; float labFree = 0.0f; float labX = 0.0f; float labZ = 0.0f; bool labThrown = false;
 
+    public float labWorn = 0.0f; // how hurt he counts as when a combo starts: the more, the further everything throws him. He never runs out of health here
+
     public bool Testing() { return training == COMBOS; }
+    void WearLab() { labWorn = labWorn < 0.1f ? 0.35f : labWorn < 0.5f ? 0.7f : 0.0f; ClearLab(); }
     void ClearLab() { labLive = false; labAge = 99.0f; labCount = 0; labHurt = 0.0f; labFar = 0.0f; labClickCount = 0; labBestHits = 0; labBestHurt = 0.0f; }
 
     // He was hit by something of ours

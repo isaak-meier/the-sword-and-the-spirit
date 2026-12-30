@@ -231,8 +231,18 @@ public partial class Brain
         if (!r.markOn || !r.markSeen || r.trapped) { trapIn = Roll(4.0f, 11.0f); return; } trapIn = trapIn - dt; if (trapIn <= 0.0f && me.mana > me.trap_mana + 10.0f) { trapIn = 9.0f; if (Roll() < 0.25f + 0.6f * skill) { me.mana = me.mana - me.trap_mana; me.LayTrap(); } }
     }
 
+    // Quicksand under whoever is after her partner, or wind around her partner when he is in trouble
+    bool Ground(Sim me, Sim r)
+    {
+        if (me.training > 0 || r.fallen || me.fallen) { return false; } float d = Flat(r.x - me.x, r.z - me.z); float a = Roll();
+        if (a < 0.10f + 0.06f * skill && r.under < 0.3f && r.y < 0.5f && !r.Sandy(r.x, r.z) && !me.Sandy(r.x, r.z) && me.mana > me.sand_mana + 8.0f) { float miss = (1.15f - skill) * 1.6f; return me.Command(Sim.SAND, r.x + r.vx * 0.35f + Roll(-miss, miss), r.z + r.vz * 0.35f + Roll(-miss, miss), 0.0f); }
+        bool aimed = false; for (int i = 0; i < r.stars.Length; i++) { if (r.stars[i].on) { aimed = true; } } if (r.weapon == Sim.BOW && d > 5.0f) { aimed = true; }
+        if (a > 0.90f - 0.06f * skill && d > 4.0f && (aimed || me.health < me.fighter_health * 0.45f) && !me.gales[0].on && me.under < 0.3f && me.mana > me.gale_mana + 8.0f) { return me.Command(Sim.GALE, me.x, me.z, Sim.Deg(M.Atan2(r.x - me.x, r.z - me.z))); } return false;
+    }
+
     void Pick(Sim me, Sim r)
     {
+        if (me.Magic() && Ground(me, r)) { goalSet = false; castIn = me.mage_pace * Roll(0.8f, 1.4f); return; }
         goalSet = true; atMage = false; float a = Roll(); int around = 0; for (int i = 0; i < r.foes.Length; i++) { if (r.foes[i].on) { around = around + 1; } }
         float miss = (1.15f - skill) * 2.0f; float lead = 0.55f + me.spellTell; float b = Roll() * 6.28f; float off = Roll() * miss; goalY = 0.0f;
         goalX = r.x + r.vx * lead * 0.6f + M.Sin(b) * off; goalZ = r.z + r.vz * lead * 0.6f + M.Cos(b) * off; want = Sim.STAR; if (r.under > 1.4f && a > 0.3f) { goalX = r.x + M.Sin(b) * off * 0.5f; goalY = r.under + 0.9f; goalZ = r.z + M.Cos(b) * off * 0.5f; return; }

@@ -53,7 +53,7 @@ public partial class Sim
 
     void ResetSkill()
     {
-        touched = false; touchAge = 9.0f; linked = false; link = 0; dropped = false; early = 0; chain = 0; sharp = false; slipOpen = 0.0f; landed = false; restT = 0.0f; winded = false; flung = false; techAge = 9.0f; techTried = false;
+        ResetCombo(); touched = false; touchAge = 9.0f; linked = false; link = 0; dropped = false; early = 0; chain = 0; sharp = false; slipOpen = 0.0f; landed = false; restT = 0.0f; winded = false; flung = false; techAge = 9.0f; techTried = false;
         doomer = null; fate = UNDECIDED; fumbled = false; slipWay = -1; edge = 0; edgeT = 0.0f; still = 0.0f; focused = false;
     }
 
@@ -79,11 +79,12 @@ public partial class Sim
     void DuelPresses(ref Controls c)
     {
         touchAge = touchAge + TICK; earlyAge = earlyAge + TICK; bool raise_ = c.block && !blockHeld; blockHeld = c.block; keyX = c.moveX; keyY = c.moveY; techAge = techAge + TICK;
+        if (Melee() && flung && c.dash && reel <= 0.0f && !Grounded() && !airDash && !winded && airFor > 0.1f) { flung = false; tripped = false; Enter(MOVE); } // he has his wits back before he lands: out of it
         if (flung && !techTried && (c.dash || c.jump || raise_)) { techTried = true; techAge = 0.0f; } if (flung) { c.dash = false; c.jump = false; }
         if (doomer != null) { c = new Controls(); return; }
         if (!Rules()) { return; }
         if (winded) { c.dash = false; c.jump = false; if (!charging && Grounded()) { c.jumpHeld = false; } if (weapon == SWORD) { c.light = false; c.heavy = false; c.thrust = false; } }
-        if (!Skilled() || state != CUT || t >= EndOf()) { return; }
+        if (Awaits(ref c) || (Melee() && touched && !dropped && state == CUT && (bufJump > 0.0f || c.jump))) { return; } if (!Skilled() || state != CUT || t >= EndOf()) { return; }
         // A feint: guard, while the blade is still going back
         if (raise_ && !linked && t < Windup(cut) * 0.92f && (rival == null || rival.doomer != this)) { Spend(feint_breath); Tell(NOTE_FEINT, bones[B_BLADE].b, Vec(0.0f, 1.0f, 0.0f), 0.0f, false); Enter(MOVE); return; }
         int want = c.light ? 1 : c.heavy ? 2 : c.thrust ? 3 : 0; if (want == 0) { return; }
@@ -100,7 +101,7 @@ public partial class Sim
     // The blade has met something
     void Touch()
     {
-        if (touched || !Skilled()) { return; } touched = true; touchAge = 0.0f; chain = chain + 1; Gain(breath_hit); if (early == 0) { return; }
+        if (touched) { return; } if (!Skilled()) { if (Melee() && weapon == SPEAR) { touched = true; touchAge = 0.0f; } return; } touched = true; touchAge = 0.0f; chain = chain + 1; Gain(breath_hit); if (early == 0) { return; }
         LabPress(dropped ? CLICK_TWICE : earlyAge <= combo_early ? CLICK_GOOD : CLICK_EARLY, -earlyAge); if (earlyAge <= combo_early && !dropped) { int want = early; early = 0; Link(want); } else { Drop(); }
     }
 
@@ -115,8 +116,8 @@ public partial class Sim
     // Called as a cut starts
     void Commit(int kind, bool on)
     {
-        linked = on; link = 0; dropped = false; early = 0; touched = false; touchAge = 9.0f; slipOpen = 0.0f; landed = false; if (!Skilled()) { return; }
-        if (!on) { chain = edgeT > 0.0f ? edge : 0; sharp = focused; focused = false; still = 0.0f; } edgeT = 0.0f;
+        linked = on; link = 0; dropped = false; early = 0; touched = false; touchAge = Melee() ? touchAge : 9.0f; slipOpen = 0.0f; landed = false; if (!Skilled()) { return; }
+        if (!on) { chain = edgeT > 0.0f ? edge : 0; sharp = focused; focused = false; still = 0.0f; if (Melee() && rival != null && rival.Trapped()) { chain = chain > rival.juggle ? chain : rival.juggle; linked = true; } } edgeT = 0.0f;
         Spend(smashing ? smash_breath : kind == OVERHEAD ? finish_breath : kind == THRUST ? thrust_breath : strike_breath);
         // The keys choose where a finisher comes from: A his left, D his right, S low. Otherwise high.
         lane = robot ? botLane : keyX < -0.4f ? FROM_RIGHT : keyX > 0.4f ? FROM_LEFT : keyY < -0.4f ? LOW : HIGH;
@@ -126,7 +127,7 @@ public partial class Sim
     // The damage of this swing to a swordsman, before it lands
     public float Hurts()
     {
-        float hurt; if (cut == OVERHEAD) { hurt = finish_hurt + finish_more * chain; } else { hurt = cut_hurt * (cut == STRIKE3 ? 1.2f : cut == THRUST ? 0.9f : 1.0f) * System.MathF.Pow(combo_fade, chain); }
+        float hurt; if (cut == OVERHEAD) { hurt = finish_hurt + finish_more * (Melee() && chain > 4 ? 4 : chain); } else { hurt = cut_hurt * (cut == STRIKE3 ? 1.2f : cut == THRUST ? 0.9f : 1.0f) * (Melee() ? 1.0f : System.MathF.Pow(combo_fade, chain)); }
         return hurt * (sharp && !linked ? focus_power : 1.0f);
     }
 
@@ -140,7 +141,7 @@ public partial class Sim
             if (r.guard <= 0.0f) { r.Stagger(break_time, way.x * push, way.z * push); r.events = r.events | EV_BREAK; r.guard = winded_until * 0.5f; }
             BounceBack(false, way); chain = 0; return;
         }
-        float hurt = Hurts(); if (hurt >= r.health && CanSlay(r)) { Slay(r, hurt); return; } r.hurtSide = Side(way, r.yaw); r.hurtHeavy = false; float kick = cut_push + 0.45f * chain; if (chain >= (int)combo_most - 1) { FlingRival(r, way, 6.0f, 3.6f, hurt); Tell(NOTE_AWAY, hitSpot, way, 0.0f, false); Touch(); dropped = true; link = 0; chain = 0; return; } // nobody is held for ever
+        if (Melee()) { MeleeCut(r, way); return; } float hurt = Hurts(); if (hurt >= r.health && CanSlay(r)) { Slay(r, hurt); return; } r.hurtSide = Side(way, r.yaw); r.hurtHeavy = false; float kick = cut_push + 0.45f * chain; if (chain >= (int)combo_most - 1) { FlingRival(r, way, 6.0f, 3.6f, hurt); Tell(NOTE_AWAY, hitSpot, way, 0.0f, false); Touch(); dropped = true; link = 0; chain = 0; return; } // nobody is held for ever
         r.Stagger(cut_stun, way.x * kick, way.z * kick); r.hurtRun = r.hurtRun + 1; r.freeze = 0.07f; r.AddShake(0.6f); r.Kick(0.35f, r.hurtSide * 2.4f); r.events = r.events | EV_HURT; Struck(r, hurt, false, way); r.Wound(hurt); Touch();
     }
 
@@ -156,6 +157,7 @@ public partial class Sim
 
     void FlingRival(Sim r, V way, float knock, float up, float hurt)
     {
+        if (Melee()) { MeleeFling(r, way, knock, up, hurt); return; }
         r.hurtSide = Side(way, r.yaw); r.Stagger(9.0f, way.x * knock, way.z * knock); r.flung = true; r.tripped = true; r.techTried = false; r.techAge = 9.0f; r.airFor = 0.0f; r.safeT = 9.0f; r.hurtHeavy = true; r.hurtRun = 0; r.vy = up; r.y = M.Max(r.y, r.under + 0.01f);
         r.freeze = 0.12f; r.AddShake(1.0f); r.Kick(0.8f, r.hurtSide * 5.0f); r.events = r.events | EV_HURT; r.Tell(NOTE_FLUNG, Vec(r.x, r.y + 1.0f, r.z), way, knock, false); Struck(r, hurt, true, way); r.Wound(hurt);
     }
@@ -164,7 +166,7 @@ public partial class Sim
     void StepFlung(float wx, float wz, float dt)
     {
         airFor = airFor + dt; if (!Grounded()) { vx = vx + wx * fling_steer * dt; vz = vz + wz * fling_steer * dt; if (robot && vy < 0.0f && !techTried && y - under < 0.45f) { techTried = true; if (brain.Lands(this)) { techAge = 0.0f; } } return; }
-        if (airFor < 0.10f || fallen) { return; } flung = false; airFor = 0.0f;
+        if (airFor < 0.10f || fallen || Rebounds()) { return; } juggle = 0; flung = false; airFor = 0.0f;
         if (techAge <= tech_window)
         {
             float l = M.Sqrt(wx * wx + wz * wz); float s = M.Max(0.01f, M.Sqrt(vx * vx + vz * vz)); dashX = l > 0.2f ? wx / l : vx / s; dashZ = l > 0.2f ? wz / l : vz / s; tripped = false; ClearQueue(); Enter(DASH); safeT = dash_time + 0.1f; Tell(NOTE_TECH, Vec(x, y + 0.2f, z), Vec(dashX, 0.0f, dashZ), 0.0f, false); return;
@@ -176,7 +178,7 @@ public partial class Sim
     bool CanReach(Sim r)
     {
         if (stabbing) { if (r.fallen || r.flung || !r.tripped || r.state != STUN || r.doomer != null || doomer != null) { return false; } float sx = r.ChestX() - x; float sz = r.ChestZ() - z; return sx * sx + sz * sz < 1.5f * 1.5f; }
-        if (r.fallen || r.safeT > 0.0f || r.Untouchable() || r.doomer != null || doomer != null || M.Abs(r.y - y) > 1.7f) { return false; }
+        if (r.fallen || r.safeT > 0.0f || r.Sheltered(Vec(x, y + 1.1f, z)) || r.Untouchable() || r.doomer != null || doomer != null || (M.Abs(r.y - y) > 1.7f && !(Melee() && r.Trapped() && r.y > y && r.y - y < 2.5f))) { return false; }
         float dx = r.x - x; float dz = r.z - z; float d = M.Sqrt(dx * dx + dz * dz); return d <= Reach(cut) + BODY_R + 0.15f && (d < 0.5f || M.Abs(Wrap(Deg(M.Atan2(dx, dz)) - yaw)) < 55.0f);
     }
 
@@ -185,6 +187,7 @@ public partial class Sim
     void StepFinisher(Sim r)
     {
         if (landed || touched || r == null) { return; }
+        if (Melee() && !stabbing && r.doomer == null && r.Trapped() && r.y > r.under + 0.25f) { if (t >= Impact() && t < Windup(cut) + Active(cut) && CanReach(r)) { r.fate = UNDECIDED; Land(r); } return; } // in the air there is no way out
         if (r.doomer == this) { r.StepDoomed(this); if (t >= landAt) { Land(r); } return; }
         if (t >= Impact() - deadly_lead && t < Windup(cut) + Active(cut) * (stabbing ? 1.0f : 0.7f) && CanReach(r)) { landAt = M.Max(Impact(), t + deadly_lead * 0.6f); r.Doom(this); }
     }
@@ -250,7 +253,7 @@ public partial class Sim
         }
         if (r.state == SLIP) { r.Enter(MOVE); }
         if (stabbing) { Stab(r); return; } if (Hurts() >= r.health && CanSlay(r)) { Slay(r, Hurts()); return; }
-        float knock = finish_knock + finish_push * chain; float up = finish_lift + 0.55f * chain; V right = Vec(way.z, 0.0f, -way.x);
+        int hits = Melee() && chain > 4 ? 4 : chain; float knock = finish_knock + finish_push * hits; float up = finish_lift + 0.55f * hits; V right = Vec(way.z, 0.0f, -way.x);
         if (lane == LOW) { up = up * 1.45f; knock = knock * 0.7f; } if (lane == FROM_LEFT) { way = Norm(Sub(way, Mul(right, 0.55f))); } if (lane == FROM_RIGHT) { way = Norm(Add(way, Mul(right, 0.55f))); }
         FlingRival(r, way, knock, up, Hurts()); Touch(); chain = 0;
     }

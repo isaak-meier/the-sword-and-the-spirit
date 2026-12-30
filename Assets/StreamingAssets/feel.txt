@@ -163,6 +163,20 @@ combo_fade = 0.78           # each further cut does this share of the one before
 cut_stun = 0.34             # seconds a cut holds whoever it hits
 cut_push = 3.0              # how hard a cut pushes him
 
+# ---- Combos: hits that lead into each other, and how far they throw ----
+melee = 1                   # 1 = knockback grows with damage, people can be hit in the air, and a hit can be broken off into a jump, a dash or another weapon. 0 = as before
+cut_knock = 4.4             # How hard a sword cut throws someone who is fresh, metres per second
+combo_tire = 0.9            # Every hit in a combo does this share of the damage the one before it would have
+knock_grow = 1.3            # How much further everything throws someone who is nearly down. 1.3 = 2.3 times as far
+knock_stun = 0.2            # Seconds nobody can act after any hit
+knock_hold = 0.04           # Seconds more for every metre per second he is thrown at
+knock_lift = 5.6            # Thrown harder than this, he leaves the ground
+knock_tumble = 9            # Thrown harder than this, he tumbles and lands on his back unless he catches himself
+knock_float = 15            # Pull on someone being hit around in the air. Lower = he hangs there longer
+knock_bend = 18             # How far you can bend your own flight by leaning on the keys as you are hit, degrees
+knock_chase = 4.5           # From how far away the next blow carries you to him, metres
+combo_limit = 12            # Hits before he is thrown clear
+
 # ---- Finisher (E), and being thrown by one ----
 finish_hurt = 54            # finisher (E): damage
 finish_more = 10            # finisher: extra damage for every hit in the combo before it
@@ -287,6 +301,8 @@ pillar_more = 2.0           # mana: every metre a pillar is taller than that
 wall_mana = 4               # mana: every stone in a wall
 quake_mana = 25             # mana: quake
 boulder_mana = 22           # mana: boulder
+sand_mana = 16              # mana: quicksand
+gale_mana = 20              # mana: air shield
 swordman_mana = 16          # mana: a swordsman
 bowman_mana = 18            # mana: a bowman
 bird_mana = 14              # mana: a bird
@@ -303,6 +319,13 @@ boulder_damage = 24         # boulder: damage per hit
 boulder_time = 5.0          # boulder: seconds you can steer it. Click to set it down hard
 boulder_speed = 15          # boulder: how fast it flies, metres per second
 boulder_turn = 3.5          # boulder: how sharply it turns. Lower = heavier
+sand_radius = 3             # quicksand: how wide it is, metres from the middle
+sand_time = 9               # quicksand: seconds it stays
+sand_slow = 0.4             # quicksand: share of his speed left while he wades. With hands round his legs it is a good third less again
+sand_grab = 0.35            # quicksand: seconds in it before the arms have him
+gale_radius = 2.6           # air shield: how big it is, metres from the middle
+gale_time = 9               # air shield: seconds it stays
+gale_health = 100           # air shield: how much it can take. An arrow costs it 10 to 20, a cut 15, a star 24, a comet 70
 swordman_health = 26        # minions: how much a swordsman takes
 bowman_health = 16          # minions: how much a bowman takes
 bird_health = 10            # minions: how much a bird takes

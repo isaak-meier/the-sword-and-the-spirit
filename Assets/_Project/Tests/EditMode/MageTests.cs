@@ -27,7 +27,7 @@ namespace SwordAndSpirit.Tests
         {
             var (us, him) = Pair(); Go(us, him, new Controls()); Assert.That(us.Card(), Is.EqualTo(Sim.STAR));
             foreach (var (key, kind) in new[] { (1, Sim.LANCE), (1, Sim.COMET), (1, Sim.STAR), (2, Sim.PILLAR), (2, Sim.WALL), (3, Sim.SWORDMAN), (3, Sim.BOWMAN), (2, Sim.WALL), (1, Sim.STAR) }) { Go(us, him, new Controls { card = key }); Go(us, him, new Controls()); Assert.That(us.Card(), Is.EqualTo(kind)); }
-            var seen = new System.Collections.Generic.HashSet<int>(); for (int i = 0; i < 10; i++) { seen.Add(us.Card()); Go(us, him, new Controls { cardStep = 1 }); } Assert.That(seen.Count, Is.EqualTo(10)); Assert.That(us.Card(), Is.EqualTo(Sim.STAR)); Go(us, him, new Controls { cardStep = -1 }); Assert.That(us.Card(), Is.EqualTo(Sim.BIRD));
+            var seen = new System.Collections.Generic.HashSet<int>(); int all = Sim.KINDS - 2; for (int i = 0; i < all; i++) { seen.Add(us.Card()); Go(us, him, new Controls { cardStep = 1 }); } Assert.That(seen.Count, Is.EqualTo(all)); Assert.That(us.Card(), Is.EqualTo(Sim.STAR)); Go(us, him, new Controls { cardStep = -1 }); Assert.That(us.Card(), Is.EqualTo(Sim.BIRD));
         }
 
         [Test]
@@ -156,6 +156,52 @@ namespace SwordAndSpirit.Tests
         {
             var (us, him) = Pair(); for (int i = 0; i < 20; i++) { Add(us, him, 1, 1); } Assert.That(us.chainCount, Is.EqualTo(us.ChainMost())); Go(us, him, new Controls { unchain = true }); Assert.That(us.chainCount, Is.EqualTo(us.ChainMost() - 1));
             Go(us, him, new Controls { unchainHeld = true }, 40); Assert.That(us.chainCount, Is.EqualTo(0)); Go(us, him, new Controls { card = 2 }); Go(us, him, new Controls { chain = true }); Assert.That(us.chainCount, Is.EqualTo(1)); Assert.That(us.waiting[0], Is.EqualTo(us.Chosen()));
+        }
+
+        // ---- Quicksand and the air shield ----
+        static float Walked(Sim us, Sim him, Controls his, int steps) { float x = him.x, z = him.z; for (int i = 0; i < steps; i++) { us.StepMage(new Controls(), Sim.TICK); him.Step(his); us.noteCount = him.noteCount = 0; } return (float)System.Math.Sqrt((him.x - x) * (him.x - x) + (him.z - z) * (him.z - z)); }
+
+        [Test]
+        public void QuicksandSlowsWhoeverWadesIn()
+        {
+            var (us, him) = Pair(); him.x = him.prevX = 0f; him.z = him.prevZ = 0f; var run = new Controls { moveY = 1f }; float free = Walked(us, him, run, 60); him.x = him.prevX = 0f; him.z = him.prevZ = 0f; us.sand_radius = 20f; us.mana = 100f; Assert.That(us.Command(Sim.SAND, 0f, 0f, 0f), Is.True); Walked(us, him, new Controls(), 120);
+            Assert.That(him.grabbed, Is.True); him.x = him.prevX = 0f; him.z = him.prevZ = 0f; Assert.That(Walked(us, him, run, 60), Is.LessThan(free * 0.45f)); Assert.That(us.mired, Is.EqualTo(0f)); // it does nothing to her own
+        }
+
+        [Test]
+        public void ADashPullsHisLegsOutForAMoment()
+        {
+            var (us, him) = Pair(); him.x = him.prevX = 0f; him.z = him.prevZ = 0f; us.sand_radius = 20f; us.mana = 100f; us.Command(Sim.SAND, 0f, 0f, 0f); Walked(us, him, new Controls(), 120); Assert.That(him.grabbed, Is.True); him.Step(new Controls { dash = true, moveY = 1f }); Assert.That(him.grabbed, Is.False);
+            Walked(us, him, new Controls(), 30); Assert.That(him.grabbed, Is.False); Walked(us, him, new Controls(), 200); Assert.That(him.grabbed, Is.True);
+        }
+
+        // A shield in the middle, facing him or not. His swordsman stands at z = 5, ours in the shield
+        static (Sim us, Sim him) Shield(bool facing)
+        {
+            var (us, him) = Pair(); us.x = us.prevX = 0f; us.z = us.prevZ = 0f; him.x = him.prevX = 0f; him.z = him.prevZ = 5f; him.yaw = 180f; us.mana = 100f; us.Command(Sim.GALE, 0f, 0f, facing ? 0f : 180f); for (int i = 0; i < 90; i++) { us.StepMage(new Controls(), Sim.TICK); us.noteCount = 0; } Assert.That(us.gales[0].on, Is.True); return (us, him);
+        }
+
+        [Test]
+        public void TheWindStopsArrowsFromTheFrontButNotFromBehind()
+        {
+            foreach (bool facing in new[] { true, false })
+            {
+                var (us, him) = Shield(facing); float health = us.health; him.Fly(Sim.Vec(0f, 1.2f, 5f), Sim.Vec(0f, 0.5f, -40f), 1f, 20f, false, false, 5f); for (int i = 0; i < 60; i++) { him.StepMage(new Controls(), Sim.TICK); us.Step(new Controls()); him.noteCount = us.noteCount = 0; }
+                Assert.That(us.health < health, Is.EqualTo(!facing)); Assert.That(us.gales[0].left < us.gale_health, Is.EqualTo(facing));
+            }
+        }
+
+        [Test]
+        public void NobodyWalksInThroughTheFrontAndTheShieldStaysWhereItIs()
+        {
+            foreach (bool facing in new[] { true, false }) { var (us, him) = Shield(facing); us.x = us.prevX = 9f; him.camYaw = 180f; for (int i = 0; i < 150; i++) { him.Step(new Controls { moveY = 1f }); us.StepMage(new Controls(), Sim.TICK); us.noteCount = him.noteCount = 0; } Assert.That(him.z > 2f, Is.EqualTo(facing)); Assert.That(us.gales[0].at.x, Is.EqualTo(0f)); }
+        }
+
+        [Test]
+        public void ASwordBouncesOffTheWindAndEnoughOfThatBreaksIt()
+        {
+            var (us, him) = Shield(true); him.z = him.prevZ = 3.2f; float health = us.health; him.Step(new Controls { light = true }); bool bounced = false; for (int i = 0; i < 60; i++) { him.Step(new Controls()); bounced |= him.state == Sim.REBOUND; } Assert.That(bounced, Is.True); Assert.That(us.health, Is.EqualTo(health)); Assert.That(us.gales[0].left, Is.LessThan(us.gale_health));
+            us.gales[0].left = 5f; for (int i = 0; i < 120 && him.state != Sim.MOVE; i++) { him.Step(new Controls()); } him.z = him.prevZ = 3.2f; him.Step(new Controls { light = true }); for (int i = 0; i < 60; i++) { him.Step(new Controls()); } Assert.That(us.gales[0].on, Is.False);
         }
     }
 }

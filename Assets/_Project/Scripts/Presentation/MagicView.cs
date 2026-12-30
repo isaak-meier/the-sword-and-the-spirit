@@ -9,13 +9,13 @@ namespace SwordAndSpirit.Presentation
         class Minion { public Transform body, blade, bow; public readonly Transform[] wings = new Transform[2]; public Material skin; }
         static readonly Color Danger = new Color(1f, 0.22f, 0.26f);
 
-        readonly ArtSet art; readonly bool enemy; readonly Color attackers; readonly GlowSheet glow; readonly Transform boulder; readonly TreeView tree; readonly Minion[] minions = new Minion[28 - Sim.OLD_FOES]; Vector3 roll;
+        readonly ArtSet art; readonly bool enemy; readonly Color attackers; readonly GlowSheet glow; readonly Transform boulder; readonly TreeView tree; readonly GroundView ground; readonly Minion[] minions = new Minion[28 - Sim.OLD_FOES]; Vector3 roll;
 
         /// <param name="ghost">the body of a minion in this team's list of attackers</param>
         public MagicView(ArtSet art, Mesh ghost, Color attackers, Transform parent, bool enemy)
         {
             this.art = art; this.attackers = attackers; this.enemy = enemy; glow = new GlowSheet("Card glow", art, parent, 420);
-            for (int i = 0; i < minions.Length; i++) { minions[i] = Make(ghost, parent); }
+            for (int i = 0; i < minions.Length; i++) { minions[i] = Make(ghost, parent); } ground = new GroundView(art, enemy ? Danger : art.spells[1], parent, enemy);
             var stone = new PropBuilder(); stone.Round(new[] { -0.95f, -0.80f, -0.35f, 0.30f, 0.78f, 0.95f }, new[] { 0f, 0.55f, 0.98f, 0.92f, 0.50f, 0f }, new Color32(0xE0, 0x8A, 0x62, 255), new Color32(0x8C, 0x4A, 0x5C, 255), 7);
             boulder = Convert.Piece("Boulder", stone.Done("Boulder"), art.prop, parent); boulder.gameObject.SetActive(false); if (enemy) { return; }
 
@@ -36,7 +36,7 @@ namespace SwordAndSpirit.Presentation
             glow.Begin(audience); float time = Time.time; Viewer her = audience.Mage(sim);
             for (int i = 0; i < minions.Length; i++) { Draw(minions[i], sim.foes[Sim.OLD_FOES + i], i, time); }
             foreach (Bolt b in sim.bolts) { if (b.on) { Vector3 at = b.at.ToUnity(), way = b.v.ToUnity().normalized; glow.Streak(at - way * 0.75f, at + way * 0.25f, 0.06f, attackers, 1f); glow.Billboard(at + way * 0.2f, 0.14f, Color.white, 0.9f, Glow.Soft); } }
-            Stone(sim, dt); Cracks(sim, time); Beam(sim); if (!enemy) { tree.Draw(sim, glow, audience, time, dt); } if (her != null && sim.Magic()) { glow.For(her.Bit); Aim(sim, time); Marks(sim, time); }
+            ground.Draw(sim, audience, time, dt); Stone(sim, dt); Cracks(sim, time); Beam(sim); if (!enemy) { tree.Draw(sim, glow, audience, time, dt); } if (her != null && sim.Magic()) { glow.For(her.Bit); Aim(sim, time); Marks(sim, time); }
             glow.End();
         }
 
@@ -87,7 +87,8 @@ namespace SwordAndSpirit.Presentation
                 int n = sim.WallStones(); var from = new Vector3(sim.holdX, 0.05f, sim.holdZ); Vector3 way = new Vector3(sim.spotX, 0.05f, sim.spotZ) - from; way = way.sqrMagnitude < 0.01f ? Vector3.zero : way.normalized;
                 for (int i = 0; i < n; i++) { Vector3 at = from + way * (Sim.WALL_STEP * i); glow.Flat(at, Vector3.right * 0.8f, Vector3.forward * 0.8f, c, 0.9f, Glow.MagicCircle, time + i); glow.Streak(at, at + Vector3.up * Sim.STONE_H, 0.30f, c, 0.55f); } return;
             }
-            float size = kind == Sim.STAR ? sim.star_radius : kind == Sim.COMET ? sim.comet_radius : kind == Sim.LANCE ? 0.55f : kind == Sim.QUAKE ? sim.quake_radius : kind == Sim.BOULDER ? 0.9f : 1.05f; size *= beat; glow.Flat(spot + Vector3.up * 0.04f, Vector3.right * size, Vector3.forward * size, c, strong, Glow.MagicCircle, time * 0.6f);
+            if (kind == Sim.GALE) { bool his = !sim.fallen && new Vector2(sim.x - sim.spotX, sim.z - sim.spotZ).magnitude < 2.4f; GroundView.Preview(glow, his ? new Vector3(sim.x, 0f, sim.z) : spot, sim.mageYaw, sim.gale_radius, c, strong); return; }
+            float size = kind == Sim.SAND ? sim.sand_radius : kind == Sim.STAR ? sim.star_radius : kind == Sim.COMET ? sim.comet_radius : kind == Sim.LANCE ? 0.55f : kind == Sim.QUAKE ? sim.quake_radius : kind == Sim.BOULDER ? 0.9f : 1.05f; size *= beat; glow.Flat(spot + Vector3.up * 0.04f, Vector3.right * size, Vector3.forward * size, c, strong, Glow.MagicCircle, time * 0.6f);
             if (kind == Sim.PILLAR) { Corners(spot, spot + Vector3.up * Sim.STONE_H, 0.86f, c); }
         }
         void Corners(Vector3 foot, Vector3 top, float half, Color c) { for (int i = 0; i < 4; i++) { var off = new Vector3(i < 2 ? half : -half, 0f, i % 2 == 0 ? half : -half); glow.Streak(foot + off, new Vector3(foot.x, top.y, foot.z) + off, 0.06f, c, 0.8f); } }

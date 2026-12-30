@@ -22,7 +22,7 @@ public partial class Sim
     void StepSmash(float dt)
     {
         yaw = TurnTo(yaw, faceTo, turn_rate * 2.0f * dt); smashTop = M.Max(smashTop, y - under); if (smashed) { if (smashBite >= 0.0f) { smashBite = smashBite - dt; if (smashBite < 0.0f) { freeze = smashHold; } } vx = vx * M.Exp(-16.0f * dt); vz = vz * M.Exp(-16.0f * dt); return; }
-        float w = Windup(cut); if (t >= w) { vy = M.Min(vy, -smash_speed); } float left = M.Max(0.0f, w - t) + M.Max(0.0f, y - under) / M.Max(1.0f, smash_speed); // until he lands
+        float w = Windup(cut); if (t >= w) { vy = M.Min(vy, -smash_speed); Spike(rival); } float left = M.Max(0.0f, w - t) + M.Max(0.0f, y - under) / M.Max(1.0f, smash_speed); // until he lands
         t = M.Min(t, w + Active(cut) * 0.92f * Clamp(1.0f - (y - under) / smash_speed / 0.12f, 0.0f, 1.0f) + (t < w ? 9.0f : 0.0f)); // the blade waits over his head until the ground is near
         float go = smashAt && rival != null ? Clamp((((rival.x - x) * smashX + (rival.z - z) * smashZ) - 1.15f) / M.Max(left, dt), 0.0f, smash_drive) : M.Min(smash_drive * 0.55f, M.Max(0.0f, vx * smashX + vz * smashZ)); vx = smashX * go; vz = smashZ * go;
     }
@@ -35,7 +35,7 @@ public partial class Sim
         smashed = true; vx = vx * 0.12f; vz = vz * 0.12f; t = M.Max(t, Windup(cut) + Active(cut) * 0.92f); float high = Clamp((smashTop - 1.5f) / 8.0f, 0.0f, 1.0f); slam = 0.55f + 0.45f * high; slamT = 0.0f; landT = 0.0f; freeze = (0.05f + 0.04f * high) * hit_stop; AddShake(0.6f + 0.4f * high); Kick(-0.35f, 0.0f); events = events | EV_SLAM;
         Sim r = rival; float hurt = (smash_hurt + smash_high * high) * (sharp ? focus_power : 1.0f);
         if (r == null) { float bx = bagX - x; float bz = bagZ - z; float b = M.Max(0.1f, M.Sqrt(bx * bx + bz * bz)); if (b < smash_reach && BagOn()) { bagVX = bagVX + bx / b * 6.0f; bagVZ = bagVZ + bz / b * 6.0f; bagSquash = 0.8f; Touch(); chain = 0; } return; }
-        float dx = r.x - x; float dz = r.z - z; float d = M.Max(0.05f, M.Sqrt(dx * dx + dz * dz)); if (d > smash_reach || M.Abs(r.y - y) > 1.0f || r.fallen || r.Untouchable() || r.safeT > 0.0f || r.doomer != null) { return; }
+        float dx = r.x - x; float dz = r.z - z; float d = M.Max(0.05f, M.Sqrt(dx * dx + dz * dz)); if (d > smash_reach || M.Abs(r.y - y) > 1.0f || r.fallen || r.Untouchable() || r.safeT > 0.0f || r.doomer != null || (bodyCut & 1) != 0 || r.Sheltered(Vec(x, y + 0.5f, z))) { return; }
         V way = d > 0.3f ? Vec(dx / d, 0.0f, dz / d) : Vec(smashX, 0.0f, smashZ); bodyCut = bodyCut | 1; r.guardSpot = Vec(r.x - way.x * 0.55f, r.y + 1.2f, r.z - way.z * 0.55f);
         if (r.blocking && M.Abs(Wrap(Deg(M.Atan2(-way.x, -way.z)) - r.yaw)) < 90.0f)
         {

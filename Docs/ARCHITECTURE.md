@@ -25,10 +25,11 @@ One `Sim` is one team: a swordsman, a mage and their magic. A match is two of th
 
 - `SimDuel.cs` holds what crosses between teams: blows, health, knockouts and rounds.
 - `SimSkill.cs` is what makes the sword a game of timing: rhythm, breath, finishers, the moment when time slows, and the standoff. `duel_rules` turns it off. [Why](decisions/0008-skill-over-mashing.md).
+- `SimCombo.cs` is knockback and combos: where a hit sends him, what may follow it, and how he gets out. Every weapon goes through `Launch`. `melee` turns it off. [Why](decisions/0011-hits-that-lead-into-hits.md).
 - `SimKill.cs` is how a sword fight ends: the stab for someone on his back and the slice for someone on his feet.
 - `SimSmash.cs` is the jump smash.
 - `SimLab.cs` writes down what happens in the combo test.
-- `SimCards.cs` holds the mage's cards and what they cost, `SimSpells.cs` what they do, `SimMinions.cs` the minions, `SimTree.cs` the spirit tree and the teleport mark. `MagicView`, `TreeView` and `CardView` draw all of it.
+- `SimCards.cs` holds the mage's cards and what they cost, `SimSpells.cs` what they do, `SimGround.cs` quicksand and the air shield, `SimMinions.cs` the minions, `SimTree.cs` the spirit tree and the teleport mark. `MagicView`, `GroundView`, `TreeView` and `CardView` draw all of it.
 - `SimCouch.cs` is split screen: who plays which fighter, and one frame for everybody. In the game code each `Player` has a camera, controls, words for the buttons, a `DuelHud` and rumble. `PlayersScreen` is where they choose. `Audience` tells the drawing code who looks from where, and which layer only one of them can see.
 - `SimBot.cs` is the computer player. `SimDuelist.cs` is how it handles the sword. It returns `Controls`, the same button presses a person sends, so it cannot do anything a person cannot.
 - `SimBow.cs` is the bow: drawing, arrows in flight, and what each does to whatever it meets. Events had run out of bits, so it reports to sounds and effects through a short list, `notes`, which the drawing side empties.

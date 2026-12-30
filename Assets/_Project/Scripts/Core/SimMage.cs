@@ -127,7 +127,11 @@ public partial class Sim
         for (int i = 0; i < stars.Length; i++)
         {
             if (!stars[i].on) { continue; }
-            stars[i].t = stars[i].t + dt; if (stars[i].t < stars[i].time) { continue; }
+            V was = StarAt(i); stars[i].t = stars[i].t + dt; V met; int wind; if (!stars[i].high && rival != null && rival.Shelters(was, StarAt(i), out met, out wind))
+            {
+                rival.Buffet(wind, stars[i].big ? 70.0f : 24.0f, met); stars[i].on = false; blast = met; events = events | EV_BLAST; if (stars[i].big) { AddShake(0.6f); } BlastFoes(met, 1.5f, stars[i].big ? comet_damage : star_damage); continue; // it bursts on the wind
+            }
+            if (stars[i].t < stars[i].time) { continue; }
             stars[i].on = false; blast = stars[i].to; if (stars[i].high) { StarOnMage(blast); continue; } events = events | EV_BLAST; float wide = stars[i].big ? comet_radius : star_radius; float hurt = (stars[i].big ? comet_damage : star_damage) * (stars[i].power > 0.0f ? stars[i].power : 1.0f); BlastFoes(blast, wide, hurt); if (BlastRival(blast, wide, hurt, stars[i].big)) { events = events | EV_STARHIT; } float hit = BagOn() ? Push(blast.x, blast.z, wide, hurt * 0.55f) : 0.0f; if (stars[i].big) { AddShake(0.9f); Tell(NOTE_QUAKE, blast, Vec(0.0f, 1.0f, 0.0f), 1.0f, false); }
             if (hit > 0.0f) { Count(Vec(bagX, 2.2f, bagZ), hurt * hit, false); events = events | EV_STARHIT; totalDamage = totalDamage + hurt * hit; combo = combo + 1; comboT = 0.0f; }
             if (mageMode) { AddShake(0.25f); } else { AddShake(0.45f); }

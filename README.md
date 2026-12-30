@@ -43,7 +43,7 @@ Everything works at the same time: pick up a controller and the words on screen 
 | Mage: turn the pages of the book | 1, 2, 3 | 8, 9, 0 | D-pad left, right |
 | Mage: choose a card on the page | The same number again, or scroll | The same number again, or scroll | D-pad up, down |
 | Mage: chain cards. The one you chose joins the chain | F | , (or F) | RB |
-| Mage: chain cards fast, if you know where they are | Hold F and type page, card, page, card: 1 3 2 1 is a comet and a pillar | Hold , and type 8 0 9 8 | Hold RB. X, Y, B, A are the cards from left to right, D-pad left and right turn the page |
+| Mage: chain cards fast, if you know where they are | Hold F and type page, card, page, card: 1 3 2 1 is a comet and a pillar | Hold , and type 8 0 9 8 | Hold RB. X, Y, B, A, LT, RT are the cards on the page, D-pad left and right turn the page |
 | Mage: cast the chain, one by one or all at once | Left click each time, or hold it | The same | RT, or hold it |
 | Mage: take the last card off the chain. Hold for all | X | ; (or X) | LB |
 | Mage: cast | Left click | Left click | RT |
@@ -57,6 +57,7 @@ Everything works at the same time: pick up a controller and the words on screen 
 | Practice: next partner. The enemy stands still, takes your combos, guards, swings on a beat, only finishes, punishes misses or fights; then the sandbag | T | O | D-pad up |
 | Practice with the sandbag: enemy spirits on, off | R | I | D-pad down |
 | **Combo test**, on and off: every hit, the damage and your timing | C | C | D-pad up, second partner |
+| Combo test: start him fresh, hurt or nearly down | R | I | D-pad down |
 | Hide or show the help text | H | H | Click the left stick |
 
 **Lefty.** L goes round three settings: right-handed, arrow keys, and arrow keys with the mouse buttons swapped. Choose the last one only if your computer does not already swap them. On a full-size keyboard, End also finishes, Delete thrusts, Page Down dashes, and right Control or 0 on the number pad jumps. The setting is `lefty` in `feel.txt`.
@@ -72,6 +73,24 @@ Press M, or hold Menu on a controller. Everyone moves their own name with whatev
 - Up to four people, with three controllers and the keyboard.
 
 V, or Y on a controller, splits the screen the other way. While you play together, M or Menu brings the players screen back. Practice, the combo test and the animation workshop are for one person.
+
+## Combos
+
+Every hit sends the other swordsman somewhere, and the more he has taken, the further. How you stand as you swing decides where:
+
+- **Walking forward** knocks him away.
+- **Standing still** pops him up a little.
+- **Stepping back** throws him straight up.
+
+A hit that lands can go into anything: the next cut, another weapon (press its key, then attack), a jump, a dash, a finisher. A blow aimed at someone in the air carries you to him. So S and a cut, jump, cut, cut, finisher is a combo, and so is cut, spear, spear, sword, or throwing him up and shooting him before he lands. Repeating the same move does less each time, and after twelve hits he is thrown clear.
+
+**When it happens to you,** lean on the movement keys as you are hit to bend your flight, and press Space, dash or guard just before the ground to land on your feet.
+
+The combo test on C is the place to learn it. The numbers are under "Combos" in `feel.txt`; `melee = 0` brings the old knockback back.
+
+## Quicksand and the air shield
+
+Both are on the second page of the book. **Quicksand** slows whoever wades in, then arms of sand take him by the legs. A jump or a dash tears him loose, until they catch him again. The **air shield** stops everything from the front and above, and is open behind. It stays where you put it, closed towards the side you are looking to. Cast near your own swordsman, it goes up around him.
 
 ## Tune the feel
 

@@ -58,7 +58,7 @@ namespace SwordAndSpirit.Tests
         static Sim Stabbed(int side, System.Func<Sim, Controls> answer)
         {
             var (us, him) = Duel(1.8f); var fling = typeof(Sim).GetMethod("FlingRival", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance); him.yaw = 180f; us.yaw = 0f; us.health = us.fighter_health;
-            fling.Invoke(him, new object[] { us, Sim.Vec(0f, 0f, -1f), 1.5f, 4f, 1f }); Until(us, him, 2f, () => new Controls(), () => us.Down()); him.botLane = side; Assert.That(him.StabReady(), Is.EqualTo(true)); him.StartCut(Sim.OVERHEAD, 0f, -1f, 1f); him.lane = side == 0 ? Sim.FROM_LEFT : Sim.FROM_RIGHT;
+            fling.Invoke(him, new object[] { us, Sim.Vec(0f, 0f, -1f), 0.8f, 4f, 1f }); Until(us, him, 2f, () => new Controls(), () => us.Down()); him.botLane = side; Assert.That(him.StabReady(), Is.EqualTo(true)); him.StartCut(Sim.OVERHEAD, 0f, -1f, 1f); him.lane = side == 0 ? Sim.FROM_LEFT : Sim.FROM_RIGHT;
             Assert.That(him.stabbing, Is.EqualTo(true)); Assert.That(Until(us, him, 2f, () => new Controls(), () => us.doomer != null), Is.EqualTo(true)); for (int i = 0; i < 150; i++) { us.Frame(us.doomer != null ? answer(us) : new Controls(), 1f / 60f); us.noteCount = him.noteCount = 0; if (us.fallen) { break; } } return us;
         }
 

@@ -20,7 +20,7 @@ public partial class Brain
 
     Controls Duelist(Sim me, Sim r, float d, float high, bool man)
     {
-        Controls c = new Controls(); float dt = Sim.TICK; me.botLane = (int)(Roll() * 3.999f); if (me.flung) { c.moveY = -1.0f; return c; }
+        Controls c = new Controls(); float dt = Sim.TICK; me.botLane = (int)(Roll() * 3.999f); if (me.flung) { c.moveY = -1.0f; if (me.reel <= 0.0f && me.y > 1.2f && Roll() < (0.5f + 2.5f * skill) * dt) { c.dash = true; } return c; } if (me.grabbed && Roll() < (0.6f + 3.0f * skill) * dt) { Way(me, me.x - r.x, me.z - r.z, ref c); c.dash = true; return c; }
         mashed = M.Max(0.0f, mashed - 0.35f * dt); turtle = r.blocking && man ? M.Min(2.0f, turtle + dt) : M.Max(0.0f, turtle - 0.8f * dt);
         if (Dodge(me, r, ref c)) { return c; } if (FromArrow(me, r, dt, ref c)) { return c; }
         float reach = me.Reach(Sim.STRIKE1) + 0.25f;

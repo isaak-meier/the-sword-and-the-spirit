@@ -1,5 +1,5 @@
-# Draws the faces of the mage's cards into one picture, four across and three down, in the order of Sim.STAR to Sim.BIRD without the two old spells,
-# then the back. Usage: python3 make_cards.py CardFaces.png     Needs Pillow and numpy.
+# Draws the faces of the mage's cards into one picture, five across and four down, in the order of Sim.STAR to Sim.GALE without the two old spells,
+# then the back. There is room for 19 cards. Usage: python3 make_cards.py CardFaces.png     Needs Pillow and numpy.
 import sys, math, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -8,7 +8,7 @@ F = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'; F2 = '/usr/share/fo
 INK = {'d': ((255, 205, 92), (255, 112, 48), (58, 22, 48)), 's': ((205, 160, 255), (120, 84, 220), (32, 22, 66)), 'm': ((132, 246, 206), (40, 170, 170), (12, 42, 62))}
 CARDS = [('Star', 'd', 'A quick bolt.\nGood, cheap, honest.'), ('Lance', 'd', 'Light, there at once.\nWants a steady hand.'), ('Comet', 'd', 'Slow to fall.\nHard to forget.'),
          ('Pillar', 's', 'Hold, and look up:\nas tall as you dare.'), ('Wall', 's', 'Hold, and draw it\nas long as you like.'), ('Quake', 's', 'Trips whoever stands.\nJump, or fall.'), ('Boulder', 's', 'Flies where you look.\nClick to drop it.'),
-         ('Swordsman', 'm', 'Small. Brave.\nVery close to you.'), ('Bowman', 'm', 'Keeps his distance.\nRarely misses twice.'), ('Bird', 'm', 'Circles, screams,\nand dives.'), None]
+         ('Swordsman', 'm', 'Small. Brave.\nVery close to you.'), ('Bowman', 'm', 'Keeps his distance.\nRarely misses twice.'), ('Bird', 'm', 'Circles, screams,\nand dives.'), ('Quicksand', 's', 'It has hands.\nThey like legs.'), ('Air Shield', 's', 'Front and top.\nMind your back.'), None]
 def P(cx, cy, r, a): return (cx + r * math.cos(a), cy + r * math.sin(a))
 def glow(im, draw, blur, k=1.0):
     g = Image.new('RGBA', im.size, (0, 0, 0, 0)); draw(ImageDraw.Draw(g)); b = np.asarray(g.filter(ImageFilter.GaussianBlur(blur * S)), float); a = np.asarray(im, float); al = b[..., 3:4] / 255 * k; a[..., :3] = 255 - (255 - a[..., :3]) * (1 - b[..., :3] / 255 * np.clip(al * 1.6, 0, 1)); return Image.fromarray(np.clip(a, 0, 255).astype('uint8'), 'RGBA')
@@ -60,6 +60,26 @@ def card(i):
             if name == 'Boulder':
                 for q in (-1, 0, 1): d.line([(cx - 184 * u, cy + (88 + q * 44) * u), (cx - 60 * u, cy + (30 + q * 44) * u)], fill=L, width=(12 - 4 * abs(q)) * u)
                 pts = [P(cx + 28 * u, cy - 6 * u, (116 + 14 * math.sin(q * 2.3)) * u, q * math.pi / 5) for q in range(10)]; d.polygon(pts, fill=ST[1]); d.polygon([pts[q] for q in (5, 6, 7, 8)] + [(cx + 40 * u, cy - 26 * u), (cx - 20 * u, cy + 10 * u)], fill=ST[0]); d.polygon([pts[q] for q in (0, 1, 2, 3)] + [(cx + 10 * u, cy + 44 * u), (cx + 66 * u, cy + 20 * u)], fill=ST[2])
+            if name == 'Quicksand':
+                SA, SB, SC = (250, 212, 146, 255), (214, 150, 98, 255), (122, 68, 84, 255); d.ellipse([cx - 190 * u, cy + 52 * u, cx + 190 * u, cy + 176 * u], fill=SC)
+                for q in range(6): k = 1 - q * .165; ox = (q % 2) * 10 - 5; d.ellipse([cx - 180 * k * u + ox * u, cy + (114 - 56 * k) * u, cx + 180 * k * u + ox * u, cy + (114 + 56 * k) * u], fill=(SA, SB)[q % 2])
+                def arm(x, y, lean, tall, size):
+                    pts = []
+                    for t in range(13): v = t / 12; pts.append((x + (lean * v * v + 16 * math.sin(v * 3.1)) * u, y - tall * v * u))
+                    for t in range(12): w0 = (27 - 13 * t / 11) * size * u; X, Y = pts[t]; X2, Y2 = pts[t + 1]; d.line([(X, Y), (X2, Y2)], fill=SB, width=int(w0 * 2)); d.ellipse([X2 - w0, Y2 - w0, X2 + w0, Y2 + w0], fill=SB); d.line([(X - w0 * .4, Y), (X2 - w0 * .4, Y2)], fill=SA, width=int(w0 * .8))
+                    X, Y = pts[-1]; d.ellipse([X - 26 * size * u, Y - 24 * size * u, X + 26 * size * u, Y + 26 * size * u], fill=SA)
+                    d.ellipse([X - 34 * size * u, Y - 40 * size * u, X + 34 * size * u, Y + 26 * size * u], fill=SA)
+                    for f in range(5):
+                        a = math.radians((-196, -122, -97, -72, -46)[f]); l = (34, 44, 50, 46, 36)[f]; m = P(X, Y - 8 * size * u, l * size * u, a); e = P(m[0], m[1], (26, 32, 34, 32, 26)[f] * size * u, a + (.5, .25, .35, .5, .7)[f]); r = 10.5 * size * u; d.line([(X, Y - 8 * size * u), m, e], fill=SA, width=int(2 * r), joint='curve')
+                        for q in (m, e): d.ellipse([q[0] - r, q[1] - r, q[0] + r, q[1] + r], fill=SA)
+                arm(cx - 104 * u, cy + 112 * u, -34, 168, .82); arm(cx + 112 * u, cy + 116 * u, 40, 150, .78); arm(cx - 4 * u, cy + 140 * u, 12, 252, 1.12)
+            if name == 'Air Shield':
+                W1, W2 = (206, 244, 255, 255), (120, 196, 240, 255)
+                for q in range(6):
+                    k = 1 - q * .15; rx, ry = 176 * k * u, 196 * k * u; ox = 26 * q * u * .5; d.arc([cx - rx + ox, cy + 92 * u - ry, cx + rx + ox, cy + 92 * u + ry], 176 + q * 5, 318 - q * 9, fill=(W1, W2)[q % 2], width=int((18 - 2 * q) * u))
+                    ex, ey = cx + ox + rx * math.cos(math.radians(318 - q * 9)), cy + 92 * u + ry * math.sin(math.radians(318 - q * 9)); c0 = (24 - 2 * q) * u; d.arc([ex - c0 * .2, ey - c0 * .3, ex + c0 * 2, ey + c0 * 1.9], 200, 470, fill=(W1, W2)[q % 2], width=int((11 - q) * u))
+                for q, (a, b, l) in enumerate(((-196, 128, 150), (-150, 158, 120), (-60, 142, 170))): d.line([(cx + a * u, cy + b * u), (cx + (a + l) * u, cy + (b - 6) * u)], fill=W1 if q % 2 else W2, width=9 * u)
+                gx, gy = cx + 56 * u, cy + 96 * u; d.ellipse([gx - 17 * u, gy - 76 * u, gx + 17 * u, gy - 42 * u], fill=white); d.polygon([(gx - 22 * u, gy - 38 * u), (gx + 22 * u, gy - 38 * u), (gx + 30 * u, gy + 40 * u), (gx - 28 * u, gy + 40 * u)], fill=white); d.line([(gx - 20 * u, gy - 26 * u), (gx - 74 * u, gy - 62 * u)], fill=gold + (255,), width=8 * u)
             GH = (L, M_, D)
             if name == 'Swordsman':
                 d.polygon([(cx + 58 * u, cy + 66 * u), (cx + 82 * u, cy + 72 * u), (cx + 168 * u, cy - 158 * u), (cx + 140 * u, cy - 134 * u)], fill=(232, 242, 255, 255)); d.polygon([(cx + 82 * u, cy + 72 * u), (cx + 168 * u, cy - 158 * u), (cx + 96 * u, cy + 40 * u)], fill=(150, 170, 220, 255)); d.line([(cx + 34 * u, cy + 50 * u), (cx + 116 * u, cy + 82 * u)], fill=gold + (255,), width=16 * u); d.line([(cx + 70 * u, cy + 68 * u), (cx + 52 * u, cy + 112 * u)], fill=bronze + (255,), width=16 * u); ghost(d, cx - 34 * u, cy + 26 * u, 88 * u, *GH)
@@ -75,5 +95,5 @@ def card(i):
     for x, y in ((26, 26), (W - 26, 26), (26, H - 26), (W - 26, H - 26)): d.polygon(star(x * u, y * u, 26 * u, .45, 4), fill=gold + (255,)); d.ellipse([(x - 6) * u, (y - 6) * u, (x + 6) * u, (y + 6) * u], fill=lit + (255,))
     return im.resize((W, H), Image.LANCZOS)
 sheet = Image.new('RGBA', (2048, 2048), (0, 0, 0, 255))
-for i in range(len(CARDS)): sheet.paste(card(i), ((i % 4) * W, (i // 4) * H))
+for i in range(len(CARDS)): x0, x1, y0 = round((i % 5) * 409.6), round((i % 5 + 1) * 409.6), (i // 5) * 512; sheet.paste(card(i).resize((x1 - x0, 512), Image.LANCZOS), (x0, y0))
 sheet.save(sys.argv[1], optimize=True)

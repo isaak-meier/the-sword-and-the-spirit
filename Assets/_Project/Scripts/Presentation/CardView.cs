@@ -10,7 +10,7 @@ namespace SwordAndSpirit.Presentation
     /// </summary>
     class CardView
     {
-        const float Wide = 0.100f, Tall = 0.133f; const int Kinds = 10, Across = 4; const float TileU = 512f / 2048f, TileV = 682f / 2048f;
+        const float Wide = 0.100f, Tall = 0.133f; const int Kinds = 12, Across = 5; const float TileU = 1f / 5f, TileV = 1f / 4f; // room for 19 cards and their back
         class Card { public Transform piece; public Vector3 at; public Quaternion turn = Quaternion.identity; public float size; }
 
         readonly Card[] cards = new Card[Kinds], row = new Card[Sim.CHAIN]; readonly Mesh[] faces = new Mesh[Kinds]; readonly Card flyer; readonly Transform book; int inRow, left; float flyT = 9f; bool met;
@@ -54,10 +54,11 @@ namespace SwordAndSpirit.Presentation
                 int[] kinds = Sim.Pages[p]; for (int i = 0; i < kinds.Length; i++)
                 {
                     Card c = cards[Picture(kinds[i])]; bool thrown = kinds[i] == sim.castKind && sim.castT < 0.42f && !sim.fromChain, seen = on && (p == page || thrown); if (!seen) { if (c.piece.gameObject.activeSelf) { c.piece.gameObject.SetActive(false); } c.size = 0f; continue; }
-                    float fit = kinds.Length > 3 ? 0.80f : 1f, x = (i - (kinds.Length - 1) * 0.5f) * (kinds.Length > 3 ? 0.081f : 0.104f); bool mine = kinds[i] == chosen; bool can = sim.mana >= sim.Cost(kinds[i]);
+                    // Up to four lie in one row. More take two, the first row further up the page
+                    int rows = kinds.Length > 4 ? 2 : 1, wide = (kinds.Length + rows - 1) / rows, line = i / wide, there_ = Mathf.Min(wide, kinds.Length - line * wide); float gap = Mathf.Min(0.104f, 0.324f / wide), fit = rows > 1 ? Mathf.Min(0.70f, gap / 0.104f) : wide > 3 ? 0.80f : 1f, x = (i - line * wide - (there_ - 1) * 0.5f) * gap, down = rows > 1 ? (line - 0.5f) * 0.098f : 0f; bool mine = kinds[i] == chosen; bool can = sim.mana >= sim.Cost(kinds[i]);
                     // Its place on the paper: a loose fan, higher in the middle where the spine dips
-                    var at = new Vector3(x, 0.056f + 0.0015f * i + 0.24f * Mathf.Abs(x), 0.004f - 0.12f * x * x); Quaternion turn = Quaternion.Euler(-8f, x * 70f, x * 130f); float size = fit * there;
-                    if (mine) { at += new Vector3(-x * 0.10f, 0.055f + 0.003f * Mathf.Sin(time * 2.2f), 0.030f); turn = Quaternion.Euler(-16f, x * 30f + 1.5f * Mathf.Sin(time * 1.6f), 0f); size *= 1.42f; } else if (!can) { size *= 0.90f; at.y -= 0.012f; }
+                    var at = new Vector3(x, 0.056f + 0.0015f * i + 0.24f * Mathf.Abs(x) + (rows > 1 ? 0.012f * (1 - line) : 0f), 0.004f - 0.12f * x * x - down); Quaternion turn = Quaternion.Euler(-8f, x * 70f, x * 130f); float size = fit * there;
+                    if (mine) { at += new Vector3(-x * 0.10f, 0.055f + 0.003f * Mathf.Sin(time * 2.2f), 0.030f); turn = Quaternion.Euler(-16f, x * 30f + 1.5f * Mathf.Sin(time * 1.6f), 0f); size *= rows == 1 ? 1.42f : line == 0 ? 1.75f : 1.55f; if (rows > 1) { at.y += 0.022f; at.z += line * 0.02f; } } else if (!can) { size *= 0.90f; at.y -= 0.012f; }
                     if (c.piece.gameObject.activeSelf && c.size > 0.01f) { c.at = Vector3.Lerp(c.at, at, quick); c.turn = Quaternion.Slerp(c.turn, turn, quick); c.size = Mathf.Lerp(c.size, size, quick); } else { c.at = at - Vector3.up * 0.03f; c.turn = turn; c.size = 0.02f; }
                     Vector3 place = c.at; Quaternion lie = c.turn; float big = c.size;
                     if (thrown)

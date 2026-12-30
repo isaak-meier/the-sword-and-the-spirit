@@ -87,7 +87,7 @@ public partial class Sim
                 f.at = Vec(M.Sin(a) * r, 0.0f, M.Cos(a) * r); f.v = Vec(0.0f, 3.0f, 0.0f); f.rest = 0.8f; f.hurt = 9.0f; f.turn = Deg(a) + 180.0f; foes[empty] = f; foeSpot = f.at; events = events | EV_FOE;
             }
         }
-        for (int i = 0; i < foes.Length; i++) { if (foes[i].on && Fighting()) { foes[i].life = foes[i].life + dt; if (foes[i].kind == 0 && (foes[i].life > spirit_life || (foes[i].hunter && mageOut))) { foes[i].on = false; foeSpot = foes[i].at; events = events | EV_FOEDOWN; } } if (foes[i].on) { foes[i] = foes[i].kind > 0 ? StepMinion(foes[i], i, dt) : foes[i].hunter ? StepHunter(foes[i], i, dt) : StepHopper(foes[i], i, dt); } }
+        for (int i = 0; i < foes.Length; i++) { if (foes[i].on && Fighting()) { foes[i].life = foes[i].life + dt; if (foes[i].kind == 0 && (foes[i].life > spirit_life || (foes[i].hunter && mageOut))) { foes[i].on = false; foeSpot = foes[i].at; events = events | EV_FOEDOWN; } } if (foes[i].on) { V was = foes[i].at; foes[i] = foes[i].kind > 0 ? StepMinion(foes[i], i, dt) : foes[i].hunter ? StepHunter(foes[i], i, dt) : StepHopper(foes[i], i, dt); if (Magic()) { foes[i] = OnGround(foes[i], was); } } }
         StepBolts(dt);
     }
 

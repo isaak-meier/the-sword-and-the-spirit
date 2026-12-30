@@ -43,7 +43,7 @@ namespace SwordAndSpirit.Game
             if (me.Mage) { DrawMage(sim, w, h, unit); return; }
             Edges(w, h, Mathf.Clamp01(1f - sim.hurtT / 0.45f));
             float bar = 300f * unit, y = h - 40f * unit;
-            if (sim.StabReady()) { DrawPrompt(sim.rival, w, h, unit); }
+            if (sim.StabReady()) { DrawPrompt(sim.rival, w, h, unit); } DrawCombo(sim, w, h, unit); if (sim.grabbed) { Title(w * 0.5f, h * 0.70f, unit, "Tear loose: " + Prompts.Jump + " or " + Prompts.Dash, 24f, new Color(1f, 0.86f, 0.58f), 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 14f)); }
             bool tired = sim.winded && Mathf.Repeat(Time.unscaledTime * 5f, 1f) > 0.4f; DrawDeadly(sim, w, h, unit);
             Bar(w, y, bar, unit, sim.guard / sim.guard_max, tired ? Color.white : sim.winded ? Scarlet : sim.blocking ? Color.white : Teal); if (sim.Skilled()) { DrawRhythm(sim, w, h, bar, unit); }
             if (sim.charging) { Bar(w, y - 20f * unit, bar, unit, sim.charge, sim.charge >= 1f && Mathf.Repeat(Time.time * 8f, 1f) > 0.5f ? Color.white : Gold); }
@@ -57,7 +57,7 @@ namespace SwordAndSpirit.Game
             if (sim.Rules())
             {
                 Panel(unit, sim, Prompts.Light + " cut. Press it again just as the blade lands to go on: too early or too often drops it. A miss leaves you open", Prompts.Finish + " finisher, goes through a guard. " + Prompts.Sides + " to choose the side. He is on his back? " + Prompts.Finish + " again    " + Prompts.Thrust + " thrust",
-                    Prompts.Guard + " guard, or early in a swing: feint    " + Prompts.Dash + " dash    " + Prompts.Jump + " jump, also to land on your feet    In the air, " + Prompts.Finish + ": smash the ground", Prompts.Weapons + "    " + Prompts.Swap + (sim.Shared() ? ": trade places" : ": play the mage") + Extra(sim)); return;
+                    Prompts.Guard + " guard, or early in a swing: feint    " + Prompts.Dash + " dash    " + Prompts.Jump + " jump, also to land on your feet    In the air, " + Prompts.Finish + ": smash the ground", "A hit goes into anything: another weapon, a jump, a dash. " + Prompts.Throws + ". Thrown yourself? Lean on " + Prompts.Move + " to bend your flight", Prompts.Weapons + "    " + Prompts.Swap + (sim.Shared() ? ": trade places" : ": play the mage") + Extra(sim)); return;
             }
             Panel(unit, sim, move + Prompts.Light + " x3 combo    " + Prompts.Finish + " overhead    " + Prompts.Thrust + " thrust" + others, Prompts.Guard + " guard    In guard: hold " + Prompts.Jump + ", let go to super jump" + Extra(sim));
         }
@@ -81,11 +81,23 @@ namespace SwordAndSpirit.Game
         static readonly string[] HitNames = { "Cut", "Thrust", "Finisher", "Heart stab", "Jab", "Sweep", "Spear throw", "Arrow", "Jump smash" }, Verdicts = { "on time", "too early", "too late", "one click too many" };
 
         // The combo test: every hit and its damage, and where each click fell. Green is the time that counts.
+        // ---- Combos ----
+        int chained; float chainedHurt, chainedAge = 9f, chainedKick = 9f;
+
+        // How many hits he has taken without a moment to himself, and what they cost him. It stays for a moment after he gets away
+        void DrawCombo(Sim sim, float w, float h, float unit)
+        {
+            if (sim.rival == null || !sim.Melee() || sim.Testing()) { return; } chainedAge += Time.unscaledDeltaTime; chainedKick += Time.unscaledDeltaTime; int now = sim.rival.juggle; if (now > 0) { if (now != chained) { chainedKick = 0f; } chained = now; chainedHurt = sim.rival.juggleHurt; chainedAge = 0f; }
+            if (chained < 2 || chainedAge > 1.4f) { return; } float left = Mathf.Clamp01((1.4f - chainedAge) * 2.5f), kick = Mathf.Clamp01(1f - chainedKick / 0.14f), x = w * (me.Split ? 0.80f : 0.76f), y = h * 0.34f; Color c = Color.Lerp(Color.white, Color.Lerp(Gold, Scarlet, Mathf.Clamp01((chained - 5f) / 6f)), Mathf.Clamp01((chained - 1f) / 4f));
+            Title(x, y, unit, chained + " hits", 40f + 16f * kick + Mathf.Min(chained, 10f), c, left, true); Title(x, y + 46f * unit, unit, Mathf.RoundToInt(chainedHurt) + " damage", 20f, Color.white, left * 0.9f, true);
+        }
+
         void DrawLab(Sim sim, float w, float unit)
         {
             const int Most = 9; int hits = Mathf.Min(sim.labCount, sim.labHits.Length), from = Mathf.Max(0, hits - Most), rows = hits - from; float wide = 360f * unit, x = w - wide - 16f * unit, y = 56f * unit, left = x + 14f * unit, line = 21f * unit;
-            Box(x, y, wide, (sim.labCount == 0 ? 60f : 176f) * unit + rows * line, new Color(0.08f, 0.07f, 0.16f, 0.72f));
-            if (sim.labCount == 0) { Label(left, y + 8f * unit, "Combo test. Hit him, and keep hitting him."); Label(left, y + 30f * unit, "It ends when he can move again."); return; }
+            Box(x, y, wide, (sim.labCount == 0 ? 82f : 198f) * unit + rows * line, new Color(0.08f, 0.07f, 0.16f, 0.72f));
+            string worn = Prompts.Foes + ": he starts " + (sim.labWorn < 0.1f ? "fresh" : sim.labWorn < 0.5f ? "hurt" : "nearly down");
+            if (sim.labCount == 0) { Label(left, y + 8f * unit, "Combo test. Hit him, and keep hitting him."); Label(left, y + 30f * unit, "It ends when he can move again."); Label(left, y + 52f * unit, worn); return; }
             text.fontSize = Mathf.RoundToInt(24f * unit); Label(left, y + 6f * unit, sim.labCount + (sim.labCount == 1 ? " hit" : " hits") + "    " + Mathf.RoundToInt(sim.labHurt) + " damage"); text.fontSize = Mathf.RoundToInt(15f * unit); y += 42f * unit;
             for (int i = 0; i < rows; i++) { Sim.LabHit hit = sim.labHits[from + i]; Label(left, y, (from + i + 1) + "   " + HitNames[hit.kind]); Label(x + wide - 70f * unit, y, Mathf.RoundToInt(hit.hurt).ToString()); y += line; }
 
@@ -95,7 +107,7 @@ namespace SwordAndSpirit.Game
             y += 20f * unit; string press = "White line: the blade lands";
             if (sim.labClickCount > 0) { Sim.LabClick click = sim.labClicks[sim.labClickCount - 1]; int ms = Mathf.RoundToInt(Mathf.Abs(click.off) * 1000f); press = "Last click: " + Verdicts[click.verdict] + (click.verdict == Sim.CLICK_TWICE ? "" : ", " + ms + " ms " + (click.off < 0f ? "before" : "after") + " it landed"); }
             Label(left, y, press); y += line; Label(left, y, (sim.labFar > 0.5f ? "Thrown " + sim.labFar.ToString("0.0") + " m    " : "") + (sim.labHurt >= sim.rival.fighter_health ? "Enough to knock him out" : Mathf.RoundToInt(100f * sim.labHurt / sim.rival.fighter_health) + "% of his health")); y += line;
-            Label(left, y, "Best: " + sim.labBestHits + (sim.labBestHits == 1 ? " hit, " : " hits, ") + Mathf.RoundToInt(sim.labBestHurt) + " damage");
+            Label(left, y, "Best: " + sim.labBestHits + (sim.labBestHits == 1 ? " hit, " : " hits, ") + Mathf.RoundToInt(sim.labBestHurt) + " damage"); y += line; Label(left, y, worn);
         }
 
         string toast = ""; float toastAge = 9f;
@@ -230,10 +242,10 @@ namespace SwordAndSpirit.Game
 
         static readonly string[] SpellNames = { "Star", "Stone", "Spirit" };
 
-        static readonly string[] CardNames = { "Star", "Stone", "Spirit", "Lance", "Comet", "Pillar", "Wall", "Quake", "Boulder", "Swordsman", "Bowman", "Bird" }, CardWords = { "a quick bolt of light", "", "", "hits at once, if you aim well", "slow, wide, and it hurts", "hold to choose its height", "hold and drag to choose its length", "trips everyone standing on it", "flies where you look, click to smash it", "runs in and cuts", "shoots from a distance", "dives from the air" }, Orders = { "free to choose", "after the swordsman", "after the mage", "holding a place" };
+        static readonly string[] CardNames = { "Star", "Stone", "Spirit", "Lance", "Comet", "Pillar", "Wall", "Quake", "Boulder", "Swordsman", "Bowman", "Bird", "Quicksand", "Air shield" }, CardWords = { "a quick bolt of light", "", "", "hits at once, if you aim well", "slow, wide, and it hurts", "hold to choose its height", "hold and drag to choose its length", "trips everyone standing on it", "flies where you look, click to smash it", "runs in and cuts", "shoots from a distance", "dives from the air", "hands of sand hold whoever wades in", "stops everything from the front and above, open behind" }, Orders = { "free to choose", "after the swordsman", "after the mage", "holding a place" };
         static readonly Color[] PageInk = { new Color(1f, 0.85f, 0.43f), new Color(0.79f, 0.61f, 1f), new Color(0.53f, 0.96f, 0.81f) }, Mana_ = { new Color(0.45f, 0.72f, 1f), new Color(1f, 0.35f, 0.40f) };
 
-        static readonly string[] PageNames = { "Damage", "Stone", "Minions" }, Contents = { ":  1 star   2 lance   3 comet", ":  1 pillar   2 wall   3 quake   4 boulder", ":  1 swordsman   2 bowman   3 bird" };
+        static readonly string[] PageNames = { "Damage", "Stone", "Minions" }, Contents = { ":  1 star   2 lance   3 comet", ":  1 pillar   2 wall   3 quake   4 boulder   5 quicksand   6 air shield", ":  1 swordsman   2 bowman   3 bird" };
 
         // Three pages of cards, the hand she holds, her mana, her way out and what her minions are up to
         void DrawCards(Sim sim, float w, float h, float unit)
@@ -318,8 +330,8 @@ namespace SwordAndSpirit.Game
         // The words of the sword's own game
         void Skill(BowNote n, int side)
         {
-            string say = n.kind == Sim.NOTE_SLIP ? "Slipped!" : n.kind == Sim.NOTE_WINDED ? "Out of breath" : n.kind == Sim.NOTE_TECH ? "Recovered!" : n.kind == Sim.NOTE_DROP && side == 0 ? "Too early" : ""; if (say.Length == 0 || me.team.hit_words < 0.5f) { return; }
-            word[side] = say; wordAge[side] = 0f; wordAt[side] = new Vector3(n.at.x, n.at.y + 0.6f, n.at.z); wordColour[side] = n.kind == Sim.NOTE_SLIP ? new Color(0.62f, 0.97f, 1f) : n.kind == Sim.NOTE_TECH ? new Color(0.62f, 1f, 0.72f) : n.kind == Sim.NOTE_DROP ? new Color(0.82f, 0.82f, 0.86f) : new Color(1f, 0.60f, 0.62f);
+            string say = n.kind == Sim.NOTE_SLIP ? "Slipped!" : n.kind == Sim.NOTE_WINDED ? "Out of breath" : n.kind == Sim.NOTE_TECH ? "Recovered!" : n.kind == Sim.NOTE_GRAB ? n.power < 0.5f ? "Grabbed!" : "Torn loose!" : n.kind == Sim.NOTE_DROP && side == 0 ? "Too early" : ""; if (say.Length == 0 || me.team.hit_words < 0.5f) { return; }
+            word[side] = say; wordAge[side] = 0f; wordAt[side] = new Vector3(n.at.x, n.at.y + 0.6f, n.at.z); wordColour[side] = n.kind == Sim.NOTE_SLIP ? new Color(0.62f, 0.97f, 1f) : n.kind == Sim.NOTE_TECH ? new Color(0.62f, 1f, 0.72f) : n.kind == Sim.NOTE_GRAB ? new Color(1f, 0.84f, 0.55f) : n.kind == Sim.NOTE_DROP ? new Color(0.82f, 0.82f, 0.86f) : new Color(1f, 0.60f, 0.62f);
         }
 
         // ---- The deadly moment ----
