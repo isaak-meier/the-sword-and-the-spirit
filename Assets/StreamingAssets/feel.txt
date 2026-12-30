@@ -46,7 +46,7 @@ strike_window = 0.10        # seconds after a strike in which the next click con
 strike_buffer = 0.4         # seconds an early click is remembered during a strike
 
 # ---- Strikes one and two ----
-side_windup = 0.08          # seconds before the blade moves
+side_windup = 0.05          # seconds before the blade moves
 side_active = 0.10          # seconds the blade is dangerous
 side_recovery = 0.26        # seconds to return to neutral
 side_cancel = 0.18          # share of recovery before the next cut can start
@@ -96,8 +96,8 @@ thrust_freeze = 0.06        # seconds everything stops on hit
 # ---- All cuts ----
 attack_move = 0.35          # share of run speed you can steer with mid-cut
 stance_stop = 90            # neutral and retreat stance: how fast he stops running when he swings. Higher = stops shorter
-retreat_step = 1            # retreat stance: speed of the step back, as a share of the step forward the same cut would take
-retreat_most = 5            # retreat stance: fastest step back, metres per second. Keeps the thrust from flying backwards
+retreat_step = 2            # retreat stance: speed of the step back, as a share of the step forward the same cut would take
+retreat_most = 10            # retreat stance: fastest step back, metres per second. Keeps the thrust from flying backwards
 aim_range = 4               # dot only: metres within which the dot gets a little help. 0 = off
 aim_angle = 5               # dot only: how near the bag the dot must be to snap to it, degrees. 0 = no help
 
@@ -117,7 +117,7 @@ bow_spread = 6              # how far a quick shot can stray, degrees
 bow_mage = 0.6              # share of its damage an arrow does to a mage
 bow_move = 0.5              # share of run speed while aiming
 bow_zoom = 2.1              # how close the camera comes while aiming, metres behind you
-bow_look = 0.6              # look speed while aiming. 1 = the same as always
+bow_look = 1              # look speed while aiming. 1 = the same as always
 
 # ---- Spear (3): left click jabs twice, then a long jab. Right click spins it to block. E sweeps the feet, Q throws it ----
 jab_windup = 0.07           # seconds before the point can hurt
@@ -243,7 +243,7 @@ stick_sens = 220            # stick look speed, degrees per second
 flick_degrees = 1.5         # dot only: how far the dot must be moving to choose the side of a side cut
 
 # ---- Picture ----
-sword = 3                   # which sword you carry: 1 round, 2 slim, 3 winged, 4 crown, 5 cross. Looks only
+sword = 5                   # which sword you carry: 1 round, 2 slim, 3 winged, 4 crown, 5 cross. Looks only
 enemy_sword = 4             # the same for the enemy
 sharpness = 1               # how finely the picture is drawn before it is sharpened up to full size. 1 = every pixel, 0.6 = fastest
 smooth_fps = 1              # 1 = lowers the picture sharpness a little if the game drops below 60 frames a second. 0 = never
