@@ -46,6 +46,7 @@ namespace SwordAndSpirit.Game
 
         public static bool PartnerPressed() => Pressed(Keys.partner) || (Gamepad.current != null && Gamepad.current.dpad.up.wasPressedThisFrame);
         public static bool PracticePressed() => Pressed(new[] { Key.P }) || (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
+        public static bool CombosPressed() => Pressed(new[] { Key.C });
         public static bool LeftyPressed() => Pressed(new[] { Key.L });
         public static bool HelpPressed(bool padToo) => Pressed(new[] { Key.H }) || (padToo && Gamepad.current != null && Gamepad.current.dpad.down.wasPressedThisFrame);
 

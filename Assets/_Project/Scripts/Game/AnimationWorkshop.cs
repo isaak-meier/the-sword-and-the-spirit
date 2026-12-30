@@ -16,8 +16,8 @@ namespace SwordAndSpirit.Game
 
         static readonly string[] Titles = { "Stand", "Walk", "Run", "Dash", "Guard", "Charge a jump", "Rising", "Coming down", "Cut 1", "Cut 2", "Cut 3", "Finish: high (E)", "Thrust (Q)", "Stand", "Shoot", "Walk", "Run", "Dash", "Charge a jump", "Rising", "Coming down",
             "Stand", "Walk", "Run", "Dash", "Spin (guard)", "Charge a jump", "Rising", "Coming down", "Jab 1", "Jab 2", "Long jab", "Sweep (E)", "Throw (Q)",
-            "Finish: right (D)", "Finish: left (A)", "Finish: low (S)", "Dodge up", "Dodge back", "Dodge left", "Dodge right", "Parry", "Out of breath", "Heart stab", "Neck slice", "Going down" };
-        static readonly int[] SwordMoves = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, Sim.FINISH_RIGHT, Sim.FINISH_LEFT, Sim.FINISH_LOW, 12, Sim.DODGE_UP, Sim.DODGE_DOWN, Sim.DODGE_LEFT, Sim.DODGE_RIGHT, Sim.BEATING, Sim.WINDED, Sim.HEART_STAB, Sim.NECK_SLICE, Sim.SLAIN }, BowMoves = { Sim.BOW_HOLD, Sim.BOW_WALK, Sim.BOW_RUN, Sim.BOW_DASHING, Sim.BOW_CHARGING, Sim.BOW_SOARING, Sim.BOW_DIVING, Sim.BOW_AIM }, SpearMoves = { 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33 };
+            "Finish: right (D)", "Finish: left (A)", "Finish: low (S)", "Dodge up", "Dodge back", "Dodge left", "Dodge right", "Parry", "Out of breath", "Heart stab", "Neck slice", "Going down", "Jump smash (E in the air)" };
+        static readonly int[] SwordMoves = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, Sim.FINISH_RIGHT, Sim.FINISH_LEFT, Sim.FINISH_LOW, 12, Sim.DODGE_UP, Sim.DODGE_DOWN, Sim.DODGE_LEFT, Sim.DODGE_RIGHT, Sim.BEATING, Sim.WINDED, Sim.HEART_STAB, Sim.NECK_SLICE, Sim.SLAIN, Sim.JUMP_SMASH }, BowMoves = { Sim.BOW_HOLD, Sim.BOW_WALK, Sim.BOW_RUN, Sim.BOW_DASHING, Sim.BOW_CHARGING, Sim.BOW_SOARING, Sim.BOW_DIVING, Sim.BOW_AIM }, SpearMoves = { 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33 };
         static readonly string[] Kits = { "", "Sword", "Bow", "Spear" }; static readonly int[] FirstMoves = { 0, Sim.IDLE, Sim.BOW_HOLD, Sim.SPEAR_HOLD };
         static readonly Slider[] Body =
         {

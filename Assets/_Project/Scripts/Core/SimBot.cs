@@ -152,7 +152,7 @@ public partial class Brain
         float theirX = atMan ? r.x : r.mageX; float theirY = atMan ? r.y + 1.4f : r.mageY; float theirZ = atMan ? r.z : r.mageZ; float dx = theirX - me.x; float dz = theirZ - me.z; float d = Flat(dx, dz); me.camYaw = Sim.TurnTo(me.camYaw, Sim.Deg(M.Atan2(dx, dz)), 420.0f * Sim.TICK);
         if (!flying)
         {
-            if (me.state != Sim.MOVE || left <= 0.0f) { plan = CIRCLE; left = 0.4f; return c; }
+            if (me.state != Sim.MOVE || left <= 0.0f || (me.winded && !me.charging)) { plan = CIRCLE; left = 0.4f; return c; }
             c.block = true; c.jumpHeld = me.blocking; if (me.charging && me.charge * me.super_charge >= leapFor) { c.jumpHeld = false; flying = true; } return c;
         }
         if (d > 0.9f) { c.moveY = 1.0f; } me.swordTell = 0.0f; float soon = 0.14f; float up = theirY - 0.6f - (me.y + me.vy * soon + 1.1f); float nx = dx - (me.vx - (atMan ? r.vx : r.mageVX)) * soon; float nz = dz - (me.vz - (atMan ? r.vz : r.mageVZ)) * soon; if (M.Min(d, Flat(nx, nz)) < 1.7f && M.Abs(up) < 1.4f && pressed > 0.3f && me.state == Sim.MOVE) { c.light = true; pressed = 0.0f; }

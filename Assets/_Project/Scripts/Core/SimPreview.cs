@@ -5,7 +5,7 @@ public partial class Sim
 {
     const float WalkPace = 1.7f;
 
-    static int CutKind(int move) { move = Plain(move); return move == CUTS + 1 ? STRIKE2 : move == CUTS + 2 ? STRIKE3 : move == CUTS + 3 || (move >= FINISH_RIGHT && move <= FINISH_LOW) || move == HEART_STAB ? OVERHEAD : move == CUTS + 4 ? THRUST : STRIKE1; }
+    static int CutKind(int move) { move = Plain(move); return move == CUTS + 1 ? STRIKE2 : move == CUTS + 2 ? STRIKE3 : move == CUTS + 3 || (move >= FINISH_RIGHT && move <= FINISH_LOW) || move == HEART_STAB || move == JUMP_SMASH ? OVERHEAD : move == CUTS + 4 ? THRUST : STRIKE1; }
     float StepSpeed(int move) { return Plain(move) == RUN ? run_speed : WalkPace; }
     // Which of the sword's moves a bow move stands in for
     static int Plain(int move)
@@ -20,7 +20,7 @@ public partial class Sim
     public float MoveSeconds(int move)
     {
         if (move == BOW_AIM) { return bow_full + bow_follow; }
-        weapon = WeaponOf(move); stabbing = move == HEART_STAB; if (move == SPEAR_GUARD) { return 1.0f / M.Max(0.1f, spin_speed); }
+        weapon = WeaponOf(move); stabbing = move == HEART_STAB; smashing = move == JUMP_SMASH; if (move == SPEAR_GUARD) { return 1.0f / M.Max(0.1f, spin_speed); }
         if (IsCut(move)) { int k = CutKind(move); return Windup(k) + Active(k) + Recovery(k); }
         if (IsShot(move)) { return move >= NECK_SLICE ? kill_time : move == BEATING ? 0.30f : slip_time; }
         if (Steps(move)) { return (1.25f + 0.27f * StepSpeed(move)) * step_length / StepSpeed(move); }
@@ -28,7 +28,7 @@ public partial class Sim
     }
 
     // From seconds to the clock the key poses use, and back
-    public float MoveClock(int move, float seconds) { if (move == BOW_AIM) { return seconds < bow_full ? BowClock(seconds) : 1.0f + Clamp((seconds - bow_full) / bow_follow, 0.0f, 1.0f); } if (IsCut(move)) { weapon = WeaponOf(move); stabbing = move == HEART_STAB; return CutClock(CutKind(move), seconds); } return Steps(move) || move == SPEAR_GUARD || IsShot(move) ? seconds / MoveSeconds(move) : 0.0f; }
+    public float MoveClock(int move, float seconds) { if (move == BOW_AIM) { return seconds < bow_full ? BowClock(seconds) : 1.0f + Clamp((seconds - bow_full) / bow_follow, 0.0f, 1.0f); } if (IsCut(move)) { weapon = WeaponOf(move); stabbing = move == HEART_STAB; smashing = move == JUMP_SMASH; return CutClock(CutKind(move), seconds); } return Steps(move) || move == SPEAR_GUARD || IsShot(move) ? seconds / MoveSeconds(move) : 0.0f; }
     public float MoveMoment(int move, float clock)
     {
         float low = 0.0f; float high = MoveSeconds(move); for (int i = 0; i < 24; i++) { float mid = (low + high) * 0.5f; if (MoveClock(move, mid) < clock) { low = mid; } else { high = mid; } } return (low + high) * 0.5f;
@@ -40,7 +40,7 @@ public partial class Sim
         x = 0.0f; y = 0.0f; under = 0.0f; z = 0.0f; vx = 0.0f; vy = 0.0f; vz = 0.0f; yaw = 0.0f; state = MOVE; t = 0.0f; blocking = false; charging = false; charge = 0.0f; super = false; fallen = false; parried = false; swordTell = 0.0f;
         hurtT = 9.0f; stopT = 9.0f; slamT = 9.0f; landT = 9.0f; cutPitch = 0.0f; cutRoll = 0.0f; breath = 0.0f; gait = 0.0f; walking = false; loose = false; footMode = 0; calmX = 0.0f; calmZ = 0.0f; body = new Body(); prevX = 0.0f; prevY = 0.0f; prevZ = 0.0f; prevYaw = 0.0f; StartMotion();
 
-        ResetSkill(); ResetKill(); stabbing = move == HEART_STAB; touched = true; spent = 0.0f; lane = move == FINISH_RIGHT ? FROM_LEFT : move == FINISH_LEFT ? FROM_RIGHT : move == FINISH_LOW ? LOW : HIGH; bool archer = move >= BOW_HOLD && move < SPEAR_HOLD; posing = true; weapon = WeaponOf(move); ResetSpear(); wanted = weapon; aiming = false; pulling = false; pullT = 0.0f; looseT = 9.0f; snapT = 0.0f; raise = 0.0f; raiseWas = 0.0f; bowTilt = 0.0f; strung = 0.0f; bowCd = 0.0f; bowTarget = Vec(0.0f, 1.42f, 30.0f);
+        ResetSkill(); ResetKill(); stabbing = move == HEART_STAB; smashing = move == JUMP_SMASH; touched = true; spent = 0.0f; lane = move == FINISH_RIGHT ? FROM_LEFT : move == FINISH_LEFT ? FROM_RIGHT : move == FINISH_LOW ? LOW : HIGH; bool archer = move >= BOW_HOLD && move < SPEAR_HOLD; posing = true; weapon = WeaponOf(move); ResetSpear(); wanted = weapon; aiming = false; pulling = false; pullT = 0.0f; looseT = 9.0f; snapT = 0.0f; raise = 0.0f; raiseWas = 0.0f; bowTilt = 0.0f; strung = 0.0f; bowCd = 0.0f; bowTarget = Vec(0.0f, 1.42f, 30.0f);
         bool steps = Steps(move);
         if (steps) { vz = StepSpeed(move); calmZ = vz; float last = 0.0f; for (int i = 0; i < 600; i++) { last = gait; PreviewTick(); if (i > 150 && gait < last) { break; } } } // a second to get going, then start as the right foot lands
         else if (IsCut(move)) { for (int i = 0; i < 60; i++) { PreviewTick(); } cut = CutKind(move); faceTo = yaw; footing = stance; PickStep(cut); Enter(CUT); }

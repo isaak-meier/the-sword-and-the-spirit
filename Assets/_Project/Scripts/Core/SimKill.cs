@@ -17,7 +17,7 @@ public partial class Sim
     public float killIn = 0.0f;          // 0..1, how far the camera has moved round to watch
     float killAge = 9.0f; float getUp = 0.0f;
 
-    void ResetKill() { slain = WHOLE; stabbing = false; prey = null; through = false; dropped_ = false; bloody = 0.0f; killAge = 9.0f; getUp = 0.0f; }
+    void ResetKill() { slain = WHOLE; stabbing = false; smashing = false; smashed = false; prey = null; through = false; dropped_ = false; bloody = 0.0f; killAge = 9.0f; getUp = 0.0f; }
 
     // On his back, and not up again just yet
     public bool Down() { return state == STUN && tripped && !flung && !fallen && Grounded() && t < stunFor - 0.12f; }

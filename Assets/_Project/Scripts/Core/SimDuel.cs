@@ -178,7 +178,7 @@ public partial class Sim
 
     void Wound(float damage)
     {
-        if (!fallen) { Count(Vec(x, y + 2.0f, z), damage, true); } hurtT = 0.0f; health = health - damage; if (health > 0.0f || fallen) { return; }
+        if (!fallen) { Count(Vec(x, y + 2.0f, z), damage, true); } if (rival != null && rival.Testing() && !fallen) { rival.LabWrite(damage); } hurtT = 0.0f; health = health - damage; if (health > 0.0f || fallen) { return; }
         health = 0.0f; fallen = true; fallT = 0.0f; Enter(KO); freeze = 0.14f; vy = M.Max(vy, 3.2f); y = M.Max(y, under + 0.01f); events = events | EV_KO;
     }
 

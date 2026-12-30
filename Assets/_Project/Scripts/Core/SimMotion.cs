@@ -92,7 +92,7 @@ public partial class Sim
         if (!grounded || state == DASH) { FreeFeet(dt); walking = false; loose = true; }
         else
         {
-            if (loose) { loose = false; for (int i = 0; i < 2; i++) { feet[i].from = feet[i].at; feet[i].s = 0.0f; feet[i].planted = false; } gait = 0.88f; if (landT < 0.02f) { gait = 0.95f; } source = -1; } // the arms blend across the new count too
+            if (loose) { loose = false; for (int i = 0; i < 2; i++) { feet[i].from = feet[i].at; feet[i].s = 0.0f; feet[i].planted = false; } gait = 0.88f; if (landT < 0.02f) { gait = 0.95f; } if (!(smashing && state == CUT)) { source = -1; } } // the arms blend across the new count too
             bool walk = (state == MOVE || state == SLIP) && speed > 0.6f; int mode = walk ? 1 : state == CUT ? 1 + cut : 0;
             if (mode != footMode || (state == CUT && t < TICK * 1.5f)) { footMode = mode; for (int i = 0; i < 2; i++) { if (!feet[i].planted) { feet[i].from = feet[i].at; feet[i].s = 0.0f; } } }
             if (state == CUT) { if (footing == NEUTRAL) { PlantedFeet(dt); } else if (footing == RETREAT) { RetreatFeet(dt, face); } else { CutFeet(dt, face); } walking = false; }
@@ -314,13 +314,13 @@ public partial class Sim
     public const int IDLE = 0, WALK = 1, RUN = 2, DASHING = 3, GUARDING = 4, CHARGING = 5, SOARING = 6, DIVING = 7, CUTS = 8, BOW_HOLD = 13, BOW_AIM = 14; // the cuts are 8 to 12
     public const int BOW_WALK = 15, BOW_RUN = 16, BOW_DASHING = 17, BOW_CHARGING = 18, BOW_SOARING = 19, BOW_DIVING = 20;
     public const int SPEAR_HOLD = 21, SPEAR_WALK = 22, SPEAR_RUN = 23, SPEAR_DASHING = 24, SPEAR_GUARD = 25, SPEAR_CHARGING = 26, SPEAR_SOARING = 27, SPEAR_DIVING = 28, SPEAR_CUTS = 29; // the attacks are 29 to 33, in the same order as the sword's
-    public static bool IsCut(int move) { return (move >= CUTS && move < BOW_HOLD) || (move >= SPEAR_CUTS && move <= FINISH_LOW) || move == HEART_STAB; }
+    public static bool IsCut(int move) { return (move >= CUTS && move < BOW_HOLD) || (move >= SPEAR_CUTS && move <= FINISH_LOW) || move == HEART_STAB || move == JUMP_SMASH; }
     public const int FINISH_RIGHT = 34, FINISH_LEFT = 35, FINISH_LOW = 36, DODGE_UP = 37, DODGE_DOWN = 38, DODGE_LEFT = 39, DODGE_RIGHT = 40, BEATING = 41, WINDED = 42; // more of the sword's: the finishers, the ways out of one, and out of breath
-    public const int HEART_STAB = 43, NECK_SLICE = 44, SLAIN = 45; // the two kills, and going down after the slice
+    public const int HEART_STAB = 43, NECK_SLICE = 44, SLAIN = 45, JUMP_SMASH = 46; // the two kills, and going down after the slice
     public static bool IsShot(int move) { return (move >= DODGE_UP && move <= BEATING) || move == NECK_SLICE || move == SLAIN; } // once through, from 0 to 1
     public static readonly string[] MoveNames = { "idle", "walk", "run", "dash", "guard", "charge", "soar", "dive", "cut 1", "cut 2", "cut 3", "overhead", "thrust", "bow", "bow aim", "bow walk", "bow run", "bow dash", "bow charge", "bow soar", "bow dive",
         "spear", "spear walk", "spear run", "spear dash", "spear spin", "spear charge", "spear soar", "spear dive", "jab 1", "jab 2", "long jab", "sweep", "throw",
-        "finish right", "finish left", "finish low", "dodge up", "dodge down", "dodge left", "dodge right", "parry", "winded", "heart stab", "neck slice", "slain" };
+        "finish right", "finish left", "finish low", "dodge up", "dodge down", "dodge left", "dodge right", "parry", "winded", "heart stab", "neck slice", "slain", "jump smash" };
     // The same move with the bow or the spear in his hand
     int With(int move)
     {
@@ -403,7 +403,7 @@ public partial class Sim
     // Where the sword and body are during a cut. p: 0 = drawn back, 1 = fully through, 2 = back to rest.
     public Pose CutPose(int k, float p)
     {
-        bool stab = stabbing && k == OVERHEAD; Move m = Named(stab ? HEART_STAB : With(k == OVERHEAD && weapon == SWORD && lane != HIGH && (Rules() || posing) ? lane == LOW ? FINISH_LOW : lane == FROM_LEFT ? FINISH_RIGHT : FINISH_LEFT : MoveOf(k))); float at = Clamp(1.0f + p, 0.0f, 3.0f); Pose q = At(m, at); if (stab) { if (lane == FROM_RIGHT && !posing) { float over = Smooth(at / 0.5f) * (1.0f - Smooth((at - 2.5f) / 0.5f)); Pose o = q; o.hand.x = -q.hand.x; o.turn = -q.turn; o.twist = -q.twist; o.hips = -q.hips; q = Mix(q, o, over); } return q; }
+        bool stab = stabbing && k == OVERHEAD; Move m = Named(stab ? HEART_STAB : smashing && k == OVERHEAD ? JUMP_SMASH : With(k == OVERHEAD && weapon == SWORD && lane != HIGH && (Rules() || posing) ? lane == LOW ? FINISH_LOW : lane == FROM_LEFT ? FINISH_RIGHT : FINISH_LEFT : MoveOf(k))); float at = Clamp(1.0f + p, 0.0f, 3.0f); Pose q = At(m, at); if (stab) { if (lane == FROM_RIGHT && !posing) { float over = Smooth(at / 0.5f) * (1.0f - Smooth((at - 2.5f) / 0.5f)); Pose o = q; o.hand.x = -q.hand.x; o.turn = -q.turn; o.twist = -q.twist; o.hips = -q.hips; q = Mix(q, o, over); } return q; }
         // The cutting edge faces the way the blade travels
         float mid = Clamp(at, 1.15f, 1.85f); float dt = M.Cos(Rad(m.Value(KeyPart.PITCH, mid))) * (m.Value(KeyPart.TURN, mid + 0.08f) - m.Value(KeyPart.TURN, mid - 0.08f)); float dp = m.Value(KeyPart.PITCH, mid + 0.08f) - m.Value(KeyPart.PITCH, mid - 0.08f);
         if (k != THRUST && (weapon != SPEAR || k == OVERHEAD) && M.Abs(dt) + M.Abs(dp) > 0.5f) { q.roll = q.roll + Deg(M.Atan2(dt, -dp)) * Smooth(at / 0.8f) * (1.0f - Smooth((at - 2.35f) / 0.55f)); }

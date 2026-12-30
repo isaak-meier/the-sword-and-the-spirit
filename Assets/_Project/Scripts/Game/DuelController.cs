@@ -97,6 +97,7 @@ namespace SwordAndSpirit.Game
             music.Tick(Practising ? 0 : Sim.matches, Sim.music_volume, Sim.battle_volume, (1f - Mathf.Clamp01(Sim.standoff_hush) * Mathf.SmoothStep(0f, 1f, Sim.tension)) * (1f - 0.65f * Sim.doomIn) * (1f - 0.80f * Sim.killIn), dt);
             if (PlayerControls.LeftyPressed()) { feel.Save("lefty", ((PlayerControls.Lefty + 1) % 3).ToString()); PlayerControls.Watch((int)Sim.lefty); if (hud != null) { hud.Say(PlayerControls.Lefty == 0 ? "Right-handed: WASD" : PlayerControls.Lefty == 1 ? "Lefty: arrow keys" : "Lefty: arrow keys, mouse buttons swapped"); } }
             if (PlayerControls.PracticePressed()) { if (Practising) { Sim.StartMatch(enemy); } else { Train(); } }
+            else if (PlayerControls.CombosPressed()) { partner = Sim.training == Sim.COMBOS ? 0 : 1; Train(); }
             else if (Practising && PlayerControls.PartnerPressed()) { partner = (partner + 1) % Partners.Length; Train(); }
             Sim.Frame(PlayerControls.Read(Sim, dt), dt);
 
@@ -112,16 +113,17 @@ namespace SwordAndSpirit.Game
         }
 
         // ---- Practice ----
-        // T goes through these. The first six are the other swordsman, the last two the sandbag.
-        static readonly string[] Partners = { "stands still", "guards", "swings on a beat", "finishes", "dodges and punishes", "fights", "sandbag", "sandbag that swings" };
+        // T goes through these. C goes straight to the combo test. The last two are the sandbag.
+        static readonly string[] Partners = { "stands still", "takes your combos", "guards", "swings on a beat", "finishes", "dodges and punishes", "fights", "sandbag", "sandbag that swings" };
+        static readonly int[] Kinds = { Sim.STANDS, Sim.COMBOS, Sim.GUARDS, Sim.SWINGS, Sim.FINISHES, Sim.PUNISHES, Sim.FIGHTS, 0, 0 };
         int partner;
         public bool Practising => !Sim.Fighting() || Sim.training > 0;
         public string Partner => Partners[partner];
 
         void Train()
         {
-            if (partner < Sim.FIGHTS) { Sim.StartTraining(enemy, partner + 1); return; }
-            if (Sim.Fighting()) { Sim.EndMatch(); } Sim.bagFights = partner > Sim.FIGHTS;
+            if (Kinds[partner] > 0) { Sim.StartTraining(enemy, Kinds[partner]); return; }
+            if (Sim.Fighting()) { Sim.EndMatch(); } Sim.bagFights = partner == Partners.Length - 1;
         }
 
         // The workshop borrows your swordsman and hides everyone else. The fight waits, frozen, until it closes.

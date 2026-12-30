@@ -4,13 +4,13 @@ namespace SwordAndSpirit.Core
 {
 public partial class Sim
 {
-    public const int STANDS = 1, GUARDS = 2, SWINGS = 3, FINISHES = 4, PUNISHES = 5, FIGHTS = 6; // what the training partner does. 0 = a real match, or the sandbag
+    public const int STANDS = 1, GUARDS = 2, SWINGS = 3, FINISHES = 4, PUNISHES = 5, FIGHTS = 6, COMBOS = 7; // what the training partner does. 0 = a real match, or the sandbag
     const float TRAIN_Z = 2.2f;
     public int training = 0;
 
     public void StartTraining(Sim other, int kind)
     {
-        if (rival != null && training > 0) { training = kind; rival.blocking = false; rival.brain.Forget(); return; } // he only changes his mind: nobody moves
+        if (training != kind) { ClearLab(); } if (rival != null && training > 0) { training = kind; rival.blocking = false; rival.brain.Forget(); return; } // he only changes his mind: nobody moves
         rival = other; other.rival = this; other.robot = true; other.mageDriven = false; other.stones = stones; other.topples = topples; other.stoneBase = OURS; other.brain.Seed(977u);
         training = kind; wins = 0; other.wins = 0; matchOver = false; bagFights = false; foesOn = false; NewRound();
     }
@@ -23,8 +23,8 @@ public partial class Sim
     void StepTraining(Controls sword, Controls mage)
     {
         Sim r = rival; phaseT = phaseT + TICK; robot = mageMode; mageDriven = false; Controls none = new Controls(); Controls his = none;
-        if (phase == FIGHT) { his = r.brain.Train(r, training); }
-        r.phase = phase; r.phaseT = phaseT; Step(sword); StepMage(mage, TICK); r.Step(his); r.StepMage(none, TICK); Heal(TICK); r.Heal(TICK);
+        if (phase == FIGHT) { his = r.brain.Train(r, training); } if (Testing() && !r.fallen) { r.health = r.fighter_health; r.guard = r.guard_max; r.winded = false; }
+        r.phase = phase; r.phaseT = phaseT; Step(sword); StepMage(mage, TICK); r.Step(his); r.StepMage(none, TICK); Heal(TICK); r.Heal(TICK); if (Testing()) { StepLab(TICK); }
         if (phase == FIGHT && (fallen || r.fallen)) { phase = OVER; phaseT = 0.0f; lastWinner = fallen ? 2 : 1; }
         if (phase == OVER && phaseT > (slain != WHOLE || r.slain != WHOLE ? 2.7f : 1.7f))
         {
@@ -48,6 +48,11 @@ public partial class Brain
         if (kind == Sim.FIGHTS) { return Fight(me); }
         Controls c = new Controls(); Sim r = me.rival; float dt = Sim.TICK; me.swordTell = me.enemy_tell; float dx = r.x - me.x; float dz = r.z - me.z; float d = Flat(dx, dz); beat = beat + dt; backT = backT + dt;
         float to = Sim.Deg(M.Atan2(dx, dz)); me.camYaw = Sim.TurnTo(me.camYaw, to, 540.0f * dt); bool free = me.state == Sim.MOVE; if (free && Flat(me.vx, me.vz) < 0.6f) { me.yaw = Sim.TurnTo(me.yaw, to, 400.0f * dt); }
+        if (kind == Sim.COMBOS)
+        {
+            // Takes everything, then comes back for more
+            if (free && !r.labLive && r.labAge > 0.35f && r.Grounded() && d > 2.0f) { Head(me, 0.0f, M.Min(1.0f, (d - 1.7f) * 0.8f), ref c); } return c;
+        }
         // Knocked a long way from the middle: he walks back, unless you are on him
         if (kind != Sim.SWINGS && Flat(me.x, me.z) > 7.0f && d > 3.5f && me.hurtT > 1.2f) { Way(me, -me.x, -me.z, ref c); c.moveX = c.moveX * 0.6f; c.moveY = c.moveY * 0.6f; return c; }
         if (kind == Sim.GUARDS) { c.block = true; return c; }

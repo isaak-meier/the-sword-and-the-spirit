@@ -82,16 +82,16 @@ public partial class Sim
         if (flung && !techTried && (c.dash || c.jump || raise_)) { techTried = true; techAge = 0.0f; } if (flung) { c.dash = false; c.jump = false; }
         if (doomer != null) { c = new Controls(); return; }
         if (!Rules()) { return; }
-        if (winded) { c.dash = false; if (weapon == SWORD) { c.light = false; c.heavy = false; c.thrust = false; } }
+        if (winded) { c.dash = false; c.jump = false; if (!charging && Grounded()) { c.jumpHeld = false; } if (weapon == SWORD) { c.light = false; c.heavy = false; c.thrust = false; } }
         if (!Skilled() || state != CUT || t >= EndOf()) { return; }
         // A feint: guard, while the blade is still going back
         if (raise_ && !linked && t < Windup(cut) * 0.92f && (rival == null || rival.doomer != this)) { Spend(feint_breath); Tell(NOTE_FEINT, bones[B_BLADE].b, Vec(0.0f, 1.0f, 0.0f), 0.0f, false); Enter(MOVE); return; }
         int want = c.light ? 1 : c.heavy ? 2 : c.thrust ? 3 : 0; if (want == 0) { return; }
         if (!IsChain(cut)) { if (t < EndOf() - input_buffer) { c.light = false; c.heavy = false; c.thrust = false; } return; } // nothing follows a finisher
-        if (touched && link == 0 && !dropped && touchAge > combo_window + (want == 2 ? 0.08f : 0.0f)) { return; } // too late for this combo: the start of a new one
+        if (touched && link == 0 && !dropped && touchAge > combo_window + (want == 2 ? 0.08f : 0.0f)) { LabPress(CLICK_LATE, touchAge); return; } // too late for this combo: the start of a new one
         c.light = false; c.heavy = false; c.thrust = false;
-        if (dropped) { return; } if (link > 0 || early > 0) { Drop(); return; }
-        if (touched) { Link(want); } else { early = want; earlyAge = 0.0f; }
+        if (dropped) { return; } if (link > 0 || early > 0) { LabPress(CLICK_TWICE, touched ? touchAge : 0.0f); Drop(); return; }
+        if (touched) { LabPress(CLICK_GOOD, touchAge); Link(want); } else { early = want; earlyAge = 0.0f; }
     }
 
     void Link(int want) { link = want; Tell(NOTE_ONTIME, hitSpot, Vec(0.0f, 1.0f, 0.0f), chain, want == 2); }
@@ -101,7 +101,7 @@ public partial class Sim
     void Touch()
     {
         if (touched || !Skilled()) { return; } touched = true; touchAge = 0.0f; chain = chain + 1; Gain(breath_hit); if (early == 0) { return; }
-        if (earlyAge <= combo_early && !dropped) { int want = early; early = 0; Link(want); } else { Drop(); }
+        LabPress(dropped ? CLICK_TWICE : earlyAge <= combo_early ? CLICK_GOOD : CLICK_EARLY, -earlyAge); if (earlyAge <= combo_early && !dropped) { int want = early; early = 0; Link(want); } else { Drop(); }
     }
 
     // How long this swing holds him, all in all
@@ -117,7 +117,7 @@ public partial class Sim
     {
         linked = on; link = 0; dropped = false; early = 0; touched = false; touchAge = 9.0f; slipOpen = 0.0f; landed = false; if (!Skilled()) { return; }
         if (!on) { chain = edgeT > 0.0f ? edge : 0; sharp = focused; focused = false; still = 0.0f; } edgeT = 0.0f;
-        Spend(kind == OVERHEAD ? finish_breath : kind == THRUST ? thrust_breath : strike_breath);
+        Spend(smashing ? smash_breath : kind == OVERHEAD ? finish_breath : kind == THRUST ? thrust_breath : strike_breath);
         // The keys choose where a finisher comes from: A his left, D his right, S low. Otherwise high.
         lane = robot ? botLane : keyX < -0.4f ? FROM_RIGHT : keyX > 0.4f ? FROM_LEFT : keyY < -0.4f ? LOW : HIGH;
     }

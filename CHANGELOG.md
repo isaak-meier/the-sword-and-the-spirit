@@ -7,6 +7,9 @@ First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 ### Added
 - Two ways to end a round. Someone thrown on his back can be finished: get close and press E for a leap and a stab through the heart. He still gets his moment to roll away from the blade. And the cut that takes the last of someone's health is now one slice across the neck, in slow motion, with a little blood. The enemy does both to you. `kill_moves`, `blood` and `kill_camera` in `feel.txt` turn them off or down
 - Someone on his back stays down a little longer (`down_time`, 1.3 seconds), so there is time to reach him
+- The jump smash: press the finisher in the air and he comes down sword first. Whoever is under the blade is thrown, the edge of it staggers, and it hits harder the higher you start. A guard stops it, at a price. Sword only, and the enemy does not know it yet
+- A combo test, on C or as a practice partner. He takes everything and comes back for more, while the screen lists every hit, the damage, how far he flew and how early or late each click was. Your breath refills after every try
+- Jumping costs breath (`jump_breath`, `super_breath`), and out of breath you cannot jump
 - Finishers throw about 60% further, and every hit in the combo before one adds more (`finish_knock`, `finish_push`, `finish_lift`)
 - Xbox and PlayStation controllers, for everything in the game. The triggers guard and strike, so your thumb can stay on the camera, and the shoulders change weapon. It shakes with hits, blocks and your heartbeat, and the words on screen name its buttons while you use it
 - A lefty mode, on L: arrow keys and the keys around them, with or without the mouse buttons swapped

@@ -47,7 +47,7 @@ namespace SwordAndSpirit.Game
             if (sim.Rules())
             {
                 Panel(unit, sim, Prompts.Light + " cut. Press it again just as the blade lands to go on: too early or too often drops it. A miss leaves you open", Prompts.Finish + " finisher, goes through a guard. " + Prompts.Sides + " to choose the side. He is on his back? " + Prompts.Finish + " again    " + Prompts.Thrust + " thrust",
-                    Prompts.Guard + " guard, or early in a swing: feint    " + Prompts.Dash + " dash    " + Prompts.Jump + " jump, also to land on your feet", Prompts.Weapons + "    " + Prompts.Swap + ": play the mage" + Extra(sim)); return;
+                    Prompts.Guard + " guard, or early in a swing: feint    " + Prompts.Dash + " dash    " + Prompts.Jump + " jump, also to land on your feet    In the air, " + Prompts.Finish + ": smash the ground", Prompts.Weapons + "    " + Prompts.Swap + ": play the mage" + Extra(sim)); return;
             }
             Panel(unit, sim, move + Prompts.Light + " x3 combo    " + Prompts.Finish + " overhead    " + Prompts.Thrust + " thrust" + others, Prompts.Guard + " guard    In guard: hold " + Prompts.Jump + ", let go to super jump" + Extra(sim));
         }
@@ -56,7 +56,7 @@ namespace SwordAndSpirit.Game
         {
             float y = sim.Fighting() ? 92f * unit : 14f * unit; string sharp = duel.PictureScale < sim.sharpness - 0.01f ? " at " + Mathf.RoundToInt(duel.PictureScale * 100f) + "% sharpness" : ""; bool walks = !sim.mageMode && !PlayerControls.UsingPad && PlayerControls.Lefty == 0 && sharp.Length == 0;
             Box(8f * unit, y, 900f * unit, (30f + 22f * lines.Length) * unit, new Color(0.08f, 0.07f, 0.16f, 0.6f));
-            Label(16f * unit, y + 4f * unit, Mathf.RoundToInt(1f / Mathf.Max(0.001f, smoothDt)) + " fps" + sharp + "      " + Prompts.Help + " hides this      K: animation workshop      L: " + (PlayerControls.Lefty == 0 ? "lefty keys" : PlayerControls.Lefty == 1 ? "lefty, swap the mouse buttons" : "right-handed keys") + (walks ? "      Swing walking forward or back to step that way" : ""));
+            Label(16f * unit, y + 4f * unit, Mathf.RoundToInt(1f / Mathf.Max(0.001f, smoothDt)) + " fps" + sharp + "      " + Prompts.Help + " hides this      K: animations      C: combo test      L: " + (PlayerControls.Lefty == 0 ? "lefty keys" : PlayerControls.Lefty == 1 ? "lefty, swap the mouse buttons" : "right-handed keys") + (walks ? "      Swing walking forward or back to step that way" : ""));
             for (int i = 0; i < lines.Length; i++) { Label(16f * unit, y + (26f + 22f * i) * unit, lines[i]); }
         }
 
@@ -64,6 +64,26 @@ namespace SwordAndSpirit.Game
         {
             if (!duel.Practising) { return "    " + Prompts.Practice + ": practice"; }
             return "    " + Prompts.Partner + ": partner " + duel.Partner + (sim.Fighting() ? "" : "    " + Prompts.Foes + ": enemy spirits " + (sim.foesOn ? "ON" : "OFF")) + "    " + Prompts.Practice + ": fight";
+        }
+
+        static readonly string[] HitNames = { "Cut", "Thrust", "Finisher", "Heart stab", "Jab", "Sweep", "Spear throw", "Arrow", "Jump smash" }, Verdicts = { "on time", "too early", "too late", "one click too many" };
+
+        // The combo test: every hit and its damage, and where each click fell. Green is the time that counts.
+        void DrawLab(Sim sim, float w, float unit)
+        {
+            const int Most = 9; int hits = Mathf.Min(sim.labCount, sim.labHits.Length), from = Mathf.Max(0, hits - Most), rows = hits - from; float wide = 360f * unit, x = w - wide - 16f * unit, y = 56f * unit, left = x + 14f * unit, line = 21f * unit;
+            Box(x, y, wide, (sim.labCount == 0 ? 60f : 176f) * unit + rows * line, new Color(0.08f, 0.07f, 0.16f, 0.72f));
+            if (sim.labCount == 0) { Label(left, y + 8f * unit, "Combo test. Hit him, and keep hitting him."); Label(left, y + 30f * unit, "It ends when he can move again."); return; }
+            text.fontSize = Mathf.RoundToInt(24f * unit); Label(left, y + 6f * unit, sim.labCount + (sim.labCount == 1 ? " hit" : " hits") + "    " + Mathf.RoundToInt(sim.labHurt) + " damage"); text.fontSize = Mathf.RoundToInt(15f * unit); y += 42f * unit;
+            for (int i = 0; i < rows; i++) { Sim.LabHit hit = sim.labHits[from + i]; Label(left, y, (from + i + 1) + "   " + HitNames[hit.kind]); Label(x + wide - 70f * unit, y, Mathf.RoundToInt(hit.hurt).ToString()); y += line; }
+
+            const float Early = 0.25f, Late = 0.45f; float room = wide - 28f * unit, one = room / (Early + Late), zero = left + Early * one; y += 8f * unit;
+            Box(left, y, room, 12f * unit, new Color(1f, 1f, 1f, 0.14f)); Box(zero - sim.combo_early * one, y, (sim.combo_early + sim.combo_window) * one, 12f * unit, new Color(Good.r, Good.g, Good.b, 0.45f)); Box(zero - 1f * unit, y - 3f * unit, 2f * unit, 18f * unit, Color.white);
+            for (int i = 0; i < sim.labClickCount; i++) { Sim.LabClick click = sim.labClicks[i]; bool last = i == sim.labClickCount - 1; Color c = click.verdict == Sim.CLICK_GOOD ? Good : Scarlet; c.a = last ? 1f : 0.55f; Box(zero + Mathf.Clamp(click.off, -Early, Late) * one - 2f * unit, y - (last ? 5f : 1f) * unit, 4f * unit, (last ? 22f : 14f) * unit, c); }
+            y += 20f * unit; string press = "White line: the blade lands";
+            if (sim.labClickCount > 0) { Sim.LabClick click = sim.labClicks[sim.labClickCount - 1]; int ms = Mathf.RoundToInt(Mathf.Abs(click.off) * 1000f); press = "Last click: " + Verdicts[click.verdict] + (click.verdict == Sim.CLICK_TWICE ? "" : ", " + ms + " ms " + (click.off < 0f ? "before" : "after") + " it landed"); }
+            Label(left, y, press); y += line; Label(left, y, (sim.labFar > 0.5f ? "Thrown " + sim.labFar.ToString("0.0") + " m    " : "") + (sim.labHurt >= sim.rival.fighter_health ? "Enough to knock him out" : Mathf.RoundToInt(100f * sim.labHurt / sim.rival.fighter_health) + "% of his health")); y += line;
+            Label(left, y, "Best: " + sim.labBestHits + (sim.labBestHits == 1 ? " hit, " : " hits, ") + Mathf.RoundToInt(sim.labBestHurt) + " damage");
         }
 
         string toast = ""; float toastAge = 9f;
@@ -83,7 +103,7 @@ namespace SwordAndSpirit.Game
                 float x = (22f + i * 24f) * unit, size = 14f * unit;
                 Box(w * 0.5f - x - size, 22f * unit, size, size, i < sim.wins ? Gold : Dark); Box(w * 0.5f + x, 22f * unit, size, size, i < enemy.wins ? Gold : Dark);
             }
-            Words(sim, w, h, unit, 0); Words(enemy, w, h, unit, 1);
+            Words(sim, w, h, unit, 0); Words(enemy, w, h, unit, 1); if (sim.Testing() && !sim.mageMode) { DrawLab(sim, w, unit); }
             if (!enemy.fallen) { Follow(new Vector3(enemy.x, enemy.y + 2.15f, enemy.z), w, h, unit, enemy.health / enemy.fighter_health, enemy.Rules() ? enemy.guard / enemy.guard_max : -1f, enemy.winded); }
             if (sim.phase == Sim.READY) { Title(w, h, unit, sim.phaseT < sim.round_wait * 0.62f ? "Round " + (sim.wins + enemy.wins + 1) : "Ready"); }
             if (sim.phase == Sim.FIGHT && sim.phaseT < 0.7f) { Title(w, h, unit, "Fight!"); }

@@ -20,6 +20,7 @@ Everything works at the same time: pick up a controller and the words on screen 
 | Cut. Again as the blade lands to go on; too early, or twice, drops the combo | Left click | Left click | RT |
 | Finisher, at any point in a combo: goes through a guard, throws further the longer the combo | E. Hold A, D or S for left, right or below | Return or /, with an arrow | Y, with the left stick |
 | **He is on his back:** a leap, and a stab through the heart | E, close by | Return or / | Y |
+| Jump smash: down on the ground, sword first. Harder from higher up | Space, then E in the air | Right Option, then Return | A, then Y |
 | Thrust | Q | . | B |
 | Footwork: held as you swing | W steps in, nothing stays planted, S cuts while stepping back | Up, nothing, down | Left stick |
 | Guard | Hold right click | Hold right click | LT |
@@ -43,8 +44,9 @@ Everything works at the same time: pick up a controller and the words on screen 
 | Mage: cast. Point a star at the other mage to throw it at her | Left click | Left click | RT |
 | Mage: shield | Hold right click. Raise it just before a hit to throw the attacker back | The same | LT |
 | Practice, and back to the fight | P | P | Menu |
-| Practice: next partner. The enemy stands still, guards, swings on a beat, only finishes, punishes misses or fights; then the sandbag | T | O | D-pad up |
+| Practice: next partner. The enemy stands still, takes your combos, guards, swings on a beat, only finishes, punishes misses or fights; then the sandbag | T | O | D-pad up |
 | Practice with the sandbag: enemy spirits on, off | R | I | D-pad down |
+| **Combo test**, on and off: every hit, the damage and your timing | C | C | D-pad up, second partner |
 | Hide the help text | H | H | D-pad down |
 
 **Lefty.** L goes round three settings: right-handed, arrow keys, and arrow keys with the mouse buttons swapped. Choose the last one only if your computer does not already swap them. On a full-size keyboard, End also finishes, Delete thrusts, Page Down dashes, and right Control or 0 on the number pad jumps. The setting is `lefty` in `feel.txt`.

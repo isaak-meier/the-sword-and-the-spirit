@@ -12,11 +12,11 @@ public partial class Brain
     // A finisher is about to land on him: does he see it in time? Harder after a long combo, and when he is out of breath
     public int Answers(Sim me, Sim by)
     {
-        int kind = by.training; if (kind == Sim.STANDS || kind == Sim.SWINGS || kind == Sim.FINISHES) { return Sim.WRONG; }
+        int kind = by.training; if (kind == Sim.STANDS || kind == Sim.SWINGS || kind == Sim.FINISHES || kind == Sim.COMBOS) { return Sim.WRONG; }
         float chance = (0.12f + 0.62f * skill) * me.enemy_answers * System.MathF.Pow(0.80f, by.chain) * (me.winded ? 0.45f : 1.0f); if (me.stoneBase == 0) { chance = 0.12f + 0.62f * skill; }
         if (by.stabbing) { chance = chance * 0.7f; } if (Roll() > chance) { return Sim.WRONG; } return Roll() < 0.36f ? Sim.PARRIES : Sim.SLIPS;
     }
-    public bool Lands(Sim me) { return Roll() < 0.15f + 0.6f * skill; }
+    public bool Lands(Sim me) { if (me.rival != null && me.rival.Testing()) { return false; } return Roll() < 0.15f + 0.6f * skill; }
 
     Controls Duelist(Sim me, Sim r, float d, float high, bool man)
     {

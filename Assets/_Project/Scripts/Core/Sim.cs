@@ -269,6 +269,21 @@ public partial class Sim
     public float finish_breath = 20.0f; // skill: breath a finisher costs
     public float thrust_breath = 14.0f; // skill: breath a thrust costs
     public float dash_breath = 13.0f; // skill: breath a dash costs
+    public float jump_breath = 14.0f; // skill: breath a jump costs
+    public float smash_hurt = 56.0f; // skill: jump smash (jump, then the finisher): damage under the blade. The edge of it does half
+    public float smash_high = 34.0f; // skill: jump smash: extra damage from ten metres up. Lower gives a share of it
+    public float smash_reach = 2.8f; // skill: jump smash: how far from him the ground still hits, metres
+    public float smash_windup = 0.2f; // skill: jump smash: seconds in the air with the sword over his head
+    public float smash_hop = 4.0f; // skill: jump smash: the little lift at the start, metres per second
+    public float smash_speed = 24.0f; // skill: jump smash: how fast he comes down, metres per second
+    public float smash_leap = 6.0f; // skill: jump smash: from how far away he steers at the other one, metres
+    public float smash_drive = 11.0f; // skill: jump smash: how fast he can fly at him, metres per second
+    public float smash_knock = 7.0f; // skill: jump smash: how hard it throws him
+    public float smash_lift = 8.0f; // skill: jump smash: how high it throws him
+    public float smash_recovery = 0.55f; // skill: jump smash: seconds in the crouch afterwards. A miss takes longer
+    public float smash_breath = 18.0f; // skill: jump smash: breath it costs, on top of the jump
+    public float smash_block = 45.0f; // skill: jump smash: breath it costs to block one
+    public float super_breath = 35.0f; // skill: breath a fully charged super jump costs. A shorter one costs less
     public float block_recoil = 0.36f; // skill: seconds a cut that bounced off a guard holds you
     public float block_breath = 25.0f; // skill: breath a cut on your guard costs
     public float slip_breath = 6.0f; // skill: breath a dodge costs
@@ -277,7 +292,7 @@ public partial class Sim
     public float parry_breath = 45.0f; // skill: breath you win back with a parry
     public float breath_wait = 0.45f; // skill: seconds of rest before breath comes back
     public float breath_back = 36.0f; // skill: breath that comes back per second
-    public float winded_until = 30.0f; // skill: at zero you are out of breath: no cuts and no dashes until this much is back
+    public float winded_until = 30.0f; // skill: at zero you are out of breath: no cuts, dashes or jumps until this much is back
     public float dash_safe = 0.07f; // skill: seconds at the start of a dash in which nothing can hit you
     public float focus_time = 1.3f; // skill: seconds of calm in a standoff until your blade glints
     public float focus_power = 1.5f; // skill: how many times the damage the first cut after that does. 1 = no glint
@@ -541,6 +556,21 @@ public partial class Sim
         if (name == "finish_breath") { finish_breath = value; return true; }
         if (name == "thrust_breath") { thrust_breath = value; return true; }
         if (name == "dash_breath") { dash_breath = value; return true; }
+        if (name == "jump_breath") { jump_breath = value; return true; }
+        if (name == "smash_hurt") { smash_hurt = value; return true; }
+        if (name == "smash_high") { smash_high = value; return true; }
+        if (name == "smash_reach") { smash_reach = value; return true; }
+        if (name == "smash_windup") { smash_windup = value; return true; }
+        if (name == "smash_hop") { smash_hop = value; return true; }
+        if (name == "smash_speed") { smash_speed = value; return true; }
+        if (name == "smash_leap") { smash_leap = value; return true; }
+        if (name == "smash_drive") { smash_drive = value; return true; }
+        if (name == "smash_knock") { smash_knock = value; return true; }
+        if (name == "smash_lift") { smash_lift = value; return true; }
+        if (name == "smash_recovery") { smash_recovery = value; return true; }
+        if (name == "smash_breath") { smash_breath = value; return true; }
+        if (name == "smash_block") { smash_block = value; return true; }
+        if (name == "super_breath") { super_breath = value; return true; }
         if (name == "block_recoil") { block_recoil = value; return true; }
         if (name == "block_breath") { block_breath = value; return true; }
         if (name == "slip_breath") { slip_breath = value; return true; }
@@ -800,7 +830,7 @@ public partial class Sim
         else if (bufJump > 0.0f && jumpReady)
         {
             bufJump = 0.0f; blocking = false; jumping = true;
-            ClearQueue(); Enter(MOVE); vy = jump_speed; airT = coyote + 1.0f; events = events | EV_JUMP; ground = false;
+            ClearQueue(); Enter(MOVE); vy = jump_speed; airT = coyote + 1.0f; events = events | EV_JUMP; ground = false; Spend(jump_breath);
         }
         else if (link > 0 && state == CUT && Skilled() && Free())
         {
@@ -830,6 +860,7 @@ public partial class Sim
             else if (mag > 0.1f) { yaw = TurnTo(yaw, Deg(M.Atan2(wx, wz)), turn_rate * dt); }
         }
         else if (state == CUT && stabbing) { StepStab(dt); tx = vx; tz = vz; rate = 0.0f; }
+        else if (state == CUT && smashing) { StepSmash(dt); tx = vx; tz = vz; rate = 0.0f; }
         else if (state == KILL) { StepKill(dt); tx = vx; tz = vz; rate = 0.0f; }
         else if (state == CUT)
         {
@@ -883,7 +914,7 @@ public partial class Sim
             if (super && vy < -9.0f) { Slam(-vy); }
             else if (vy < -4.0f) { landT = 0.0f; events = events | EV_LAND; }
             super = false;
-            y = under; vy = 0.0f;
+            y = under; vy = 0.0f; if (state == CUT && smashing && !smashed) { Smash(); }
         }
         if (flung) { StepFlung(wx, wz, dt); }
         Walls();
@@ -892,8 +923,8 @@ public partial class Sim
         {
             SwingSound();
             if (!hurled && t >= Windup(cut) + Active(cut) * 0.4f) { Hurl(); }
-            if (!cutHit) { TryHit(); }
-            HitMagic(); HitRival(); if (state == CUT && Skilled()) { if (cut == OVERHEAD) { StepFinisher(rival); } if (state == CUT && !touched && (cutHit || foesCut != 0 || stonesCut != 0 || (bodyCut & 2) != 0)) { Touch(); } }
+            if (!cutHit && !smashing) { TryHit(); }
+            HitMagic(); HitRival(); if (state == CUT && Skilled()) { if (cut == OVERHEAD && !smashing) { StepFinisher(rival); } if (state == CUT && !touched && (cutHit || foesCut != 0 || stonesCut != 0 || (bodyCut & 2) != 0)) { Touch(); } }
             if (state == CUT && t >= (Skilled() ? EndOf() : Windup(cut) + Active(cut) + Recovery(cut))) { Enter(MOVE); }
         }
         if (BagOn()) { StepBag(dt); }
@@ -904,7 +935,7 @@ public partial class Sim
     // ---- Super jump ----
     public void Launch()
     {
-        float high = super_height * M.Max(super_least, charge); charging = false; blocking = false; charge = 0.0f; ClearQueue(); Enter(MOVE);
+        Spend(super_breath * M.Max(super_least, charge)); float high = super_height * M.Max(super_least, charge); charging = false; blocking = false; charge = 0.0f; ClearQueue(); Enter(MOVE);
         super = true; jumping = false; airT = coyote + 1.0f; airDash = false; vy = M.Sqrt(2.0f * super_gravity * high); y = under + 0.01f;
         AddShake(0.35f + high * 0.015f); events = events | EV_LAUNCH;
     }
@@ -918,12 +949,12 @@ public partial class Sim
     }
 
     // ---- Cuts ----
-    public float Windup(int k) { if (stabbing && k == OVERHEAD) { return stab_windup; } if (weapon == SPEAR) { return Of(k, jab_windup, longjab_windup, sweep_windup, throw_windup); } if (k == STRIKE3) { return third_windup; } if (linked && state == CUT && Skilled()) { return k == OVERHEAD ? finish_quick : Quick(k); } if (swordTell > 0.0f && k != STRIKE2) { return Quick(k) + swordTell; } return Quick(k); }
+    public float Windup(int k) { if (stabbing && k == OVERHEAD) { return stab_windup; } if (smashing && k == OVERHEAD) { return smash_windup; } if (weapon == SPEAR) { return Of(k, jab_windup, longjab_windup, sweep_windup, throw_windup); } if (k == STRIKE3) { return third_windup; } if (linked && state == CUT && Skilled()) { return k == OVERHEAD ? finish_quick : Quick(k); } if (swordTell > 0.0f && k != STRIKE2) { return Quick(k) + swordTell; } return Quick(k); }
     float Quick(int k) { if (k == OVERHEAD) { return over_windup; } if (k == THRUST) { return thrust_windup; } return side_windup; }
     public float Active(int k) { if (weapon == SPEAR) { return Of(k, jab_active, longjab_active, sweep_active, 0.10f); } if (k == STRIKE3) { return third_active; } if (k == OVERHEAD) { return over_active; } if (k == THRUST) { return thrust_active; } return side_active; }
     public float Recovery(int k) { return Skilled() && state == CUT && k == cut && !touched && t > Windup(k) + Active(k) ? Settle(k) + whiff_more + slipOpen : Settle(k); } // a miss takes longer to come back from
-    float Settle(int k) { if (stabbing && k == OVERHEAD) { return stab_recovery; } if (weapon == SPEAR) { return Of(k, jab_recovery, longjab_recovery, sweep_recovery, 0.40f); } if (k == STRIKE3) { return third_recovery; } if (k == OVERHEAD) { return over_recovery; } if (k == THRUST) { return thrust_recovery; } return side_recovery; }
-    public float CancelAt(int k) { if (stabbing && k == OVERHEAD) { return 1.0f; } if (weapon == SPEAR) { return Of(k, jab_cancel, longjab_cancel, sweep_cancel, 0.45f); } if (k == STRIKE3) { return third_cancel; } if (k == OVERHEAD) { return over_cancel; } if (k == THRUST) { return thrust_cancel; } return side_cancel; }
+    float Settle(int k) { if (stabbing && k == OVERHEAD) { return stab_recovery; } if (smashing && k == OVERHEAD) { return smash_recovery; } if (weapon == SPEAR) { return Of(k, jab_recovery, longjab_recovery, sweep_recovery, 0.40f); } if (k == STRIKE3) { return third_recovery; } if (k == OVERHEAD) { return over_recovery; } if (k == THRUST) { return thrust_recovery; } return side_recovery; }
+    public float CancelAt(int k) { if ((stabbing || smashing) && k == OVERHEAD) { return 1.0f; } if (weapon == SPEAR) { return Of(k, jab_cancel, longjab_cancel, sweep_cancel, 0.45f); } if (k == STRIKE3) { return third_cancel; } if (k == OVERHEAD) { return over_cancel; } if (k == THRUST) { return thrust_cancel; } return side_cancel; }
     public float Lunge(int k) { if (weapon == SPEAR) { return Of(k, jab_lunge, longjab_lunge, sweep_lunge, 2.5f); } if (k == STRIKE3) { return third_lunge; } if (k == OVERHEAD) { return over_lunge; } if (k == THRUST) { return thrust_lunge; } return side_lunge; }
     public float Reach(int k) { if (weapon == SPEAR) { return Of(k, jab_reach, longjab_reach, sweep_reach, 0.0f); } if (k == STRIKE3) { return third_reach; } if (k == OVERHEAD) { return over_reach; } if (k == THRUST) { return thrust_reach; } return side_reach; }
     public float Arc(int k) { if (k == STRIKE3) { return third_arc; } if (k == OVERHEAD) { return over_arc; } if (k == THRUST) { return thrust_arc; } return side_arc; }
@@ -1000,12 +1031,12 @@ public partial class Sim
         footing = stance; // what he holds as the cut starts decides, and stays decided until the next one
         if (kind == 0) { kind = TO_LEFT; if (lastSide == TO_LEFT) { kind = TO_RIGHT; } }
         if (kind == TO_LEFT || kind == TO_RIGHT) { lastSide = kind; }
-        cut = kind; cutHit = false; stonesCut = 0; foesCut = 0; bodyCut = 0; stabbing = kind == OVERHEAD && !on && StabReady(); Commit(kind, on);
+        cut = kind; cutHit = false; stonesCut = 0; foesCut = 0; bodyCut = 0; stabbing = kind == OVERHEAD && !on && StabReady(); smashing = kind == OVERHEAD && !on && SmashReady(); Commit(kind, on);
         dotCut = bufDot; swipeLock = false; cutRoll = 0.0f; cutAngle = 0.0f; if (kind == TO_LEFT) { cutAngle = 180.0f; }
         if (Angled() && IsSide(kind) && bufFlick > 0.0f) { SetAngle(bufAngle); }
         if (footing == RETREAT) { wx = M.Sin(Rad(camYaw)); wz = M.Cos(Rad(camYaw)); mag = 1.0f; } // stepping back, he cuts ahead of the camera, not the way he is walking
         if (dotCut) { AimCut(); } else { SteerCut(wx, wz, mag); }
-        PickStep(kind); Enter(CUT); if (stabbing) { StartStab(); }
+        PickStep(kind); Enter(CUT); if (stabbing) { StartStab(); } if (smashing) { StartSmash(); }
         swung = false;
     }
 

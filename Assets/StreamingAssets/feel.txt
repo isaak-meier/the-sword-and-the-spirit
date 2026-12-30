@@ -191,6 +191,8 @@ strike_breath = 10          # breath a cut costs. The full bar is guard_max
 finish_breath = 20          # breath a finisher costs
 thrust_breath = 14          # breath a thrust costs
 dash_breath = 13            # breath a dash costs
+jump_breath = 14            # breath a jump costs
+super_breath = 35           # breath a fully charged super jump costs. A shorter one costs less
 block_breath = 25           # breath a cut on your guard costs
 slip_breath = 6             # breath a dodge costs
 feint_breath = 5            # breath a feint costs
@@ -198,7 +200,7 @@ breath_hit = 4              # breath you win back with every hit
 parry_breath = 45           # breath you win back with a parry
 breath_wait = 0.45          # seconds of rest before breath comes back
 breath_back = 36            # breath that comes back per second
-winded_until = 30           # at zero you are out of breath: no cuts and no dashes until this much is back
+winded_until = 30           # at zero you are out of breath: no cuts, dashes or jumps until this much is back
 dash_safe = 0.07            # seconds at the start of a dash in which nothing can hit you
 block_recoil = 0.36         # seconds a cut that bounced off a guard holds you
 break_time = 1              # seconds a broken guard leaves you open
@@ -221,6 +223,21 @@ enemy_stabs = 1             # how often the enemy comes after you when you are o
 kill_time = 1.25            # neck slice: seconds from the blow to standing ready again
 kill_slow = 0.3             # neck slice: how fast time runs as the blade goes through. 1 = no slow motion
 kill_camera = 1             # how far the camera comes round to watch. 0 = it stays where it is
+
+# ---- Jump smash: jump, then the finisher ----
+smash_hurt = 56             # jump smash (jump, then the finisher): damage under the blade. The edge of it does half
+smash_high = 34             # jump smash: extra damage from ten metres up. Lower gives a share of it
+smash_reach = 2.8           # jump smash: how far from him the ground still hits, metres
+smash_windup = 0.2          # jump smash: seconds in the air with the sword over his head
+smash_hop = 4               # jump smash: the little lift at the start, metres per second
+smash_speed = 24            # jump smash: how fast he comes down, metres per second
+smash_leap = 6              # jump smash: from how far away he steers at the other one, metres
+smash_drive = 11            # jump smash: how fast he can fly at him, metres per second
+smash_knock = 7             # jump smash: how hard it throws him
+smash_lift = 8              # jump smash: how high it throws him
+smash_recovery = 0.55       # jump smash: seconds in the crouch afterwards. A miss takes longer
+smash_breath = 18           # jump smash: breath it costs, on top of the jump
+smash_block = 45            # jump smash: breath it costs to block one
 
 # ---- Guard ----
 block_move = 0.45           # share of run speed while blocking

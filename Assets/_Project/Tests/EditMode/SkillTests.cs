@@ -147,6 +147,40 @@ namespace SwordAndSpirit.Tests
         }
 
         [Test]
+        public void JumpingCostsBreathAndNeedsSome()
+        {
+            var (us, him) = Duel(8f); float full = us.guard; Step(us, him, new Controls { jump = true, jumpHeld = true }, 0); Step(us, him, new Controls { jumpHeld = true }, 0); Assert.That(us.y > us.under, Is.EqualTo(true)); Assert.That(us.guard, Is.EqualTo(full - us.jump_breath).Within(0.01));
+            (us, him) = Duel(8f); us.guard = 5f; Step(us, him, new Controls { jump = true }, 0); Step(us, him, new Controls(), 0); Assert.That(us.winded, Is.EqualTo(true)); for (int i = 0; i < 300 && !us.Grounded(); i++) { us.guard = 0f; Step(us, him, new Controls(), 0); }
+            us.guard = 0f; Assert.That(us.winded, Is.EqualTo(true)); Step(us, him, new Controls { jump = true, jumpHeld = true }, 0); Step(us, him, new Controls(), 0); Assert.That(us.Grounded(), Is.EqualTo(true));
+        }
+
+        [Test]
+        public void TheComboTestWritesDownEveryHit()
+        {
+            var (us, him) = Duel(1.7f); us.StartTraining(him, Sim.COMBOS); us.z = us.prevZ = -0.85f; him.z = him.prevZ = 0.85f; bool pressed = false; int wanted = 3; Go(us, him, new Controls { light = true });
+            for (int i = 0; i < 400 && !(us.labCount > 0 && !us.labLive); i++)
+            {
+                var c = new Controls(); if (us.touched && !pressed && us.touchAge >= 0.08f) { pressed = true; if (us.chain >= wanted) { c.heavy = true; } else { c.light = true; } } if (!us.touched) { pressed = false; } Go(us, him, c);
+            }
+            Assert.That(us.labCount, Is.EqualTo(4)); Assert.That(us.labHits[0].kind, Is.EqualTo(Sim.LAB_CUT)); Assert.That(us.labHits[3].kind, Is.EqualTo(Sim.LAB_FINISH)); Assert.That(us.labHurt > 100f, Is.EqualTo(true)); Assert.That(us.labFar > 4f, Is.EqualTo(true));
+            Assert.That(us.labClickCount, Is.EqualTo(3)); Assert.That(us.labClicks[0].verdict, Is.EqualTo(Sim.CLICK_GOOD)); Assert.That(us.labBestHits, Is.EqualTo(4));
+            float far = him.z - us.z; for (int i = 0; i < 400; i++) { Go(us, him, new Controls()); } Assert.That(System.Math.Abs(him.z - us.z), Is.LessThan(2.6)); Assert.That(us.guard, Is.EqualTo(us.guard_max)); // he comes back, and so does your breath
+        }
+
+        static void Go(Sim us, Sim him, Controls c) { us.Frame(c, 1f / 60f); us.noteCount = him.noteCount = 0; }
+
+        [Test]
+        public void AFinisherInTheAirSmashesTheGround()
+        {
+            foreach (int kind in new[] { Sim.STANDS, Sim.GUARDS }) { foreach (float far in new[] { 1.7f, 4f })
+            {
+                var (us, him) = Duel(4f); us.StartTraining(him, kind); us.z = us.prevZ = -far * 0.5f; him.z = him.prevZ = far * 0.5f; bool thrown = false, smashed = false;
+                for (int i = 0; i < 120; i++) { Go(us, him, new Controls { jump = i == 5, jumpHeld = i > 4 && i < 20, heavy = i == 14, moveY = i > 4 && i < 14 ? 1f : 0f }); thrown |= him.flung; smashed |= us.smashing; }
+                Assert.That(smashed, Is.EqualTo(true)); Assert.That(thrown, Is.EqualTo(kind == Sim.STANDS)); Assert.That(us.state, Is.EqualTo(Sim.MOVE)); Assert.That(us.Grounded(), Is.EqualTo(true)); Assert.That(him.guard < him.guard_max || kind == Sim.STANDS, Is.EqualTo(true));
+            } }
+        }
+
+        [Test]
         public void StandingOffSharpensTheBlade()
         {
             var (us, him) = Duel(4f); for (int i = 0; i < 240; i++) { Step(us, him, new Controls(), 0); } Assert.That(us.focused, Is.EqualTo(true)); Assert.That(us.tension, Is.EqualTo(1f).Within(0.01)); him.z = him.prevZ = us.z + 1.7f;
