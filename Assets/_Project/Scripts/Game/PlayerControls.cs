@@ -58,7 +58,7 @@ namespace SwordAndSpirit.Game
             else if ((k != null && k.anyKey.wasPressedThisFrame) || (m != null && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame || (Cursor.lockState == CursorLockMode.Locked && m.delta.ReadValue().sqrMagnitude > 30f)))) { UsingPad = false; }
         }
 
-        static bool Any(Gamepad g) => g.buttonSouth.isPressed || g.buttonEast.isPressed || g.buttonWest.isPressed || g.buttonNorth.isPressed || g.leftShoulder.isPressed || g.rightShoulder.isPressed || g.startButton.isPressed || g.selectButton.isPressed || g.dpad.ReadValue().sqrMagnitude > 0f;
+        static bool Any(Gamepad g) => g.buttonSouth.isPressed || g.buttonEast.isPressed || g.buttonWest.isPressed || g.buttonNorth.isPressed || g.rightStickButton.isPressed || g.leftShoulder.isPressed || g.rightShoulder.isPressed || g.startButton.isPressed || g.selectButton.isPressed || g.dpad.ReadValue().sqrMagnitude > 0f;
 
         public static Controls Read(Sim sim, float dt) { var c = new Controls(); ReadKeys(sim, ref c); ReadMouse(sim, ref c); ReadPad(sim, dt, ref c); return c; }
 
@@ -81,25 +81,23 @@ namespace SwordAndSpirit.Game
             float wheel = m.scroll.ReadValue().y; if (wheel != 0f) { c.spell = (sim.spell + (wheel < 0f ? 1 : Sim.SPELLS - 1)) % Sim.SPELLS + 1; }
         }
 
-        // The triggers and shoulders do what the face buttons do, so the right thumb never has to leave the camera to fight.
+        // Left trigger guards, right trigger strikes, whatever is in his hands, so the right thumb can stay on the camera. The shoulders change weapon or spell.
         static void ReadPad(Sim sim, float dt, ref Controls c)
         {
-            Gamepad g = Gamepad.current; if (g == null) { return; } c.pad = UsingPad; bool deadly = sim.doomer != null, mage = sim.mageMode, bow = !mage && sim.weapon == Sim.BOW, blade = !mage && !bow;
+            Gamepad g = Gamepad.current; if (g == null) { return; } c.pad = UsingPad; bool deadly = sim.doomer != null, mage = sim.mageMode, blade = !mage && sim.weapon != Sim.BOW;
             Vector2 move = DeadZone(g.leftStick.ReadUnprocessedValue()), look = DeadZone(g.rightStick.ReadUnprocessedValue());
             if (deadly) { move = OneWay(move); } // one way or another, never in between
             if (move.sqrMagnitude > 0f) { c.moveX = move.x; c.moveY = move.y; }
             if (look.sqrMagnitude > 0f) { c.lookX += look.x * look.magnitude * sim.stick_sens * dt; c.lookY += look.y * look.magnitude * sim.stick_sens * (deadly ? 1f : 0.6f) * dt; c.mouseLook = false; }
-            ButtonControl lt = g.leftTrigger, rt = g.rightTrigger, lb = g.leftShoulder, rb = g.rightShoulder;
+            ButtonControl guard = g.leftTrigger, strike = g.rightTrigger, dash = g.buttonWest, thrust = g.buttonEast, aim = g.rightStickButton; // the stick can be held down and still aim
 
-            c.light |= g.buttonWest.wasPressedThisFrame || (!mage && rb.wasPressedThisFrame) || ((mage || bow || deadly) && rt.wasPressedThisFrame);
-            c.lightHeld |= g.buttonWest.isPressed || (!mage && rb.isPressed) || ((mage || bow) && rt.isPressed);
-            c.heavy |= g.buttonNorth.wasPressedThisFrame || (blade && !deadly && rt.wasPressedThisFrame);
-            c.thrust |= blade && lt.wasPressedThisFrame; c.thrustHeld |= blade && lt.isPressed;
-            c.block |= lb.isPressed || ((bow || mage) && lt.isPressed);
-            c.dash |= g.buttonEast.wasPressedThisFrame; c.sink |= g.buttonEast.isPressed; c.jump |= g.buttonSouth.wasPressedThisFrame; c.jumpHeld |= g.buttonSouth.isPressed;
+            c.light |= strike.wasPressedThisFrame; c.lightHeld |= strike.isPressed; c.block |= guard.isPressed;
+            c.heavy |= g.buttonNorth.wasPressedThisFrame;
+            c.thrust |= blade && (thrust.wasPressedThisFrame || aim.wasPressedThisFrame); c.thrustHeld |= blade && (thrust.isPressed || aim.isPressed);
+            c.dash |= dash.wasPressedThisFrame; c.sink |= dash.isPressed; c.jump |= g.buttonSouth.wasPressedThisFrame; c.jumpHeld |= g.buttonSouth.isPressed;
             c.swap |= g.selectButton.wasPressedThisFrame; c.foes |= g.dpad.down.wasPressedThisFrame && !sim.Fighting();
 
-            int step = (g.dpad.right.wasPressedThisFrame || (mage && rb.wasPressedThisFrame) ? 1 : 0) - (g.dpad.left.wasPressedThisFrame ? 1 : 0); if (step == 0) { return; }
+            int step = (g.rightShoulder.wasPressedThisFrame || g.dpad.right.wasPressedThisFrame ? 1 : 0) - (g.leftShoulder.wasPressedThisFrame || g.dpad.left.wasPressedThisFrame ? 1 : 0); if (step == 0) { return; }
             if (mage) { c.spell = (sim.spell + step + Sim.SPELLS) % Sim.SPELLS + 1; } else { c.weapon = (sim.weapon - 1 + step + Sim.WEAPONS) % Sim.WEAPONS + 1; }
         }
 

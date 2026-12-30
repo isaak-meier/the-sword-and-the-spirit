@@ -17,31 +17,31 @@ Everything works at the same time: pick up a controller and the words on screen 
 | | Keyboard and mouse | Lefty (press L) | Xbox controller |
 | --- | --- | --- | --- |
 | Move, look | WASD, mouse | Arrow keys, mouse | Left stick, right stick |
-| Cut. Again as the blade lands to go on; too early, or twice, drops the combo | Left click | Left click | X or RB |
-| Finisher, at any point in a combo: goes through a guard, throws further the longer the combo | E. Hold A, D or S for left, right or below | Return or /, with an arrow | Y or RT, with the left stick |
-| **He is on his back:** a leap, and a stab through the heart | E, close by | Return or / | Y or RT |
-| Thrust | Q | . | LT |
+| Cut. Again as the blade lands to go on; too early, or twice, drops the combo | Left click | Left click | RT |
+| Finisher, at any point in a combo: goes through a guard, throws further the longer the combo | E. Hold A, D or S for left, right or below | Return or /, with an arrow | Y, with the left stick |
+| **He is on his back:** a leap, and a stab through the heart | E, close by | Return or / | Y |
+| Thrust | Q | . | B |
 | Footwork: held as you swing | W steps in, nothing stays planted, S cuts while stepping back | Up, nothing, down | Left stick |
-| Guard | Hold right click | Hold right click | LB |
-| Feint: take a swing back | Right click early in the swing | Right click | LB |
-| **When time slows:** parry | Move the crosshair onto the dot and click | The same | Right stick onto the dot, then X, RB or RT |
+| Guard | Hold right click | Hold right click | LT |
+| Feint: take a swing back | Right click early in the swing | Right click | LT |
+| **When time slows:** parry | Move the crosshair onto the dot and click | The same | Right stick onto the dot, then RT |
 | **When time slows:** dodge | W, A, S or D: whichever takes you away from the blade | Arrow keys | Flick the left stick |
-| Thrown: land on your feet | Space, Shift or right click just before the ground | Right Option, right Shift or right click | A, B or LB |
-| Dash | Left Shift | Right Shift | B |
+| Thrown: land on your feet | Space, Shift or right click just before the ground | Right Option, right Shift or right click | A, X or LT |
+| Dash | Left Shift | Right Shift | X |
 | Jump | Space, tap for a short hop | Right Option (or Space) | A |
-| Super jump | In guard, hold Space to charge, let go to launch. Hold it on the way down to glide | The same with right Option | LB and A |
-| **Weapon** | 1 sword, 2 bow, 3 spear | 8, 9, 0 | D-pad left, right |
+| Super jump | In guard, hold Space to charge, let go to launch. Hold it on the way down to glide | The same with right Option | LT and A |
+| **Weapon** | 1 sword, 2 bow, 3 spear | 8, 9, 0 | LB, RB |
 | Bow: quick shot, not very accurate | Left click | Left click | RT |
 | Bow: aim, draw, shoot | Hold right click, hold left click, let go of left click. Let go as it turns gold for a perfect shot | The same | Hold LT, hold RT, let go of RT |
-| Spear: jab, jab, long jab | Left click x3 | Left click x3 | X or RB |
-| Spear: spin to block | Hold right click | Hold right click | LB |
-| Spear: sweep the feet, through any guard | E | Return or / | Y or RT |
-| Spear: throw it | Q, or hold Q to aim and let go | . | LT, or hold LT to aim |
+| Spear: jab, jab, long jab | Left click x3 | Left click x3 | RT |
+| Spear: spin to block | Hold right click | Hold right click | LT |
+| Spear: sweep the feet, through any guard | E | Return or / | Y |
+| Spear: throw it | Q, or hold Q to aim and let go | . | B, or hold the right stick down to aim |
 | **Switch to the mage and back** | Tab | \ | View |
-| Mage: look, drift, up, down | Mouse, WASD, Space, Left Shift | Mouse, arrows, right Option, right Shift | Sticks, A, B |
-| Mage: pick a spell | 1 star, 2 stone, 3 spirit, or scroll | 8, 9, 0, or scroll | D-pad left, right, or RB |
-| Mage: cast. Point a star at the other mage to throw it at her | Left click | Left click | RT or X |
-| Mage: shield | Hold right click. Raise it just before a hit to throw the attacker back | The same | LB or LT |
+| Mage: look, drift, up, down | Mouse, WASD, Space, Left Shift | Mouse, arrows, right Option, right Shift | Sticks, A, X |
+| Mage: pick a spell | 1 star, 2 stone, 3 spirit, or scroll | 8, 9, 0, or scroll | LB, RB |
+| Mage: cast. Point a star at the other mage to throw it at her | Left click | Left click | RT |
+| Mage: shield | Hold right click. Raise it just before a hit to throw the attacker back | The same | LT |
 | Practice, and back to the fight | P | P | Menu |
 | Practice: next partner. The enemy stands still, guards, swings on a beat, only finishes, punishes misses or fights; then the sandbag | T | O | D-pad up |
 | Practice with the sandbag: enemy spirits on, off | R | I | D-pad down |
