@@ -40,9 +40,8 @@ Everything works at the same time: pick up a controller and the words on screen 
 | Spear: throw it | Q, or hold Q to aim and let go | . | B, or hold the right stick down to aim |
 | **Switch to the mage and back** | Tab | \ | View |
 | Mage: look, drift, up, down | Mouse, WASD, Space, Left Shift | Mouse, arrows, right Option, right Shift | Sticks, A, X |
-| Mage, pattern: draw a card from page 1, 2 or 3, or from all three | 1, 2, 3, 4 | 8, 9, 0, - | D-pad left, up, right, down |
-| Mage, queue: a page, then a card on it, until your hand is full | 1 to 3, then 1 to 4 | 8 to 0, then 8 to - | D-pad, then D-pad |
-| Mage: change between the two card systems and the old spells | V | V | Click the left stick |
+| Mage: turn the pages of the book | 1, 2, 3 | 8, 9, 0 | D-pad left, right |
+| Mage: choose a card on the page | The same number again, or scroll | The same number again, or scroll | D-pad up, down, or LB, RB |
 | Mage: cast | Left click | Left click | RT |
 | Mage: how tall a pillar, how long a wall | Hold left click and look up or down, or drag. Let go | The same | Hold RT |
 | Mage: send your minions to what you look at. Twice sets them free | E | Return or / | Y |

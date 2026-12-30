@@ -12,11 +12,12 @@ public class Grove
 
     public Grove()
     {
-        for (int i = 0; i < MOST; i++)
+        // Six limbs around the trunk. Each forks in two and reaches for the edge of the arena
+        buds[0].at = Sim.Vec(0.0f, 4.4f, 0.0f); buds[0].from = -1;
+        for (int i = 1; i < MOST; i++)
         {
-            float k = i / (MOST - 1.0f); float r = i == 0 ? 0.0f : 0.9f + 19.0f * System.MathF.Pow(k, 0.8f); float a = i * 2.39996f; Bud b = new Bud(); b.at = Sim.Vec(M.Sin(a) * r, i == 0 ? 3.6f : 5.2f + 8.0f * System.MathF.Pow(k, 0.55f) + 1.7f * M.Sin(i * 1.9f), M.Cos(a) * r); b.from = -1; float best = 999.0f;
-            for (int j = 0; j < i; j++) { V to = Sim.Sub(b.at, buds[j].at); float d = Sim.Len(to); float rj = M.Sqrt(buds[j].at.x * buds[j].at.x + buds[j].at.z * buds[j].at.z); if (rj <= r && d < best) { best = d; b.from = j; } }
-            buds[i] = b;
+            int limb = (i - 1) % 6; int rank = (i - 1) / 6; float k = rank / 9.0f; float way = rank % 2 == 0 ? 1.0f : -1.0f; float a = Sim.Rad(limb * 60.0f + 14.0f * M.Sin(limb * 2.1f) + way * (5.0f + 11.0f * k) + 16.0f * k); float r = 2.6f + 17.2f * System.MathF.Pow(k, 0.92f) + 0.7f * M.Sin(i * 2.7f);
+            Bud b = new Bud(); b.at = Sim.Vec(M.Sin(a) * r, 6.6f + 5.6f * System.MathF.Pow(k, 0.7f) + 1.5f * M.Sin(i * 1.9f), M.Cos(a) * r); b.from = rank == 0 ? 0 : rank == 1 ? i - 6 : i - 12; buds[i] = b;
         }
         Seed();
     }

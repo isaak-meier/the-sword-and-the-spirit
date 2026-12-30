@@ -27,7 +27,8 @@ public struct Controls
     public bool block; public bool jumpHeld; public bool lightHeld; public bool thrustHeld; // held
     public bool swap; public int spell; public int weapon; // weapon = 1 sword, 2 bow, 3 spear, 0 = no change. swap = change character. spell = 1, 2 or 3 to pick one, 0 = no change
     public bool foes;                            // turn enemy spirits on or off
-    public int card;                             // the mage: 1 to 4, a pattern or a page or a card on it. 0 = none
+    public int card; public int cardStep; public int cardOn; // cardOn = the next one on this page.
+                                                 // the mage: open page 1 to 3, 0 = none. cardStep = one card on or back
     public bool sink;                            // held: the mage drifts down
     public bool pad;                             // a controller is in use
     public bool mouseLook;                       // look came from a mouse (the no-dot mode reads flicks from it)
@@ -113,10 +114,7 @@ public partial class Sim
     public float ward_regen = 18.0f; // mage's shield: strength regained per second
     public float ward_cost = 24.0f; // mage's shield: strength lost per hit it stops
     public float ward_perfect = 0.25f; // mage's shield: seconds after raising it that throw the attacker back
-    public float card_system = 1.0f; // the mage's cards. 1 = pattern: name three cards, one of them comes up. 2 = queue: pick a hand, then cast it in that order. 0 = the old three spells. V switches while you play
-    public float card_queue = 3.0f; // queue: how many cards you pick before you can cast, 1 to 5
-    public float pattern_power = 1.5f; // pattern: how many times as strong a card from the mixed pattern (4) is
-    public float card_every = 0.35f; // seconds between two cards
+    public float card_every = 0.25f; // seconds between two spells
     public float mana_max = 100.0f; // most mana she can hold
     public float mana_start = 60.0f; // mana at the start of a round
     public float mana_trickle = 1.0f; // mana that comes back by itself, per second. The rest comes from the tree
@@ -496,9 +494,6 @@ public partial class Sim
         if (name == "third_reach") { third_reach = value; return true; }
         if (name == "third_arc") { third_arc = value; return true; }
         if (name == "third_damage") { third_damage = value; return true; }
-        if (name == "card_system") { card_system = value; return true; }
-        if (name == "card_queue") { card_queue = value; return true; }
-        if (name == "pattern_power") { pattern_power = value; return true; }
         if (name == "card_every") { card_every = value; return true; }
         if (name == "mana_max") { mana_max = value; return true; }
         if (name == "mana_start") { mana_start = value; return true; }
@@ -835,7 +830,7 @@ public partial class Sim
         tempo = Pace(dt); bank = bank + dt * tempo;
         while (bank >= TICK)
         {
-            if (Fighting()) { StepTeams(held, mageHeld); } else { Step(held); StepMage(mageHeld, TICK); } mageHeld.light = false; mageHeld.spell = 0; mageHeld.heavy = false; mageHeld.thrust = false; mageHeld.card = 0;
+            if (Fighting()) { StepTeams(held, mageHeld); } else { Step(held); StepMage(mageHeld, TICK); } mageHeld.light = false; mageHeld.spell = 0; mageHeld.heavy = false; mageHeld.thrust = false; mageHeld.card = 0; mageHeld.cardStep = 0; mageHeld.cardOn = 0;
             held.light = false; held.heavy = false; held.thrust = false; held.dash = false; held.jump = false; held.weapon = 0;
             bank = bank - TICK;
         }

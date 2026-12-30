@@ -19,7 +19,7 @@ namespace SwordAndSpirit.Presentation
 
         [Header("Mage")]
         public Mesh mage, mageSleeve, mageHand, spellBook, spellPage, spirit;
-        public Texture2D spellPages;
+        public Texture2D spellPages, cardFaces;
 
         [Header("Materials")]
         public Material character, prop, stone, floor, bannerCloth, sky, effects;

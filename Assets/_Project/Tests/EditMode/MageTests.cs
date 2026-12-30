@@ -6,9 +6,9 @@ namespace SwordAndSpirit.Tests
     /// <summary>The mage's cards, her mana, the spirit tree, her minions and the mark she jumps to.</summary>
     public class MageTests
     {
-        static (Sim us, Sim him) Pair(int cards = Sim.LINED)
+        static (Sim us, Sim him) Pair()
         {
-            var us = new Sim { card_system = cards, partner_helps = 0f, round_wait = 0f }; var him = new Sim { card_system = cards }; us.Start(); him.Start(); us.StartTraining(him, Sim.STANDS); us.SwapTo(true); us.mana = 100f; us.tree_reach = 0f; him.mageOut = true; us.x = us.prevX = 9f; return (us, him);
+            var us = new Sim { partner_helps = 0f, round_wait = 0f }; var him = new Sim(); us.Start(); him.Start(); us.StartTraining(him, Sim.STANDS); us.SwapTo(true); us.mana = 100f; us.tree_reach = 0f; him.mageOut = true; us.x = us.prevX = 9f; return (us, him);
         }
         static void Go(Sim us, Sim him, Controls c, int frames = 1) { for (int i = 0; i < frames; i++) { us.Frame(c, 1f / 60f); us.noteCount = him.noteCount = 0; } }
 
@@ -17,29 +17,23 @@ namespace SwordAndSpirit.Tests
         {
             float dx = x - us.mageX, dz = z - us.mageZ; us.mageYaw = (float)(System.Math.Atan2(dx, dz) * 57.29578); us.magePitch = (float)(System.Math.Atan2(us.mageY, System.Math.Sqrt(dx * dx + dz * dz)) * 57.29578);
         }
-        // Fills her hand with one card, whatever system
-        static void Hold(Sim us, int kind) { us.card_queue = 1f; us.hand[0] = kind; us.handCount = 1; us.handNext = 0; }
+        // Puts one spell in her hand
+        static void Hold(Sim us, int kind) { us.spell = Sim.PageOf(kind); us.picked[us.spell] = System.Array.IndexOf(Sim.Pages[us.spell], kind); }
         static void Cast(Sim us, Sim him, int kind, float x, float z) { Go(us, him, new Controls()); Hold(us, kind); Aim(us, x, z); Go(us, him, new Controls()); Hold(us, kind); Go(us, him, new Controls { light = true }); }
         static int Count(Sim him, int kind) { int n = 0; foreach (Foe f in him.foes) { if (f.on && f.kind == kind) { n++; } } return n; }
 
         [Test]
-        public void AHandIsPickedFirstAndThenCastInThatOrder()
+        public void AnySpellIsAtMostAFewKeysAway()
         {
-            var (us, him) = Pair(); us.card_queue = 3f; Go(us, him, new Controls()); foreach (int key in new[] { 1, 2, 3, 1, 1 }) { Go(us, him, new Controls { card = key }); } Assert.That(us.Card(), Is.EqualTo(Sim.NO_CARD)); // two and a half cards
-            Go(us, him, new Controls { card = 1 }); Assert.That(us.handCount, Is.EqualTo(3)); int[] want = { Sim.LANCE, Sim.SWORDMAN, Sim.STAR }; Aim(us, 3f, 0f);
-            foreach (int kind in want) { Assert.That(us.Card(), Is.EqualTo(kind)); Go(us, him, new Controls { card = 2 }); Assert.That(us.handCount, Is.EqualTo(3)); Go(us, him, new Controls { light = true }); Go(us, him, new Controls(), 40); }
-            Assert.That(us.handCount, Is.EqualTo(0)); Assert.That(us.mana, Is.LessThan(100 - us.lance_mana - us.swordman_mana - us.star_mana + 4));
+            var (us, him) = Pair(); Go(us, him, new Controls()); Assert.That(us.Card(), Is.EqualTo(Sim.STAR));
+            foreach (var (key, kind) in new[] { (1, Sim.LANCE), (1, Sim.COMET), (1, Sim.STAR), (2, Sim.PILLAR), (2, Sim.WALL), (3, Sim.SWORDMAN), (3, Sim.BOWMAN), (2, Sim.WALL), (1, Sim.STAR) }) { Go(us, him, new Controls { card = key }); Go(us, him, new Controls()); Assert.That(us.Card(), Is.EqualTo(kind)); }
+            var seen = new System.Collections.Generic.HashSet<int>(); for (int i = 0; i < 10; i++) { seen.Add(us.Card()); Go(us, him, new Controls { cardStep = 1 }); } Assert.That(seen.Count, Is.EqualTo(10)); Assert.That(us.Card(), Is.EqualTo(Sim.STAR)); Go(us, him, new Controls { cardStep = -1 }); Assert.That(us.Card(), Is.EqualTo(Sim.BIRD));
         }
 
         [Test]
-        public void APatternBringsUpOneOfItsCards()
+        public void TheSameSpellGoesOnAsLongAsTheManaLasts()
         {
-            for (int page = 1; page <= 4; page++)
-            {
-                var seen = new System.Collections.Generic.HashSet<int>(); var (us, him) = Pair(Sim.PATTERN); Go(us, him, new Controls());
-                for (int i = 0; i < 60; i++) { us.handCount = 0; Go(us, him, new Controls { card = page }); int k = us.Card(); seen.Add(k); if (page < 4) { Assert.That(Sim.PageOf(k), Is.EqualTo(page - 1)); } Assert.That(us.lucky, Is.EqualTo(page == 4)); }
-                Assert.That(seen.Count >= 3, Is.EqualTo(true));
-            }
+            var (us, him) = Pair(); us.mana_trickle = 0f; Aim(us, -9f, 0f); int cast = 0; for (int i = 0; i < 1200; i++) { float had = us.mana; Go(us, him, new Controls { light = i % 5 == 0 }); if (us.mana < had) { cast++; } } Assert.That(cast, Is.EqualTo((int)(100f / us.star_mana))); Assert.That(us.Card(), Is.EqualTo(Sim.STAR));
         }
 
         [Test]
@@ -120,7 +114,7 @@ namespace SwordAndSpirit.Tests
         {
             for (uint seed = 1; seed <= 4; seed++)
             {
-                var us = new Sim { card_system = 1f, autoplay = true }; var him = new Sim { card_system = 1f }; us.Start(); him.Start(); us.StartMatch(him); us.brain.Seed(seed); him.brain.Seed(seed + 50u); int most = 0; int i = 0; for (; i < 60 * 400 && !us.matchOver; i++) { us.Frame(new Controls(), 1f / 60f); us.noteCount = him.noteCount = 0; most = System.Math.Max(most, us.tree.open); Assert.That(float.IsNaN(us.mageX + him.mageX + us.x + him.x), Is.EqualTo(false)); }
+                var us = new Sim { autoplay = true }; var him = new Sim(); us.Start(); him.Start(); us.StartMatch(him); us.brain.Seed(seed); him.brain.Seed(seed + 50u); int most = 0; int i = 0; for (; i < 60 * 400 && !us.matchOver; i++) { us.Frame(new Controls(), 1f / 60f); us.noteCount = him.noteCount = 0; most = System.Math.Max(most, us.tree.open); Assert.That(float.IsNaN(us.mageX + him.mageX + us.x + him.x), Is.EqualTo(false)); }
                 Assert.That(us.matchOver, Is.EqualTo(true)); Assert.That(most > Grove.FIRST + 3, Is.EqualTo(true));
             }
         }

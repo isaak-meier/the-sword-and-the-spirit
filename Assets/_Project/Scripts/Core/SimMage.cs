@@ -35,9 +35,9 @@ public partial class Sim
 
     Controls MageInput(Controls c, float dt)
     {
-        Controls h = mageHeld; h.moveX = 0.0f; h.moveY = 0.0f; h.jumpHeld = false; h.sink = false; h.block = false; h.lightHeld = false; h.thrustHeld = false; if (!mageMode) { h.light = false; h.heavy = false; h.thrust = false; h.card = 0; holding = false; return h; }
+        Controls h = mageHeld; h.moveX = 0.0f; h.moveY = 0.0f; h.jumpHeld = false; h.sink = false; h.block = false; h.lightHeld = false; h.thrustHeld = false; if (!mageMode) { h.light = false; h.heavy = false; h.thrust = false; h.card = 0; h.cardStep = 0; h.cardOn = 0; holding = false; return h; }
         if (holding && Card() == PILLAR) { holdHigh = holdHigh + c.lookY * pillar_sens; c.lookY = 0.0f; c.lookX = 0.0f; } // while she shapes a pillar, looking up makes it taller
-        h.lightHeld = c.lightHeld; h.heavy = h.heavy || c.heavy; h.thrust = h.thrust || c.thrust; h.thrustHeld = c.thrustHeld; if (c.card > 0) { h.card = c.card; }
+        h.lightHeld = c.lightHeld; h.heavy = h.heavy || c.heavy; h.thrust = h.thrust || c.thrust; h.thrustHeld = c.thrustHeld; if (c.card > 0) { h.card = c.card; } if (c.cardStep != 0) { h.cardStep = c.cardStep; } if (c.cardOn != 0) { h.cardOn = c.cardOn; }
         mageYaw = Wrap(mageYaw + c.lookX); magePitch = Clamp(magePitch - c.lookY, -60.0f, 86.0f);
         h.moveX = c.moveX; h.moveY = c.moveY; h.jumpHeld = c.jumpHeld; h.sink = c.sink; h.block = c.block; h.light = h.light || c.light; if (c.spell > 0) { h.spell = c.spell; }
         return h;

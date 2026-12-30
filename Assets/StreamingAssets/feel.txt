@@ -268,10 +268,7 @@ spirit_damage = 3           # spirit: per headbutt
 spirit_every = 1.2          # spirit: seconds between casts
 
 # ---- Mage's cards, mana, minions and the spirit tree ----
-card_system = 1             # the mage's cards. 1 = pattern: name three cards, one of them comes up. 2 = queue: pick a hand, then cast it in that order. 0 = the old three spells. V switches while you play
-card_queue = 3              # queue: how many cards you pick before you can cast, 1 to 5
-pattern_power = 1.5         # pattern: how many times as strong a card from the mixed pattern (4) is
-card_every = 0.35           # seconds between two cards
+card_every = 0.25           # seconds between two spells
 mana_max = 100              # most mana she can hold
 mana_start = 60             # mana at the start of a round
 mana_trickle = 1.0          # mana that comes back by itself, per second. The rest comes from the tree

@@ -104,7 +104,7 @@ namespace SwordAndSpirit.Game
                 if (n.kind == Sim.NOTE_PIERCE) { Play("hit_heavy", at, 1f, 0.94f, true); }
                 if (n.kind == Sim.NOTE_SPUN) { Play("spear_spin", at, 0.9f * team); }
                 if (n.kind == Sim.NOTE_RETURN && mine) { Play("spear_back", at, 0.9f); }
-                if (n.kind == Sim.NOTE_CARD && mine) { Play("page", at, 0.9f, 1.15f); Play("on_time", at, 0.6f, 1f + 0.5f * k, false, true); }
+                if (n.kind == Sim.NOTE_CARD && mine) { Play("on_time", at, 0.45f, 1f + 0.5f * k, false, true); }
                 if (n.kind == Sim.NOTE_DRY && mine) { Play("dropped", at, 0.8f, 0.8f, false, true); }
                 if (n.kind == Sim.NOTE_MANA) { Play("glint", at, mine ? 0.8f : 0.4f, 1.1f + 0.3f * k, false, mine); }
                 if (n.kind == Sim.NOTE_LANCE) { Play("bow_perfect", at, 0.9f * team, 1.1f, true); }

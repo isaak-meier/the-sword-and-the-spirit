@@ -3,13 +3,13 @@ using UnityEngine;
 
 namespace SwordAndSpirit.Presentation
 {
-    /// <summary>Everything the mage's cards bring into the arena, and the two things only a mage sees: the spirit tree and the marks.</summary>
+    /// <summary>Everything the mage's cards bring into the arena, and the marks only a mage sees. The tree has a view of its own.</summary>
     public class MagicView
     {
         class Minion { public Transform body, blade, bow; public readonly Transform[] wings = new Transform[2]; public Material skin; }
-        static readonly Color Bark = new Color32(0xD8, 0xFB, 0xF0, 255), BarkShade = new Color32(0x6F, 0xB4, 0xD6, 255), Blossom = new Color(1f, 0.62f, 0.86f), Rich = new Color(1f, 0.86f, 0.45f), Danger = new Color(1f, 0.22f, 0.26f);
+        static readonly Color Danger = new Color(1f, 0.22f, 0.26f);
 
-        readonly ArtSet art; readonly bool enemy; readonly Color attackers; readonly GlowSheet glow; readonly Transform tree, boulder; readonly Mesh wood; readonly Vector3[] points, normals; float shown = -1f; readonly Minion[] minions = new Minion[28 - Sim.OLD_FOES]; Vector3 roll;
+        readonly ArtSet art; readonly bool enemy; readonly Color attackers; readonly GlowSheet glow; readonly Transform boulder; readonly TreeView tree; readonly Minion[] minions = new Minion[28 - Sim.OLD_FOES]; Vector3 roll;
 
         /// <param name="ghost">the body of a minion in this team's list of attackers</param>
         public MagicView(ArtSet art, Mesh ghost, Color attackers, Transform parent, bool enemy)
@@ -19,38 +19,8 @@ namespace SwordAndSpirit.Presentation
             var stone = new PropBuilder(); stone.Round(new[] { -0.95f, -0.80f, -0.35f, 0.30f, 0.78f, 0.95f }, new[] { 0f, 0.55f, 0.98f, 0.92f, 0.50f, 0f }, new Color32(0xE0, 0x8A, 0x62, 255), new Color32(0x8C, 0x4A, 0x5C, 255), 7);
             boulder = Convert.Piece("Boulder", stone.Done("Boulder"), art.prop, parent); boulder.gameObject.SetActive(false); if (enemy) { return; }
 
-            // One mesh for the whole tree: a curved tube for every branch, and roots
-            var skin = new Material(art.prop) { name = "Spirit bark" }; skin.SetFloat("_Glow", 0.35f); skin.SetColor("_GlowColour", new Color(0.62f, 1f, 0.90f)); int count = (Grove.MOST + Roots) * (Rings + 1) * Sides; points = new Vector3[count]; normals = new Vector3[count];
-            var lit = new Color[count]; var rg = new Vector2[count]; var b = new Vector2[count]; var triangles = new int[(Grove.MOST + Roots) * Rings * Sides * 6]; int at = 0; for (int i = 0; i < count; i++) { lit[i] = Bark; rg[i] = new Vector2(BarkShade.r, BarkShade.g); b[i] = new Vector2(BarkShade.b, 0f); }
-            for (int n = 0; n < Grove.MOST + Roots; n++) { for (int k = 0; k < Rings; k++) { for (int e = 0; e < Sides; e++) { int p = (n * (Rings + 1) + k) * Sides, q = p + Sides, f = (e + 1) % Sides; foreach (int v in new[] { p + e, q + e, p + f, p + f, q + e, q + f }) { triangles[at++] = v; } } } }
-            wood = new Mesh { name = "Spirit tree" }; wood.MarkDynamic(); wood.vertices = points; wood.normals = normals; wood.colors = lit; wood.SetUVs(0, new Vector2[count]); wood.SetUVs(1, rg); wood.SetUVs(2, b); wood.triangles = triangles; wood.bounds = new Bounds(Vector3.zero, Vector3.one * 100f);
-            tree = Convert.Piece("Spirit tree", wood, skin, parent); tree.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; tree.gameObject.SetActive(false);
+            tree = new TreeView(art, parent);
         }
-
-        const int Rings = 7, Sides = 6, Roots = 6;
-
-        // A tube from one place to another by way of a third, thinner towards its end. grown = how much of it is there
-        void Tube(int n, Vector3 from, Vector3 by, Vector3 to, float thick, float thin, float grown)
-        {
-            Vector3 last = Vector3.zero; for (int k = 0; k <= Rings; k++)
-            {
-                float u = grown * k / Rings; Vector3 at = Vector3.Lerp(Vector3.Lerp(from, by, u), Vector3.Lerp(by, to, u), u), way = Vector3.Lerp(by - from, to - by, u).normalized, side = Vector3.Cross(way, Mathf.Abs(way.y) > 0.94f ? Vector3.forward : Vector3.up).normalized, up = Vector3.Cross(side, way); float r = grown < 0.02f ? 0f : k == Rings ? 0f : Mathf.Lerp(thick, thin, u) * (0.35f + 0.65f * grown); if (k == Rings) { r = thin * 0.5f * grown; } last = at;
-                for (int e = 0; e < Sides; e++) { float a = e * Mathf.PI * 2f / Sides; Vector3 out_ = side * Mathf.Cos(a) + up * Mathf.Sin(a); int v = (n * (Rings + 1) + k) * Sides + e; points[v] = at + out_ * r; normals[v] = out_; }
-            }
-        }
-
-        void Grow(Grove g)
-        {
-            float now = g.open; for (int i = 0; i < g.open; i++) { now += g.buds[i].grown; } if (now == shown) { return; } shown = now; float size = g.Size();
-            for (int i = 0; i < Grove.MOST; i++)
-            {
-                Bud b = g.buds[i]; float grown = i < g.open ? b.grown : 0f; Vector3 from = b.from < 0 ? Vector3.zero : g.buds[b.from].at.ToUnity(), to = b.at.ToUnity(), way = to - from; float thin = Thick(i + 14, size) * 0.8f;
-                Tube(i, from, b.from < 0 ? new Vector3(0.35f, 1.8f, -0.2f) : from + way * 0.5f + Vector3.up * (0.24f * way.magnitude) + new Vector3(Mathf.Sin(i * 2.1f), 0f, Mathf.Cos(i * 1.3f)) * (0.12f * way.magnitude), to, b.from < 0 ? 0.22f + 0.75f * size : Mathf.Min(Thick(i, size), 0.14f + 0.28f * size), b.from < 0 ? 0.14f + 0.45f * size : thin, grown);
-            }
-            for (int i = 0; i < Roots; i++) { float a = i * 1.047f + 0.4f, l = 0.7f + 3.6f * size + 0.5f * Mathf.Sin(i * 2.7f) * size; var out_ = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)); Tube(Grove.MOST + i, Vector3.up * (0.5f + 0.8f * size), out_ * (l * 0.35f) + Vector3.up * 0.12f, out_ * l - Vector3.up * 0.1f, 0.12f + 0.36f * size, 0.03f, 1f); }
-            wood.vertices = points; wood.normals = normals;
-        }
-        static float Thick(int i, float size) { return Mathf.Lerp(0.12f, 0.035f, i / 34f) * (1f + 1.0f * size); }
 
         Minion Make(Mesh ghost, Transform parent)
         {
@@ -66,7 +36,7 @@ namespace SwordAndSpirit.Presentation
             glow.Begin(view); float time = Time.time; bool mage = sim.mageMode && sim.swoop > 0.5f;
             for (int i = 0; i < minions.Length; i++) { Draw(minions[i], sim.foes[Sim.OLD_FOES + i], i, time); }
             foreach (Bolt b in sim.bolts) { if (b.on) { Vector3 at = b.at.ToUnity(), way = b.v.ToUnity().normalized; glow.Streak(at - way * 0.75f, at + way * 0.25f, 0.06f, attackers, 1f); glow.Billboard(at + way * 0.2f, 0.14f, Color.white, 0.9f, Glow.Soft); } }
-            Stone(sim, dt); Cracks(sim, time); Beam(sim); if (!enemy) { Tree(sim, mage, time); if (sim.Magic() && sim.mageMode) { Aim(sim, time); Marks(sim, time); } }
+            Stone(sim, dt); Cracks(sim, time); Beam(sim); if (!enemy) { tree.Draw(sim, mage && sim.Magic(), glow, view, time, dt); if (sim.Magic() && sim.mageMode) { Aim(sim, time); Marks(sim, time); } }
             glow.End();
         }
 
@@ -105,7 +75,7 @@ namespace SwordAndSpirit.Presentation
         // ---- What she is about to do ----
         void Aim(Sim sim, float time)
         {
-            int kind = sim.boulder.on ? Sim.BOULDER : sim.Card(); if (kind == Sim.NO_CARD) { Vector3 rest = sim.starSpot.ToUnity() + Vector3.up * 0.04f; glow.Flat(rest, Vector3.right * 0.5f, Vector3.forward * 0.5f, Color.white, 0.45f, Glow.Shockwave, 0f); return; }
+            int kind = sim.boulder.on ? Sim.BOULDER : sim.Card();
             Color c = art.spells[Sim.PageOf(kind)]; bool can = sim.mana >= sim.Price() || sim.boulder.on; if (!can) { c = Color.Lerp(c, Color.gray, 0.8f); } float strong = can ? 0.9f : 0.4f; Vector3 spot = Sim.PageOf(kind) == 0 || kind == Sim.BOULDER ? sim.starSpot.ToUnity() : new Vector3(sim.spotX, 0f, sim.spotZ); float beat = 1f + 0.03f * Mathf.Sin(time * 4f);
             if (sim.aimMage && (kind == Sim.STAR || kind == Sim.LANCE || kind == Sim.BOULDER)) { glow.Billboard(new Vector3(sim.rival.mageX, sim.rival.mageY - 0.7f, sim.rival.mageZ), 1.9f * beat, c, strong, Glow.MagicCircle, time * 1.2f); return; }
             if (sim.holding && kind == Sim.PILLAR)
@@ -132,17 +102,5 @@ namespace SwordAndSpirit.Presentation
         }
         void Rune(Vector3 at, Color c, float time, float pace) { float r = 1.05f + 0.05f * Mathf.Sin(time * pace); glow.Billboard(at, r, c, 0.9f, Glow.MagicCircle, time * 0.7f); glow.Flat(at + Vector3.down * 0.9f, Vector3.right * r, Vector3.forward * r, c, 0.8f, Glow.MagicCircle, -time); glow.Billboard(at, 0.5f, c, 0.6f, Glow.Soft); }
 
-        // ---- The tree ----
-        void Tree(Sim sim, bool seen, float time)
-        {
-            seen = seen && sim.Magic(); if (tree.gameObject.activeSelf != seen) { tree.gameObject.SetActive(seen); } if (!seen) { return; } Grove g = sim.tree; Grow(g);
-            for (int i = 0; i < Grove.MOST; i++)
-            {
-                Bud b = g.buds[i]; if (i >= g.open) { break; } Vector3 to = b.at.ToUnity(); if (b.grown < 1f) { continue; }
-                Color c = g.Fresh(i) ? Rich : Blossom; bool ripe = b.fruit >= 1f; float r = (0.12f + 0.26f * b.fruit) * (ripe ? 1f + 0.12f * Mathf.Sin(time * 3f + i) : 1f); glow.Billboard(to, r * 2.4f, c, ripe ? 0.65f : 0.15f, Glow.Soft); glow.Billboard(to, r * 1.5f, ripe ? c : BarkShade, ripe ? 1f : 0.35f, Glow.Flash, i + time * 0.4f); if (ripe) { glow.Billboard(to, r * 0.55f, Color.white, 0.9f, Glow.Soft); }
-                if (ripe) { glow.Flat(new Vector3(to.x, 0.05f, to.z), Vector3.right * 0.7f, Vector3.forward * 0.7f, c, 0.35f, Glow.Shockwave, 0f); }
-            }
-            if (sim.feeding >= 0) { Vector3 at = g.buds[sim.feeding].at.ToUnity(), her = sim.MageHand().ToUnity(); float k = sim.feedT / sim.tree_time; for (int i = 0; i < 6; i++) { float a = Mathf.Repeat(i / 6f + time * 1.8f, 1f); Vector3 p = Vector3.Lerp(at, her, a * a) + new Vector3(Mathf.Sin(a * 9f + i), Mathf.Cos(a * 7f + i), 0f) * (0.35f * (1f - a)); glow.Billboard(p, 0.17f * (1.2f - a), Rich, 1f, Glow.Flash, time * 5f + i); } glow.Billboard(at, 1.6f - k, Rich, 0.8f, Glow.Shockwave); }
-        }
     }
 }

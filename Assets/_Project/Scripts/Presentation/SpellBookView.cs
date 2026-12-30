@@ -37,7 +37,7 @@ namespace SwordAndSpirit.Presentation
 
         /// <param name="turned">0 to 1: how far she has got with turning from one spell to the other</param>
         /// <param name="wind">0 to 1: a spell is leaving her hand, and the loose sheets feel it</param>
-        public void Draw(int from, int to, float turned, float wind, float time, float dt)
+        public void Draw(int from, int to, float turned, float wind, float time, float dt, bool cards = false)
         {
             bool moving = turned < 1f && from != to, forward = to > from; if (!moving) { from = to; }
             Write(left, -1, 2 * (moving && forward ? from : to)); Write(right, 2 * (moving && !forward ? from : to) + 1, -1);
@@ -49,7 +49,7 @@ namespace SwordAndSpirit.Presentation
             Shape(right, 0f, 0f, 15f + 3f * Mathf.Sin(time * 0.9f) + 14f * gust, 0.004f); // the page she reads lifts a little at its outer edge
             for (int i = 0; i < loose.Length; i++)
             {
-                Vector4 l = Stray[i]; float t = time * l.z + l.w, stir = Mathf.Sin(t) + 0.5f * Mathf.Sin(t * 2.3f + 1f), shiver = gust * Mathf.Sin(time * 23f + l.w);
+                Vector4 l = Stray[i]; if (cards) { l.x = i % 2 == 0 ? 0.035f + 0.012f * i : 0.965f - 0.012f * i; l.y *= 0.3f; } float t = time * l.z + l.w, stir = Mathf.Sin(t) + 0.5f * Mathf.Sin(t * 2.3f + 1f), shiver = gust * Mathf.Sin(time * 23f + l.w);
                 Shape(loose[i], l.x + 0.008f * stir + 0.05f * gust * (0.5f - l.x) + 0.006f * shiver, l.y * 0.25f + 3f * shiver, l.y + 5f * Mathf.Sin(t * 1.3f) + 16f * gust * Mathf.Sign(l.y), 0.0035f * Mathf.Sin(t * 0.9f));
             }
         }

@@ -30,10 +30,8 @@ namespace SwordAndSpirit.Game
         public static string Spells => Pick("1 2 3 or scroll: pick a spell", "8 9 0 or scroll: pick a spell", "LB, RB: pick a spell", "L1, R1: pick a spell");
         public static string Sides => Pick("Hold A, D or S", "Hold left, right or down", "Stick left, right or down", "Stick left, right or down");
 
-        public static string Cards => Pick("1 2 3 4", "8 9 0 -", "D-pad", "D-pad");
-        public static string CardMode => Pick("V", "V", "Left stick click", "L3");
-        /// <summary>The key for a page, a pattern or a card.</summary>
-        public static string CardKey(int i) => Pad ? i == 0 ? "\u2190" : i == 1 ? "\u2191" : i == 2 ? "\u2192" : "\u2193" : Left ? i == 0 ? "8" : i == 1 ? "9" : i == 2 ? "0" : "-" : (i + 1).ToString();
+        public static string PageKeys => Pick("1 2 3: turn to a page, again for its next card", "8 9 0: turn to a page, again for its next card", "D-pad left, right: turn the page", "D-pad left, right: turn the page");
+        public static string AllCards => Pick("Scroll: next card", "Scroll: next card", "D-pad up, down or LB, RB: choose a card", "D-pad up, down or L1, R1: choose a card");
 
         /// <summary>The number in front of a weapon or a spell. A controller has none.</summary>
         public static string Slot(int i) => Pad ? "" : (Left ? i == 0 ? "8" : i == 1 ? "9" : "0" : (i + 1).ToString()) + "  ";

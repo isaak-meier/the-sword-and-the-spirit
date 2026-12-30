@@ -39,7 +39,7 @@ namespace SwordAndSpirit.Presentation
         };
 
         Transform eyes, book, figure, leftSleeve, rightSleeve; HandRig left, right; GlowSheet glow; ArtSet art;
-        SpellBookView spells;
+        SpellBookView spells; CardView cards; float reading;
         Vector3 lag; float lastYaw, lastPitch, figureYaw, raised; int turnedFrom;
 
         /// <param name="hands">false for a mage nobody here looks through the eyes of</param>
@@ -51,7 +51,7 @@ namespace SwordAndSpirit.Presentation
 
             // Left: the book lies open on her palm, thumb and little finger holding the pages
             book = new GameObject("Book").transform; book.SetParent(eyes, false);
-            spells = new SpellBookView(art, book);
+            spells = new SpellBookView(art, book); cards = new CardView(art, book);
             left = new HandRig("Left hand", art, book, true);
             left.Set(Reading);
             leftSleeve = Sleeve();
@@ -93,9 +93,11 @@ namespace SwordAndSpirit.Presentation
             var sway = new Vector3(0.006f * Mathf.Sin(time * 0.9f), 0.008f * Mathf.Sin(time * 1.3f + 0.6f), 0f) + lag + Vector3.down * (0.5f * (1f - enter));
 
             float turnAge = sim.spellT, flip = Mathf.Clamp01(turnAge / 0.38f), cast = Mathf.Clamp01(1f - Mathf.Abs(sim.castT - 0.22f) / 0.45f);
-            book.localPosition = new Vector3(-0.27f, -0.175f + 0.015f * cast, 0.56f) + sway * 0.8f; book.localScale = Vector3.one * 0.86f;
-            book.localRotation = Quaternion.Euler(-40f - 4f * cast, 14f, 5f + 1.5f * Mathf.Sin(time * 0.8f));
-            spells.Draw(turnedFrom, sim.spell, flip, cast * cast, time, dt); if (flip >= 1f) { turnedFrom = sim.spell; }
+            // While she chooses, the book comes up so the cards can be read. Then it sinks out of the way
+            bool deck = sim.Magic(); reading = Mathf.Lerp(reading, deck && Mathf.Min(sim.pickT, turnAge) < 1.3f && !sim.warding ? 1f : 0f, 1f - Mathf.Exp(-9f * dt)); Vector3 rest = deck ? Vector3.Lerp(new Vector3(-0.27f, -0.205f, 0.55f), new Vector3(-0.17f, -0.125f, 0.47f), reading) : new Vector3(-0.27f, -0.175f, 0.56f);
+            book.localPosition = rest + Vector3.up * (0.015f * cast) + sway * 0.8f; book.localScale = Vector3.one * 0.86f;
+            book.localRotation = Quaternion.Euler((deck ? -52f : -40f) - 4f * cast, 14f - 5f * reading, 5f - 3f * reading + 1.5f * Mathf.Sin(time * 0.8f));
+            spells.Draw(turnedFrom, sim.spell, flip, cast * cast, time, dt, deck); int page = turnedFrom; if (flip >= 1f) { turnedFrom = sim.spell; }
 
             int casts = Sim.PageOf(sim.castKind); HandPose pose = Gesture(casts, sim.castT); pose.at += sway;
             if (flip < 1f && sim.castT > 0.7f) { pose = HandPose.Mix(pose, new HandPose(-0.02f, -0.17f, 0.46f, -20f, -46f, 20f, 0.15f, 0.40f, 0.55f, 0.6f, 0.45f), Mathf.Sin(flip * Mathf.PI)); } // she turns the page herself
@@ -104,12 +106,14 @@ namespace SwordAndSpirit.Presentation
             right.Set(pose);
             PlaceSleeve(rightSleeve, right.Root, new Vector3(0.40f, -0.52f, 0.02f)); PlaceSleeve(leftSleeve, left.Root, new Vector3(-0.42f, -0.62f, 0.06f));
 
+            cards.Draw(sim, glow, page, flip, eyes, right.PalmCentre, time, dt);
+
             // The drawing on the page glows in the colour of the spell, and so does the hand that casts it
             Color colour = art.spells[sim.spell], casting = art.spells[casts];
             SpellBookView.Circle(out Vector3 mark, out Vector3 across, out Vector3 along);
             if (raised > 0.02f) { DrawWard(sim, view, sway, time); }
-            float ready = sim.Magic() ? sim.Card() != Sim.NO_CARD && sim.mana >= sim.Price() ? 1f : 0.35f : sim.ready[sim.spell] <= 0f ? 1f : 0.45f;
-            glow.Flat(book.TransformPoint(mark), book.TransformVector(across), book.TransformVector(along), colour, Mathf.Clamp01(flip * 2f - 1f) * (0.55f * ready + 0.45f * cast), Glow.MagicCircle, time * 0.5f);
+            float ready = sim.Magic() ? sim.mana >= sim.Price() ? 1f : 0.35f : sim.ready[sim.spell] <= 0f ? 1f : 0.45f;
+            if (!deck) { glow.Flat(book.TransformPoint(mark), book.TransformVector(across), book.TransformVector(along), colour, Mathf.Clamp01(flip * 2f - 1f) * (0.55f * ready + 0.45f * cast), Glow.MagicCircle, time * 0.5f); }
             if (sim.castT < 0.75f)
             {
                 float light = Mathf.Clamp01(sim.castT / 0.1f) * Mathf.Clamp01((0.75f - sim.castT) / 0.35f);
