@@ -288,11 +288,19 @@ chain_most = 8              # how many cards a chain can hold, 12 at the most
 mana_max = 100              # most mana she can hold
 mana_start = 60             # mana at the start of a round
 mana_trickle = 1.0          # mana that comes back by itself, per second. The rest comes from the tree
-tree_mana = 14              # spirit tree: mana in a blossom. The newest ones hold half as much again
-tree_reach = 3.6            # spirit tree: how close she has to float to a blossom, metres
-tree_time = 0.45            # spirit tree: seconds to drink one
-tree_step = 8               # spirit tree: mana taken before it grows another branch. Lower = grows faster
-tree_back = 11              # spirit tree: seconds until a blossom opens again. Longer every time
+dive_dots = 3               # spirit tree: dots in the little game inside it, at the start. One more after three branches, and another after seven
+dive_mana = 15              # spirit tree: mana for a dot hit just as its ring closes. Close to it gives 70%, roughly 40%
+dive_least = 10             # spirit tree: mana she comes out with even if she missed every dot
+dive_below = 0.8            # spirit tree: she only goes in with less than this share of her mana, so she does not fall in by accident
+dive_reach = 3              # spirit tree: how close to a portal pulls her in, metres
+dive_first = 0.95           # spirit tree: seconds until the first dot has to be hit
+dive_beat = 0.46            # spirit tree: seconds from one dot to the next. Lower = faster
+dive_ring = 0.75            # spirit tree: seconds a ring takes to close. Lower = harder
+dive_size = 0.13            # spirit tree: how big the dots are. 1 = half the height of the screen
+dive_perfect = 0.055        # spirit tree: perfect = at most this many seconds early or late
+dive_good = 0.11            # spirit tree: the same for good
+dive_okay = 0.19            # spirit tree: the same for a click that still counts
+dive_sens = 0.03            # spirit tree: how fast you point in there
 star_mana = 8               # mana: star
 lance_mana = 14             # mana: lance
 comet_mana = 30             # mana: comet

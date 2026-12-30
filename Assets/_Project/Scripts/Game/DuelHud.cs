@@ -201,6 +201,7 @@ namespace SwordAndSpirit.Game
         // A small bar over the enemy's head, or a marker at the edge of the screen when he is out of sight
         void Follow(Vector3 at, float w, float h, float unit, float full, float breath, bool winded)
         {
+            if (me.Mage && me.team.Inside()) { return; }
             Vector3 p = me.camera.WorldToViewportPoint(at); bool off = p.z < 0f || p.x < 0.02f || p.x > 0.98f || p.y < 0.03f || p.y > 0.97f;
             if (!off) { float wide = 74f * unit; Meter(p.x * w - wide * 0.5f, (1f - p.y) * h, wide, 5f * unit, unit * 0.6f, full, full, false, Theirs); if (breath >= 0f) { Meter(p.x * w - wide * 0.5f, (1f - p.y) * h + 9f * unit, wide, 3f * unit, unit * 0.6f, breath, breath, false, winded && Mathf.Repeat(Time.unscaledTime * 5f, 1f) > 0.4f ? Color.white : Teal); } return; }
             float x = (p.x - 0.5f) * 2f, y = (p.y - 0.5f) * 2f; if (p.z < 0f) { x = -x; y = -1f; } float far = Mathf.Max(Mathf.Abs(x), Mathf.Abs(y), 0.01f); Spot(w, h, x / far * 0.94f * w / h, y / far * 0.90f, 20f * unit, Theirs);
@@ -268,13 +269,15 @@ namespace SwordAndSpirit.Game
             if (!help) { return; }
             Panel(unit, sim, Prompts.PageKeys + "    " + Prompts.AllCards + "    " + Prompts.Light + " cast. Hold it for a pillar's height or a wall's length",
                 Prompts.Link + ": add the card to your chain, or " + Prompts.LinkFast + "    " + Prompts.Unlink + ": take one off, hold for all    " + Prompts.Light + ": the next one, hold to let them all go",
-                Prompts.Guard + " shield    " + Prompts.Move + " drift    " + Prompts.Jump + " up    " + Prompts.Dash + " down    Mana: fly up to the blossoms on the spirit tree. Gold ones hold the most, and they open further and further out",
+                Prompts.Guard + " shield    " + Prompts.Move + " drift    " + Prompts.Jump + " up    " + Prompts.Dash + " down    Mana: fly close to a portal on the spirit tree, and click each dot as its ring closes",
                 Prompts.Finish + " sends minions to what you look at, twice sets them free. On an enemy mark it lays a trap    " + Prompts.Swap + (sim.Shared() ? ": trade places" : ": swordsman") + Extra(sim));
         }
 
         void DrawMage(Sim sim, float w, float h, float unit)
         {
-            Spot(w, h, 0f, 0f, 7f * unit, Color.white);
+            if (sim.dive == Sim.PLAYING) { DrawDots(sim, w, h, unit); } float white = sim.DiveWhite(); if (white > 0f) { Box(0f, 0f, w, h, new Color(0.80f, 0.98f, 1f, white)); } if (sim.dive == Sim.PLAYING || sim.dive == Sim.GOING_IN) { return; }
+            if (sim.dive == Sim.COMING_OUT || sim.lastDive < 0.9f) { float left = sim.dive == Sim.COMING_OUT ? Mathf.Clamp01(sim.diveT * 6f) : Mathf.Clamp01((0.9f - sim.lastDive) * 3f); Title(w * 0.5f, h * 0.34f, unit, "+" + Mathf.RoundToInt(sim.diveMana) + " mana", 46f, new Color(0.62f, 0.92f, 1f), left, true); if (sim.diveFull) { Title(w * 0.5f, h * 0.34f + 46f * unit, unit, "Not one missed!", 22f, Gold, left, true); } }
+            Spot(w, h, 0f, 0f, 7f * unit, Color.white); DrawGate(sim, w, h, unit);
             float hurt = Mathf.Clamp01(1f - sim.mageHurt / 0.6f); if (sim.downT > 0f) { hurt = Mathf.Max(hurt, 0.35f); }
             Edges(w, h, hurt);
             if (sim.mageOut) { Label(w * 0.5f - 130f * unit, h * 0.5f + 30f * unit, "Out for this round. " + Prompts.Swap + ": play the swordsman"); } else if (sim.downT > 0f) { Label(w * 0.5f - 60f * unit, h * 0.5f + 30f * unit, "Knocked down!"); }
@@ -422,6 +425,59 @@ namespace SwordAndSpirit.Game
             GUI.color = new Color(0f, 0f, 0f, 0.6f * c.a); GUI.DrawTexture(new Rect(px - big * 0.5f, py - big * 0.5f, big, big), dot);
             GUI.color = c; GUI.DrawTexture(new Rect(px - size * 0.5f, py - size * 0.5f, size, size), dot);
             GUI.color = Color.white;
+        }
+
+        static Texture2D MakeRing()
+        {
+            const int Size = 256; var picture = new Texture2D(Size, Size, TextureFormat.RGBA32, true); var all = new Color[Size * Size]; float middle = (Size - 1) * 0.5f;
+            for (int y = 0; y < Size; y++) { for (int x = 0; x < Size; x++) { float r = new Vector2(x - middle, y - middle).magnitude; all[y * Size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(middle - 0.5f - r) * Mathf.Clamp01(r - middle * 0.88f)); } } picture.SetPixels(all); picture.Apply(); return picture;
+        }
+
+        static Texture2D MakeDisc()
+        {
+            const int Size = 256; var picture = new Texture2D(Size, Size, TextureFormat.RGBA32, true); var all = new Color[Size * Size]; float middle = (Size - 1) * 0.5f;
+            for (int y = 0; y < Size; y++) { for (int x = 0; x < Size; x++) { float r = new Vector2(x - middle, y - middle).magnitude, light = 0.72f + 0.28f * y / Size; all[y * Size + x] = new Color(light, light, light, Mathf.Clamp01(middle - 0.5f - r)); } } picture.SetPixels(all); picture.Apply(); return picture;
+        }
+
+        // ---- Inside the spirit tree ----
+        static Texture2D ringPicture, discPicture; static readonly Color[] DotInk = { new Color(0.20f, 0.72f, 0.80f), new Color(0.62f, 0.42f, 0.95f), new Color(0.95f, 0.45f, 0.62f), new Color(0.98f, 0.66f, 0.25f), new Color(0.36f, 0.78f, 0.46f) };
+        static readonly string[] Grades = { "Missed", "Okay", "Good", "Perfect" }; readonly Vector2[] tail = new Vector2[10]; int tailAt;
+
+        static void Round(Texture2D picture, float x, float y, float r, Color c) { GUI.color = c; GUI.DrawTexture(new Rect(x - r, y - r, r * 2f, r * 2f), picture); GUI.color = Color.white; }
+
+        // Dots with numbers. The ring round each one closes on it, and that is when to click
+        void DrawDots(Sim sim, float w, float h, float unit)
+        {
+            if (ringPicture == null) { ringPicture = MakeRing(); discPicture = MakeDisc(); } float half = h * 0.5f, r = sim.dive_size * half * 0.92f, t = sim.diveT; Vector2 At(int i) => new Vector2(w * 0.5f + sim.dots[i].x * half, half - sim.dots[i].y * half); float There(int i) => Mathf.Clamp01((t - sim.dots[i].when + sim.dive_ring + 0.30f) / 0.18f);
+            // Little steps from each dot to the next
+            for (int i = sim.dotNext; i + 1 < sim.dotCount; i++) { Vector2 a = At(i), b = At(i + 1); float l = (b - a).magnitude, there = There(i + 1) * 0.55f; int steps = Mathf.Max(1, (int)(l / (22f * unit))); for (int k = 0; k <= steps; k++) { float u = k / (float)steps; if (u * l < r * 1.25f || (1f - u) * l < r * 1.25f) { continue; } Vector2 p = Vector2.Lerp(a, b, u); Round(discPicture, p.x, p.y, 3.2f * unit, new Color(1f, 1f, 1f, there)); } }
+            for (int i = sim.dotCount - 1; i >= 0; i--)
+            {
+                Dot d = sim.dots[i]; Vector2 p = At(i); Color ink = DotInk[i % DotInk.Length];
+                if (d.done)
+                {
+                    float age = t - d.doneT; if (age > 0.55f) { continue; } float gone = Mathf.Clamp01(age / 0.22f), fade = 1f - gone; bool hit = d.grade > Sim.NOTHIT; Color said = d.grade == Sim.PERFECT ? Gold : hit ? Color.white : new Color(1f, 0.55f, 0.55f);
+                    if (hit) { Round(discPicture, p.x, p.y, r * (1f + 0.35f * gone), new Color(1f, 1f, 1f, 0.75f * fade)); Round(ringPicture, p.x, p.y, r * (1.1f + 1.1f * gone), new Color(said.r, said.g, said.b, fade)); } else { ink.a = 0.45f * fade; Round(discPicture, p.x, p.y, r * (1f - 0.25f * gone), ink); }
+                    Title(p.x, p.y - r * (1.45f + 0.5f * gone), unit, Grades[d.grade], d.grade == Sim.PERFECT ? 30f : 24f, said, Mathf.Clamp01((0.55f - age) * 5f), true); continue;
+                }
+                float there = There(i); if (there <= 0f) { continue; } float left = Mathf.Clamp01((d.when - t) / sim.dive_ring); bool next = i == sim.dotNext; float strong = there * (next ? 1f : 0.80f);
+                Round(discPicture, p.x, p.y, r * 1.10f, new Color(1f, 1f, 1f, 0.95f * strong)); Round(discPicture, p.x, p.y, r * 0.97f, new Color(0.07f, 0.06f, 0.18f, strong)); ink.a = strong; Round(discPicture, p.x, p.y, r * 0.86f, ink); Title(p.x, p.y, unit, (i + 1).ToString(), 34f * (sim.dive_size / 0.13f), Color.white, strong, true);
+                Color close = Color.Lerp(Color.white, Gold, 1f - left); close.a = strong; Round(ringPicture, p.x, p.y, r * (1.12f + 2.1f * left), close);
+            }
+            // Where she points, with a short tail
+            var me_ = new Vector2(w * 0.5f + sim.diveX * half, half - sim.diveY * half); if (Event.current.type == EventType.Repaint) { tailAt = (tailAt + 1) % tail.Length; tail[tailAt] = me_; if (t < 0.05f) { for (int i = 0; i < tail.Length; i++) { tail[i] = me_; } } }
+            for (int i = tail.Length - 1; i >= 0; i--) { Vector2 p = tail[(tailAt - i + tail.Length * 2) % tail.Length]; float k = 1f - i / (float)tail.Length; Round(discPicture, p.x, p.y, 9f * unit * k, new Color(1f, 0.90f, 0.45f, 0.30f * k)); } Round(discPicture, me_.x, me_.y, 14f * unit, new Color(0.07f, 0.06f, 0.18f, 0.85f)); Round(discPicture, me_.x, me_.y, 11f * unit, Gold); Round(discPicture, me_.x, me_.y, 5f * unit, Color.white);
+            if (dives < 4 || help) { Title(w * 0.5f, h * 0.10f, unit, "Click each dot as its ring closes", 24f, Color.white, 0.95f, true); } Title(w * 0.5f, h * 0.93f, unit, "+" + Mathf.RoundToInt(sim.diveMana) + " mana", 28f, new Color(0.62f, 0.92f, 1f), sim.diveMana > 0f ? 1f : 0.4f, true); if (!diving) { diving = true; dives++; }
+        }
+
+        int dives; bool diving;
+
+        // Short of mana, she sees where the nearest way into the tree is
+        void DrawGate(Sim sim, float w, float h, float unit)
+        {
+            diving = false; if (!sim.Magic() || !sim.Thirsty() || sim.Inside() || sim.mageOut || sim.downT > 0f) { return; } int gate = sim.NearestPortal(out float _); float need = Mathf.Clamp01(1.25f - 1.2f * sim.mana / Mathf.Max(1f, sim.mana_max * sim.dive_below)); if (gate < 0) { if (sim.mana < 30f) { Title(w * 0.5f, h - 186f * unit, unit, "No portal is open. Somebody is in the tree", 18f, new Color(0.75f, 0.92f, 1f), 0.8f, true); } return; }
+            V v = sim.tree.At(gate); Vector3 p = me.camera.WorldToViewportPoint(new Vector3(v.x, v.y, v.z)); Color c = new Color(0.55f, 0.92f, 1f, 0.35f + 0.65f * need); if (p.z > 0f && p.x > 0.03f && p.x < 0.97f && p.y > 0.04f && p.y < 0.96f) { Title(p.x * w, (1f - p.y) * h - 40f * unit, unit, "Mana", 20f, c, c.a, true); return; }
+            float x = (p.x - 0.5f) * 2f, y = (p.y - 0.5f) * 2f; if (p.z < 0f) { x = -x; y = -1f; } float far = Mathf.Max(Mathf.Abs(x), Mathf.Abs(y), 0.01f), sx = x / far * 0.90f, sy = y / far * 0.84f; Spot(w, h, sx * w / h, sy, 22f * unit, c); Title(w * 0.5f + sx * w * 0.5f, h * 0.5f - sy * h * 0.5f - 26f * unit, unit, "Mana", 18f, c, c.a, true);
         }
 
         static Texture2D MakeDot()

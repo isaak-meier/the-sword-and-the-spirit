@@ -34,10 +34,10 @@ public partial class Brain
         if (plan == LEAP) { return Leap(me, r, c); }
         // Who to go for: usually the other swordsman; a spirit that is close; or their mage while she lies on the ground
         float gx = r.x; float gz = r.z; bool man = true; float d = Flat(gx - me.x, gz - me.z);
-        if (r.downT > 1.0f && !r.mageOut && r.mageY < 2.0f) { float m = Flat(r.mageX - me.x, r.mageZ - me.z); if (m < 12.0f && m < d * 1.6f) { gx = r.mageX; gz = r.mageZ; d = m; man = false; } }
+        if (r.downT > 1.0f && r.MageHere() && r.mageY < 2.0f) { float m = Flat(r.mageX - me.x, r.mageZ - me.z); if (m < 12.0f && m < d * 1.6f) { gx = r.mageX; gz = r.mageZ; d = m; man = false; } }
         for (int i = 0; i < me.foes.Length; i++) { Foe f = me.foes[i]; if (!f.on || f.hunter) { continue; } float m = Flat(f.at.x - me.x, f.at.z - me.z); if (m < 2.8f && m < d - 1.0f) { gx = f.at.x; gz = f.at.z; d = m; man = false; } }
         float to = Sim.Deg(M.Atan2(gx - me.x, gz - me.z)); me.camYaw = Sim.TurnTo(me.camYaw, to, 420.0f * dt); float high = man ? r.y - me.y : 0.0f;
-        if (me.Skilled()) { if (man && leapT <= 0.0f && !r.mageOut && r.downT <= 0.0f && mood == WAIT && me.state == Sim.MOVE && me.Grounded() && d > 3.2f && Flat(r.mageX - me.x, r.mageZ - me.z) < 15.0f) { leapT = Roll(12.0f, 20.0f); if (Roll() < 0.6f) { LeapNow(me); return Leap(me, r, c); } } return Climb(me, r, d, man, dt) ? Leap(me, r, c) : Duelist(me, r, d, high, man); }
+        if (me.Skilled()) { if (man && leapT <= 0.0f && r.MageHere() && r.downT <= 0.0f && mood == WAIT && me.state == Sim.MOVE && me.Grounded() && d > 3.2f && Flat(r.mageX - me.x, r.mageZ - me.z) < 15.0f) { leapT = Roll(12.0f, 20.0f); if (Roll() < 0.6f) { LeapNow(me); return Leap(me, r, c); } } return Climb(me, r, d, man, dt) ? Leap(me, r, c) : Duelist(me, r, d, high, man); }
 
         // The end of his combo, or a blow that bounced off: hit back
         if (man && d < 3.1f && me.state == Sim.MOVE && plan == GUARD && (r.state == Sim.STUN || r.state == Sim.REBOUND || (r.state == Sim.CUT && r.t > r.Windup(r.cut) + r.Active(r.cut) + 0.03f && r.cut != Sim.STRIKE1)) && Roll() < (3.0f + 9.0f * skill) * dt) { plan = STRIKE; blows = 3; left = 1.0f; counter = true; pressed = 9.0f; }
@@ -73,7 +73,7 @@ public partial class Brain
     {
         side = Roll() < 0.5f ? -1.0f : 1.0f; float a = Roll(); float push = 0.42f + 0.33f * skill; counter = false;
         if (man && d < 4.2f && Roll() < pressure * (0.45f + 0.75f * skill) && me.guard > 30.0f) { plan = GUARD; left = Roll(0.6f, 1.2f); return; } // he keeps swinging: let him
-        if (man && leapT <= 0.0f && !r.mageOut && r.downT <= 0.0f && d > 3.2f && Flat(r.mageX - me.x, r.mageZ - me.z) < 15.0f)
+        if (man && leapT <= 0.0f && r.MageHere() && r.downT <= 0.0f && d > 3.2f && Flat(r.mageX - me.x, r.mageZ - me.z) < 15.0f)
         {
             leapT = Roll(9.0f, 15.0f); if (a < 0.8f) { LeapNow(me); return; }
         }
@@ -186,7 +186,7 @@ public partial class Brain
     // ---- The mage ----
     public Controls Cast(Sim me)
     {
-        Controls c = new Controls(); Sim r = me.rival; float dt = Sim.TICK; castIn = castIn - dt; drift = drift + dt; if (me.mageOut || me.downT > 0.0f) { goalSet = false; return c; }
+        Controls c = new Controls(); Sim r = me.rival; float dt = Sim.TICK; castIn = castIn - dt; drift = drift + dt; if (me.Inside()) { goalSet = false; return Dots(me); } if (me.mageOut || me.downT > 0.0f) { goalSet = false; return c; }
 
         // She keeps to her own side and never stops drifting
         float home = me.stoneBase == 0 ? 180.0f : 0.0f; float a = Sim.Rad(home + 46.0f * M.Sin(drift * 0.23f) + 14.0f * M.Sin(drift * 0.71f)); float far = Sim.ARENA_R * 0.55f; float wx = M.Sin(a) * far - me.mageX; float wz = M.Cos(a) * far - me.mageZ;
@@ -195,8 +195,8 @@ public partial class Brain
         // Short of mana, she goes and gets some
         if (me.Magic())
         {
-            thirsty = me.mana < 32.0f || (thirsty && me.mana < 70.0f); int bud = -1; float far_ = 999.0f; if (thirsty) { for (int i = 0; i < me.tree.open; i++) { Bud b = me.tree.buds[i]; if (b.fruit < 0.9f) { continue; } float e = Flat(b.at.x - me.mageX, b.at.z - me.mageZ) + (b.at.z * (me.stoneBase == 0 ? 1.0f : -1.0f) > 6.0f ? 8.0f : 0.0f); if (e < far_) { far_ = e; bud = i; } } }
-            if (bud >= 0) { wx = (me.tree.buds[bud].at.x - me.mageX) * 2.0f; wz = (me.tree.buds[bud].at.z - me.mageZ) * 2.0f; }
+            thirsty = me.mana < 34.0f || (thirsty && me.Thirsty()); int gate = -1; float least = 999.0f; if (thirsty) { for (int i = 0; i < Grove.PORTALS; i++) { if (!me.tree.Ready(i, me.stoneBase == 0 ? 0 : 1)) { continue; } V p = me.tree.At(i); float e = Flat(p.x - me.mageX, p.z - me.mageZ) + (p.z * (me.stoneBase == 0 ? 1.0f : -1.0f) > 8.0f ? 5.0f : 0.0f); if (e < least) { least = e; gate = i; } } }
+            if (gate >= 0) { V p = me.tree.At(gate); wx = (p.x - me.mageX) * 2.0f; wz = (p.z - me.mageZ) * 2.0f; }
             MindMarks(me, r, dt);
         }
 
@@ -247,7 +247,7 @@ public partial class Brain
         float miss = (1.15f - skill) * 2.0f; float lead = 0.55f + me.spellTell; float b = Roll() * 6.28f; float off = Roll() * miss; goalY = 0.0f;
         goalX = r.x + r.vx * lead * 0.6f + M.Sin(b) * off; goalZ = r.z + r.vz * lead * 0.6f + M.Cos(b) * off; want = Sim.STAR; if (r.under > 1.4f && a > 0.3f) { goalX = r.x + M.Sin(b) * off * 0.5f; goalY = r.under + 0.9f; goalZ = r.z + M.Cos(b) * off * 0.5f; return; }
         if (a < 0.22f && around < 2) { want = Sim.SPIRIT; goalX = (r.x + me.x) * 0.5f + M.Sin(b) * 3.0f; goalZ = (r.z + me.z) * 0.5f + M.Cos(b) * 3.0f; return; }
-        if (a < 0.48f && !r.mageOut && r.downT <= 0.0f) { atMage = true; return; }
+        if (a < 0.48f && r.MageHere() && r.downT <= 0.0f) { atMage = true; return; }
         if (a < 0.60f && Flat(r.x - me.x, r.z - me.z) > 3.2f && r.y < 0.5f) { want = Sim.STONE; goalX = r.x + r.vx * 0.3f; goalZ = r.z + r.vz * 0.3f; }
         float d = Flat(goalX, goalZ); if (d > Sim.ARENA_R - 1.5f) { goalX = goalX * (Sim.ARENA_R - 1.5f) / d; goalZ = goalZ * (Sim.ARENA_R - 1.5f) / d; }
     }

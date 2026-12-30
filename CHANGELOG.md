@@ -5,6 +5,7 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- The spirit tree is a place to go into. Portals open at the tips of its branches, and inside a mage gathers mana by clicking three to five dots as their rings close. Every visit grows a branch and a new portal. Drinking from blossoms is gone, and so are its settings (`tree_mana`, `tree_reach`, `tree_time`, `tree_step`, `tree_back`); the new ones start with `dive_`
 - Combos in the spirit of Melee. Hits throw the other swordsman, further the more he is hurt, and walking, standing or stepping back as you swing decides where. A hit that lands goes into the next one with any weapon, or into a jump or a dash. You can hit him in the air, off walls and off the ground. Whoever is being thrown can bend his flight. The combo test can start him fresh, hurt or nearly down (R)
 - Quicksand: a card that slows the enemy swordsman, with arms of sand that take hold of his legs until he tears loose
 - The air shield: a card that stops arrows, spells and blades from the front and above, open behind. It stays where it was cast
@@ -14,7 +15,7 @@ First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 - Two ways to end a round. Someone thrown on his back can be finished: get close and press E for a leap and a stab through the heart. He still gets his moment to roll away from the blade. And the cut that takes the last of someone's health is now one slice across the neck, in slow motion, with a little blood. The enemy does both to you. `kill_moves`, `blood` and `kill_camera` in `feel.txt` turn them off or down
 - Someone on his back stays down a little longer (`down_time`, 1.3 seconds), so there is time to reach him
 - The mage plays cards: three pages, ten spells. New ones are the lance, the comet, a pillar as tall as you want, a wall as long as you want, the quake, a boulder you steer, and minions: swordsmen, bowmen and birds. They are real cards in her book: turn the page, choose one, and she pulls it out and burns it. Cast any of them as often as your mana lasts
-- Mana, and the spirit tree it comes from. Only mages see the tree. It starts as a sapling with a glowing crown, both mages feed from it, and it grows across the arena as they do
+- Mana, and the spirit tree it comes from. Only mages see the tree. It starts as a sapling and grows across the arena as they use it
 - Minions take orders: the swordsman, the mage or a place to hold
 - A mark the mage can jump back to, which the other mage can find and trap
 - The jump smash: press the finisher in the air and he comes down sword first. Whoever is under the blade is thrown, the edge of it staggers, and it hits harder the higher you start. A guard stops it, at a price. Sword only, and the enemy does not know it yet

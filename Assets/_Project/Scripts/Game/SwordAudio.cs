@@ -142,6 +142,9 @@ namespace SwordAndSpirit.Game
                 if (n.kind == Sim.NOTE_SAND) { Play("stone_rise", at, 0.9f, 0.62f, true); }
                 if (n.kind == Sim.NOTE_GRAB) { Play(k > 0.5f ? "slip" : "arrow_stick", at, 0.9f, k > 0.5f ? 0.75f : 0.55f, mine); }
                 if (n.kind == Sim.NOTE_GUST) { if (k < 0.25f) { Play("spear_spin", at, 0.9f, 0.7f, true); } else if (k < 0.75f) { Play("shield_hit", at, 0.6f, 1.45f); } else { Play("slip", at, 1f, 0.55f, true); } }
+                if (n.kind == Sim.NOTE_DIVE && mine) { Play(k < 0.5f ? "slip" : "shield_up", ear.position, 0.9f, k < 0.5f ? 0.55f : 1.25f, true); if (k < 0.5f) { Play("shield_up", ear.position, 0.7f, 0.65f); } }
+                if (n.kind == Sim.NOTE_DOT && mine) { if (k < 0.1f) { Play("dropped", ear.position, 0.8f, 0.9f, false, true); } else { Play("on_time", ear.position, 0.6f + 0.4f * k, Mathf.Pow(1.122f, sim.dotNext - 1), false, true); if (n.perfect) { Play("glint", ear.position, 0.55f, Mathf.Pow(1.122f, sim.dotNext - 1), false, true); } } } // a step higher with every dot
+                if (n.kind == Sim.NOTE_BRANCH && mine) { Play("stone_rise", ear.position, 0.5f, 1.4f); }
                 if (n.kind == Sim.NOTE_SWITCH && mine) { Play("page", at, 1f, 0.7f); Play("step", at, 0.9f, 1.3f); }
             }
         }

@@ -1,59 +1,92 @@
 // The spirit tree, which only mages see, and the mark a mage can jump back to.
-// The tree stands in the middle of the arena and belongs to nobody. Every bit of mana taken from it makes it grow, and new blossoms open further out.
+// The tree stands in the middle of the arena and belongs to nobody. A mage goes into it through a portal to gather mana (see SimDive.cs).
+// Every time one comes out it grows a branch, and a new portal opens at the tip.
 namespace SwordAndSpirit.Core
 {
-// from = the bud its branch grows out of. grown = how far the branch has come, fruit = how ripe the blossom is, both 0..1
-public struct Bud { public V at; public int from; public float grown; public float fruit; public int taken; }
+// from = the bud its branch grows out of. grown = how far the branch has come, 0..1
+public struct Bud { public V at; public int from; public float grown; }
+
+// who = 0: whoever gets there first. Otherwise one bit for each team that has not used it yet. age = seconds it has been open
+public struct Portal { public bool on; public int bud; public int who; public float age; }
 
 public class Grove
 {
-    public const int MOST = 56, FIRST = 5;
-    public readonly Bud[] buds = new Bud[MOST]; public float fed = 0.0f; public int open = FIRST;
+    public const int LIMBS = 18, EACH = 3, MOST = 1 + LIMBS * EACH, PORTALS = 5; // a branch is three buds: its elbow, its tip and a twig
+    public readonly Bud[] buds = new Bud[MOST]; public readonly Portal[] portals = new Portal[PORTALS]; public int open = 1; public int branches = 0; public int inside = 0; // inside = mages who took one of the shared portals with them
+    int lately = 0; uint dice = 91u;
 
     public Grove()
     {
-        // Six limbs around the trunk. Each forks in two and reaches for the edge of the arena
-        buds[0].at = Sim.Vec(0.0f, 4.4f, 0.0f); buds[0].from = -1;
-        for (int i = 1; i < MOST; i++)
+        // Three rounds of six branches. Each round starts where the one before it ended and reaches further out
+        buds[0].from = -1; int[] turn = { 0, 3, 1, 4, 2, 5 };
+        for (int b = 0; b < LIMBS; b++)
         {
-            int limb = (i - 1) % 6; int rank = (i - 1) / 6; float k = rank / 9.0f; float way = rank % 2 == 0 ? 1.0f : -1.0f; float a = Sim.Rad(limb * 60.0f + 14.0f * M.Sin(limb * 2.1f) + way * (5.0f + 11.0f * k) + 16.0f * k); float r = 2.6f + 17.2f * System.MathF.Pow(k, 0.92f) + 0.7f * M.Sin(i * 2.7f);
-            Bud b = new Bud(); b.at = Sim.Vec(M.Sin(a) * r, 6.6f + 5.6f * System.MathF.Pow(k, 0.7f) + 1.5f * M.Sin(i * 1.9f), M.Cos(a) * r); b.from = rank == 0 ? 0 : rank == 1 ? i - 6 : i - 12; buds[i] = b;
+            int round = b / 6; int root = round == 0 ? 0 : Tip(b - 6); float a = Sim.Rad(turn[b % 6] * 60.0f + 25.0f + 15.0f * M.Sin(b * 2.1f) + (b % 2 == 0 ? 7.0f : -7.0f) * round); float far = round == 0 ? 5.6f : round == 1 ? 11.2f : 16.6f; far = far + 0.8f * M.Sin(b * 2.7f);
+            V tip = Sim.Vec(M.Sin(a) * far, 6.2f + 1.9f * round + 0.9f * M.Sin(b * 1.9f), M.Cos(a) * far); V foot = round == 0 ? Sim.Vec(0.0f, 4.4f, 0.0f) : buds[root].at; V mid = Sim.Add(Sim.Mul(foot, 0.48f), Sim.Mul(tip, 0.52f)); float sx = M.Cos(a); float sz = -M.Sin(a); float way = b % 2 == 0 ? 1.0f : -1.0f;
+            mid = Sim.Add(mid, Sim.Vec(sx * way * 0.8f, 0.9f, sz * way * 0.8f)); int i = 1 + b * EACH; buds[i].at = mid; buds[i].from = root; buds[i + 1].at = tip; buds[i + 1].from = i; buds[i + 2].at = Sim.Add(mid, Sim.Vec(sx * way * 2.4f + M.Sin(a) * 1.3f, 1.5f, sz * way * 2.4f + M.Cos(a) * 1.3f)); buds[i + 2].from = i;
         }
         Seed();
     }
 
-    // A sapling again
-    public void Seed() { fed = 0.0f; open = FIRST; for (int i = 0; i < MOST; i++) { buds[i].grown = i < FIRST ? 1.0f : 0.0f; buds[i].fruit = i < FIRST ? 1.0f : 0.0f; buds[i].taken = 0; } }
-    public bool Fresh(int i) { return i >= open - 6 && i >= FIRST; } // the newest blossoms hold the most
-    public float Size() { return (open - FIRST) / (float)(MOST - FIRST); }
+    public static int Tip(int branch) { return 2 + branch * EACH; }
 
-    public void Step(float step, float back, float dt)
+    // A sapling again, with a way in for each mage in the same place
+    public void Seed()
     {
-        int now = FIRST + (int)(fed / M.Max(1.0f, step)); open = now > MOST ? MOST : now;
-        for (int i = 0; i < open; i++)
+        open = 1; branches = 0; inside = 0; lately = 0; for (int i = 0; i < MOST; i++) { buds[i].grown = i == 0 ? 1.0f : 0.0f; } buds[0].at = Sim.Vec(0.0f, LOW, 0.0f);
+        for (int i = 0; i < PORTALS; i++) { portals[i].on = false; } portals[0].on = true; portals[0].bud = 0; portals[0].who = 3; portals[0].age = 0.0f;
+    }
+
+    const float LOW = 2.5f; const float HIGH = 4.4f; // how tall the trunk is, young and old
+    public float Size() { return (open - 1) / (float)(MOST - 1); }
+    public V At(int portal) { V v = buds[portals[portal].bud].at; v.y = v.y + (portals[portal].bud == 0 ? 1.15f : 0.35f); return v; }
+    public bool Ready(int portal, int side) { Portal p = portals[portal]; return p.on && p.age > 0.35f && (p.who == 0 || (p.who & (1 << side)) != 0); }
+
+    // One for the first three branches, two for the next four, three until the end
+    public int Allowed() { return branches == 0 ? 0 : branches <= 3 ? 1 : branches <= 7 ? 2 : 3; }
+
+    public void Enter(int portal, int side)
+    {
+        if (portals[portal].who == 0) { portals[portal].on = false; inside = inside + 1; lately = portals[portal].bud; return; }
+        portals[portal].who = portals[portal].who & ~(1 << side); if (portals[portal].who == 0) { portals[portal].on = false; }
+    }
+
+    // A mage comes out. grow = false if the round ended while she was in there
+    public void Leave(bool shared, bool grow)
+    {
+        if (shared) { inside = inside > 0 ? inside - 1 : 0; } if (!grow) { return; }
+        int fresh = -1; if (branches < LIMBS) { fresh = Tip(branches); open = open + EACH; } branches = branches + 1; if (Shared() + inside < Allowed()) { Open(fresh); }
+    }
+
+    int Shared() { int n = 0; for (int i = 0; i < PORTALS; i++) { if (portals[i].on && portals[i].who == 0) { n = n + 1; } } return n; }
+    bool Taken(int bud) { for (int i = 0; i < PORTALS; i++) { if (portals[i].on && portals[i].bud == bud) { return true; } } return false; }
+
+    // A portal at this bud, or else at the tip of some branch where there is none
+    void Open(int bud)
+    {
+        if (bud < 0)
         {
-            if (buds[i].grown < 1.0f) { int f = buds[i].from; if (f < 0 || buds[f].grown > 0.7f) { buds[i].grown = M.Min(1.0f, buds[i].grown + dt / 2.2f); } continue; }
-            buds[i].fruit = M.Min(1.0f, buds[i].fruit + dt / (buds[i].taken == 0 ? 1.0f : back * (1.0f + 0.7f * (buds[i].taken - 1)))); // the same blossom gives less and less often
+            int have = branches < LIMBS ? branches : LIMBS; if (have == 0) { return; } dice = dice * 1664525u + 1013904223u; int first = (int)((dice >> 16) % (uint)have);
+            for (int pass = 0; pass < 2 && bud < 0; pass++) { for (int k = 0; k < have; k++) { int t = Tip((first + k) % have); if (!Taken(t) && (pass == 1 || t != lately)) { bud = t; break; } } } if (bud < 0) { return; }
         }
+        for (int i = 0; i < PORTALS; i++) { if (portals[i].on) { continue; } portals[i].on = true; portals[i].bud = bud; portals[i].who = 0; portals[i].age = 0.0f; return; }
+    }
+
+    public void Step(float dt)
+    {
+        float tall = LOW + (HIGH - LOW) * (branches >= 3 ? 1.0f : branches / 3.0f); if (buds[0].at.y < tall) { buds[0].at.y = M.Min(tall, buds[0].at.y + dt * 0.9f); }
+        for (int i = 1; i < open; i++) { if (buds[i].grown < 1.0f && buds[buds[i].from].grown > 0.55f) { buds[i].grown = M.Min(1.0f, buds[i].grown + dt / 0.85f); } }
+        for (int i = 0; i < PORTALS; i++) { if (portals[i].on && buds[portals[i].bud].grown > 0.85f) { portals[i].age = portals[i].age + dt; } }
+        if (Shared() + inside < Allowed()) { Open(-1); }
     }
 }
 
 public partial class Sim
 {
-    public Grove tree = new Grove(); public int feeding = -1; public float feedT = 0.0f; // which blossom she is drinking from, and how far along
+    public Grove tree = new Grove();
     public bool markOn = false; public V mark; public bool markSeen = false; public bool trapped = false; public float markCool = 0.0f; public float blinkT = 9.0f; public V blinkFrom; float markT = 0.0f; bool markDone = false; float seenT = 0.0f;
 
-    void ClearMark() { markOn = false; markSeen = false; trapped = false; markCool = 0.0f; markT = 0.0f; markDone = false; seenT = 0.0f; blinkT = 9.0f; feeding = -1; feedT = 0.0f; boulder.on = false; quake.on = false; lanceT = 9.0f; }
-
-    void StepMana(float dt)
-    {
-        mana = M.Min(mana_max, mana + mana_trickle * dt); if (stoneBase == 0) { tree.Step(tree_step, tree_back, dt); }
-        if (downT > 0.0f || mageOut || mana >= mana_max) { feeding = -1; feedT = 0.0f; return; } int best = -1; float near = 999.0f;
-        for (int i = 0; i < tree.open; i++) { if (tree.buds[i].fruit < 1.0f) { continue; } V to = Sub(tree.buds[i].at, Vec(mageX, mageY, mageZ)); float flat = M.Sqrt(to.x * to.x + to.z * to.z); if (flat < tree_reach && M.Abs(to.y) < 7.0f && flat < near) { near = flat; best = i; } }
-        if (best < 0) { feeding = -1; feedT = 0.0f; return; } if (best != feeding && (feeding < 0 || tree.buds[feeding].fruit < 1.0f || near < tree_reach * 0.5f)) { feeding = best; feedT = 0.0f; }
-        feedT = feedT + dt; if (feedT < tree_time) { return; }
-        float got = tree_mana * (tree.Fresh(feeding) ? 1.5f : 1.0f); mana = M.Min(mana_max, mana + got); tree.fed = tree.fed + got; tree.buds[feeding].fruit = 0.0f; tree.buds[feeding].taken = tree.buds[feeding].taken + 1; Tell(NOTE_MANA, tree.buds[feeding].at, Vec(0.0f, 1.0f, 0.0f), got / 24.0f, false); feeding = -1; feedT = 0.0f;
-    }
+    void ClearMark() { ClearDive(); markOn = false; markSeen = false; trapped = false; markCool = 0.0f; markT = 0.0f; markDone = false; seenT = 0.0f; blinkT = 9.0f; boulder.on = false; quake.on = false; lanceT = 9.0f; }
 
     // ---- The mark ----
     // A tap jumps to it, or sets it if there is none. Holding the key moves it to where she is now
@@ -66,8 +99,8 @@ public partial class Sim
         if (markOn && !markSeen && rival != null && !rival.mageOut) { V to = Sub(mark, Vec(rival.mageX, rival.mageY, rival.mageZ)); seenT = Len(to) < mark_sight ? seenT + dt : M.Max(0.0f, seenT - dt); if (seenT > 1.2f) { markSeen = true; } }
     }
 
-    public void SetMark() { if (downT > 0.0f || mageOut) { return; } markOn = true; markSeen = false; trapped = false; seenT = 0.0f; mark = Vec(mageX, mageY, mageZ); Tell(NOTE_MARK, mark, Vec(0.0f, 1.0f, 0.0f), 0.0f, false); }
-    public bool CanBlink() { return markOn && markCool <= 0.0f && downT <= 0.0f && !mageOut && mana >= mark_mana; }
+    public void SetMark() { if (downT > 0.0f || !MageHere()) { return; } markOn = true; markSeen = false; trapped = false; seenT = 0.0f; mark = Vec(mageX, mageY, mageZ); Tell(NOTE_MARK, mark, Vec(0.0f, 1.0f, 0.0f), 0.0f, false); }
+    public bool CanBlink() { return markOn && markCool <= 0.0f && downT <= 0.0f && MageHere() && mana >= mark_mana; }
 
     public void Blink()
     {

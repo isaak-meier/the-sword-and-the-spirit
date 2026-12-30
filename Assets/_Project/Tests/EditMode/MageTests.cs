@@ -8,7 +8,7 @@ namespace SwordAndSpirit.Tests
     {
         static (Sim us, Sim him) Pair()
         {
-            var us = new Sim { partner_helps = 0f, round_wait = 0f }; var him = new Sim(); us.Start(); him.Start(); us.StartTraining(him, Sim.STANDS); us.SwapTo(true); us.mana = 100f; us.tree_reach = 0f; him.mageOut = true; us.x = us.prevX = 9f; return (us, him);
+            var us = new Sim { partner_helps = 0f, round_wait = 0f }; var him = new Sim(); us.Start(); him.Start(); us.StartTraining(him, Sim.STANDS); us.SwapTo(true); us.mana = 100f; us.dive_reach = 0f; him.mageOut = true; us.x = us.prevX = 9f; return (us, him);
         }
         static void Go(Sim us, Sim him, Controls c, int frames = 1) { for (int i = 0; i < frames; i++) { us.Frame(c, 1f / 60f); us.noteCount = him.noteCount = 0; } }
 
@@ -91,11 +91,45 @@ namespace SwordAndSpirit.Tests
             foreach (Foe f in him.foes) { if (f.on) { Assert.That(System.Math.Abs(f.at.x - us.rallyX) + System.Math.Abs(f.at.z - us.rallyZ), Is.LessThan(4)); } } Aim(us, him.x, him.z); us.magePitch -= 2f; Go(us, him, new Controls { heavy = true }); Assert.That(us.minionOrder, Is.EqualTo(Sim.AT_SWORDSMAN));
         }
 
-        [Test]
-        public void TheTreeFeedsHerAndGrows()
+        // Flies to the nearest portal and plays the dots, clicking this many seconds late. Returns the mana she comes out with
+        static float Dive(Sim us, Sim him, float late, bool blind = false)
         {
-            var (us, him) = Pair(); us.tree_reach = 3.6f; us.mana = 0f; us.mana_trickle = 0f; int open = us.tree.open; for (int turn = 0; turn < 40; turn++) { int best = -1; for (int i = 0; i < us.tree.open; i++) { if (us.tree.buds[i].fruit >= 1f) { best = i; } } if (best >= 0) { us.mageX = us.tree.buds[best].at.x; us.mageZ = us.tree.buds[best].at.z; } us.mana = System.Math.Min(us.mana, 50f); Go(us, him, new Controls(), 45); }
-            Assert.That(us.mana, Is.Not.Zero); Assert.That(us.tree.open > open + 8, Is.EqualTo(true)); Assert.That(ReferenceEquals(us.tree, him.tree), Is.EqualTo(true));
+            us.dive_reach = 3f; us.mana = 0f; us.mana_trickle = 0f; int next = -1; for (int i = 0; i < 1200 && us.dive == Sim.OUTSIDE; i++) { int gate = us.NearestPortal(out float _); if (gate >= 0) { V at = us.tree.At(gate); us.mageX = at.x; us.mageZ = at.z; } Go(us, him, new Controls()); }
+            Assert.That(us.dive, Is.EqualTo(Sim.GOING_IN)); Assert.That(us.MageHere(), Is.EqualTo(false));
+            for (int i = 0; i < 1200 && us.dive != Sim.OUTSIDE; i++) { var c = new Controls(); if (us.dive == Sim.PLAYING && us.dotNext < us.dotCount && !blind) { Dot d = us.dots[us.dotNext]; us.diveX = d.x; us.diveY = d.y; if (next != us.dotNext && us.diveT >= d.when + late) { next = us.dotNext; c.light = true; } } Go(us, him, c); }
+            Assert.That(us.dive, Is.EqualTo(Sim.OUTSIDE)); return us.mana;
+        }
+
+        [Test]
+        public void TheDotsInTheTreeGiveMana()
+        {
+            var (us, him) = Pair(); float good = Dive(us, him, 0f); Assert.That(us.dotCount, Is.EqualTo(3)); Assert.That(good, Is.EqualTo(us.dive_mana * 3f * 1.2f).Within(0.01f)); Assert.That(us.dots[0].grade, Is.EqualTo(Sim.PERFECT));
+            (us, him) = Pair(); float late = Dive(us, him, 0.08f); Assert.That(late < good && late > good * 0.5f, Is.EqualTo(true)); (us, him) = Pair(); Assert.That(Dive(us, him, 0f, true), Is.EqualTo(us.dive_least).Within(0.01f));
+        }
+
+        [Test]
+        public void ABranchGrowsEveryTimeAndPortalsGetMore()
+        {
+            var (us, him) = Pair(); var tree = us.tree; Assert.That(ReferenceEquals(tree, him.tree), Is.EqualTo(true)); Assert.That(tree.branches, Is.EqualTo(0)); Assert.That(tree.portals[0].who, Is.EqualTo(3)); float before = 0f;
+            for (int turn = 1; turn <= 24; turn++)
+            {
+                float got = Dive(us, him, 0f); us.mana = 0f; us.dive_reach = 0f; Assert.That(tree.branches, Is.EqualTo(turn)); int shared = 0; var where = new System.Collections.Generic.HashSet<int>(); foreach (Portal p in tree.portals) { if (p.on && p.who == 0) { shared++; where.Add(p.bud); } }
+                Assert.That(shared, Is.EqualTo(turn <= 3 ? 1 : turn <= 7 ? 2 : 3)); Assert.That(where.Count, Is.EqualTo(shared)); if (turn <= Grove.LIMBS) { Assert.That(where.Contains(Grove.Tip(turn - 1)), Is.EqualTo(true)); } Assert.That(us.dotCount, Is.EqualTo(turn <= 4 ? 3 : turn <= 8 ? 4 : 5)); Assert.That(got >= before, Is.EqualTo(true)); before = System.Math.Min(got, 80f);
+            }
+            Assert.That(tree.portals[0].on && tree.portals[0].who == 2, Is.EqualTo(true)); // the other mage has not used hers yet
+        }
+
+        [Test]
+        public void OnlyOneMageFitsThroughASharedPortal()
+        {
+            var (us, him) = Pair(); him.mageOut = false; Dive(us, him, 0f); for (int i = 0; i < 400; i++) { us.dive_reach = 0f; Go(us, him, new Controls()); } int gate = us.NearestPortal(out float _); Assert.That(gate >= 0, Is.EqualTo(true)); us.tree.Enter(gate, 0); Assert.That(us.NearestPortal(out float _), Is.EqualTo(-1)); us.tree.Leave(true, false); Go(us, him, new Controls()); Go(us, him, new Controls());
+            int open = 0; foreach (Portal p in us.tree.portals) { if (p.on && p.who == 0) { open++; } } Assert.That(open, Is.EqualTo(1)); // the round ended while she was in there: another one opens
+        }
+
+        [Test]
+        public void NobodyCanHurtHerInThere()
+        {
+            var (us, him) = Pair(); us.dive_reach = 3f; us.mana = 0f; for (int i = 0; i < 1200 && us.dive != Sim.PLAYING; i++) { V at = us.tree.At(0); us.mageX = at.x; us.mageZ = at.z; Go(us, him, new Controls()); } int before = us.mageHealth; typeof(Sim).GetMethod("MageStruck", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(us, new object[] { Sim.Vec(0f, 0f, 1f) }); Assert.That(us.mageHealth, Is.EqualTo(before));
         }
 
         [Test]
@@ -115,7 +149,7 @@ namespace SwordAndSpirit.Tests
             for (uint seed = 1; seed <= 4; seed++)
             {
                 var us = new Sim { autoplay = true }; var him = new Sim(); us.Start(); him.Start(); us.StartMatch(him); us.brain.Seed(seed); him.brain.Seed(seed + 50u); int most = 0; int i = 0; for (; i < 60 * 400 && !us.matchOver; i++) { us.Frame(new Controls(), 1f / 60f); us.noteCount = him.noteCount = 0; most = System.Math.Max(most, us.tree.open); Assert.That(float.IsNaN(us.mageX + him.mageX + us.x + him.x), Is.EqualTo(false)); }
-                Assert.That(us.matchOver, Is.EqualTo(true)); Assert.That(most > Grove.FIRST + 3, Is.EqualTo(true));
+                Assert.That(us.matchOver, Is.EqualTo(true)); Assert.That(most > 4, Is.EqualTo(true));
             }
         }
 

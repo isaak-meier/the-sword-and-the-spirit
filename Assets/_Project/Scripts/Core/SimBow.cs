@@ -85,7 +85,7 @@ public partial class Sim
         BowAim(); quickAt = bowTarget; V chest = Vec(x, y + 1.42f, z); if (Len(Sub(quickAt, chest)) < 6.0f && !bowOnEnemy) { quickAt = Add(chest, Mul(Turn(Vec(0.0f, 0.0f, 1.0f), camYaw), 20.0f)); }
         float cy = Rad(camYaw); float cp = Rad(camPitch - 8.0f); V look = Vec(M.Sin(cy) * M.Cos(cp), -M.Sin(cp), M.Cos(cy) * M.Cos(cp)); float best = 0.90f; // about 25 degrees
         if (BagOn()) { Nearer(Vec(bagX, 1.2f, bagZ), chest, look, ref best); }
-        if (rival != null) { if (!rival.fallen) { Nearer(Vec(rival.x, rival.y + 1.15f, rival.z), chest, look, ref best); } if (!rival.mageOut) { Nearer(Vec(rival.mageX, rival.mageY - 0.6f, rival.mageZ), chest, look, ref best); } }
+        if (rival != null) { if (!rival.fallen) { Nearer(Vec(rival.x, rival.y + 1.15f, rival.z), chest, look, ref best); } if (rival.MageHere()) { Nearer(Vec(rival.mageX, rival.mageY - 0.6f, rival.mageZ), chest, look, ref best); } }
         float qx; float qz; float qd; if (weapon != SWORD && Quarry(16.0f, out qx, out qz, out qd)) { quickAt = Vec(rival.x + rival.vx * 0.05f, rival.y + 1.0f + rival.vy * 0.05f, rival.z + rival.vz * 0.05f); return; } // whoever he is hitting around
         for (int i = 0; i < foes.Length; i++) { if (foes[i].on) { Nearer(Add(foes[i].at, Vec(0.0f, 0.3f, 0.0f)), chest, look, ref best); } }
     }
@@ -225,7 +225,7 @@ public partial class Sim
         if (BagOn()) { k = Post(a, d, bagX, bagZ, BAG_R + pad, 0.40f, 1.90f); if (k < best) { best = k; what = ON_BAG; } }
         if (rival == null) { return best; }
         if (!rival.fallen && (skip & 1) == 0) { k = Post(a, d, rival.x, rival.z, BODY_R + pad, rival.y, rival.y + 1.88f); if (k < best) { best = k; what = ON_RIVAL; } }
-        if (!rival.mageOut) { k = Orb(a, d, Vec(rival.mageX, rival.mageY - 0.55f, rival.mageZ), 0.62f + pad); if (k < best) { best = k; what = ON_MAGE; } }
+        if (rival.MageHere()) { k = Orb(a, d, Vec(rival.mageX, rival.mageY - 0.55f, rival.mageZ), 0.62f + pad); if (k < best) { best = k; what = ON_MAGE; } }
         return best;
     }
 

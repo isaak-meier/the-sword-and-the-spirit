@@ -121,11 +121,19 @@ public partial class Sim
     public float mana_max = 100.0f; // most mana she can hold
     public float mana_start = 60.0f; // mana at the start of a round
     public float mana_trickle = 1.0f; // mana that comes back by itself, per second. The rest comes from the tree
-    public float tree_mana = 14.0f; // spirit tree: mana in a blossom. The newest ones hold half as much again
-    public float tree_reach = 3.6f; // spirit tree: how close she has to float to a blossom, metres
-    public float tree_time = 0.45f; // spirit tree: seconds to drink one
-    public float tree_step = 8.0f; // spirit tree: mana taken before it grows another branch. Lower = grows faster
-    public float tree_back = 11.0f; // spirit tree: seconds until a blossom opens again. Longer every time
+    public float dive_dots = 3.0f; // spirit tree: dots in the little game inside it, at the start. One more after three branches, and another after seven
+    public float dive_mana = 15.0f; // spirit tree: mana for a dot hit just as its ring closes. Close to it gives 70%, roughly 40%
+    public float dive_least = 10.0f; // spirit tree: mana she comes out with even if she missed every dot
+    public float dive_below = 0.8f; // spirit tree: she only goes in with less than this share of her mana, so she does not fall in by accident
+    public float dive_reach = 3.0f; // spirit tree: how close to a portal pulls her in, metres
+    public float dive_first = 0.95f; // spirit tree: seconds until the first dot has to be hit
+    public float dive_beat = 0.46f; // spirit tree: seconds from one dot to the next. Lower = faster
+    public float dive_ring = 0.75f; // spirit tree: seconds a ring takes to close. Lower = harder
+    public float dive_size = 0.13f; // spirit tree: how big the dots are. 1 = half the height of the screen
+    public float dive_perfect = 0.055f; // spirit tree: perfect = at most this many seconds early or late
+    public float dive_good = 0.11f; // spirit tree: the same for good
+    public float dive_okay = 0.19f; // spirit tree: the same for a click that still counts
+    public float dive_sens = 0.03f; // spirit tree: how fast you point in there
     public float star_mana = 8.0f; // mana: star
     public float lance_mana = 14.0f; // mana: lance
     public float comet_mana = 30.0f; // mana: comet
@@ -526,11 +534,19 @@ public partial class Sim
         if (name == "mana_max") { mana_max = value; return true; }
         if (name == "mana_start") { mana_start = value; return true; }
         if (name == "mana_trickle") { mana_trickle = value; return true; }
-        if (name == "tree_mana") { tree_mana = value; return true; }
-        if (name == "tree_reach") { tree_reach = value; return true; }
-        if (name == "tree_time") { tree_time = value; return true; }
-        if (name == "tree_step") { tree_step = value; return true; }
-        if (name == "tree_back") { tree_back = value; return true; }
+        if (name == "dive_dots") { dive_dots = value; return true; }
+        if (name == "dive_mana") { dive_mana = value; return true; }
+        if (name == "dive_least") { dive_least = value; return true; }
+        if (name == "dive_below") { dive_below = value; return true; }
+        if (name == "dive_reach") { dive_reach = value; return true; }
+        if (name == "dive_first") { dive_first = value; return true; }
+        if (name == "dive_beat") { dive_beat = value; return true; }
+        if (name == "dive_ring") { dive_ring = value; return true; }
+        if (name == "dive_size") { dive_size = value; return true; }
+        if (name == "dive_perfect") { dive_perfect = value; return true; }
+        if (name == "dive_good") { dive_good = value; return true; }
+        if (name == "dive_okay") { dive_okay = value; return true; }
+        if (name == "dive_sens") { dive_sens = value; return true; }
         if (name == "star_mana") { star_mana = value; return true; }
         if (name == "lance_mana") { lance_mana = value; return true; }
         if (name == "comet_mana") { comet_mana = value; return true; }
@@ -1245,7 +1261,7 @@ public partial class Sim
         else if (rival != null)
         {
             if (!rival.fallen && M.Abs(rival.y - y) < (Melee() && rival.Trapped() ? 4.0f : 2.4f)) { Consider(rival.x, rival.z, -1.2f, wx, wz, mag, ref best, ref want); }
-            if (!rival.mageOut && M.Abs(rival.mageY - 0.6f - (y + 1.1f)) < 3.0f) { Consider(rival.mageX, rival.mageZ, -1.0f, wx, wz, mag, ref best, ref want); }
+            if (rival.MageHere() && M.Abs(rival.mageY - 0.6f - (y + 1.1f)) < 3.0f) { Consider(rival.mageX, rival.mageZ, -1.0f, wx, wz, mag, ref best, ref want); }
         }
         for (int i = 0; i < foes.Length; i++) { if (foes[i].on && M.Abs(foes[i].at.y - y) < 2.2f) { Consider(foes[i].at.x, foes[i].at.z, -1.5f, wx, wz, mag, ref best, ref want); } } // enemies first
         for (int i = 0; i < COLUMN; i++) { if (StoneTop(i) > 0.4f) { Consider(stones[i].x, stones[i].z, 0.6f, wx, wz, mag, ref best, ref want); } }

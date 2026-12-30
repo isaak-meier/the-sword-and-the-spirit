@@ -111,7 +111,7 @@ public partial class Sim
         if (rival == null) { return; }
         float u = (t - Windup(cut)) / Active(cut); if (u < 0.0f || u > 1.0f) { return; } float p = Whip(u); Sim r = rival; if (Magic() && p > 0.3f && weapon != BOW && CutWind(Throw())) { return; } bool covered = Magic() && r.Sheltered(Vec(x, y + 1.1f, z));
         if (!covered && !(Skilled() && cut == OVERHEAD) && (bodyCut & 1) == 0 && !r.fallen && !r.Untouchable() && r.safeT <= 0.0f && (Spears(OVERHEAD) ? M.Abs(r.under - y) < 0.6f && r.y < r.under + 0.35f : (M.Abs(r.y - y) < 1.9f || (Melee() && r.Trapped() && r.y > y && r.y - y < 2.5f))) && Reached(r.x, r.z, BODY_R, p)) { bodyCut = bodyCut | 1; if (Skilled()) { CutRival(r); } else { StrikeSwordsman(r); } if (state != CUT) { return; } }
-        if ((bodyCut & 2) == 0 && !r.mageOut && M.Abs(r.mageY - 0.6f - (y + 1.1f)) < 1.8f && Reached(r.mageX, r.mageZ, 0.45f, p)) { bodyCut = bodyCut | 2; StrikeMage(r); }
+        if ((bodyCut & 2) == 0 && r.MageHere() && M.Abs(r.mageY - 0.6f - (y + 1.1f)) < 1.8f && Reached(r.mageX, r.mageZ, 0.45f, p)) { bodyCut = bodyCut | 2; StrikeMage(r); }
     }
 
     bool HeavyCut() { return (cut == STRIKE3 && !Skilled()) || cut == OVERHEAD; }
@@ -172,7 +172,7 @@ public partial class Sim
         }
         if (Melee() && Trapped() && Airborne()) // magic, arrows and spirits join in without letting him off
         {
-            juggle = juggle + 1; juggleHurt = juggleHurt + damage; vx = vx * 0.5f + pushX * 0.6f; vz = vz * 0.5f + pushZ * 0.6f; vy = M.Max(vy, heavy ? 6.0f : 3.4f); reel = M.Max(reel, heavy ? 0.5f : 0.3f); if (!flung) { stunFor = M.Max(stunFor, t + reel); } if (juggle >= (int)combo_limit) { safeT = flung ? 9.0f : 0.6f; }
+            damage = damage * System.MathF.Pow(combo_tire, juggle); juggle = juggle + 1; juggleHurt = juggleHurt + damage; vx = vx * 0.5f + pushX * 0.6f; vz = vz * 0.5f + pushZ * 0.6f; vy = M.Max(vy, heavy ? 6.0f : 3.4f); reel = M.Max(reel, heavy ? 0.5f : 0.3f); if (!flung) { stunFor = M.Max(stunFor, t + reel); } if (juggle >= (int)combo_limit) { safeT = flung ? 9.0f : 0.6f; }
             freeze = heavy ? 0.10f : 0.05f; AddShake(heavy ? 1.0f : 0.6f); events = events | EV_HURT; Wound(damage); return HURT;
         }
         float across = pushX * M.Cos(Rad(yaw)) - pushZ * M.Sin(Rad(yaw)); hurtSide = Clamp(across / M.Max(0.1f, M.Sqrt(pushX * pushX + pushZ * pushZ)) * 2.5f, -1.0f, 1.0f); // which way it throws him, as he sees it
@@ -232,7 +232,7 @@ public partial class Sim
             if (wardT <= ward_perfect) { ward = M.Min(ward_max, ward + 20.0f); events = events | EV_REFLECT; AddShake(0.4f); return true; }
             WearWard(ward_cost); return false;
         }
-        if (downT > 0.0f || mageOut) { return false; }
+        if (downT > 0.0f || !MageHere()) { return false; }
         mageHealth = mageHealth - 1; mageHurt = 0.0f; calm = 0.0f; AddShake(0.9f); events = events | EV_MAGEHIT; castDue = false; mageVX = mageVX + push.x; mageVZ = mageVZ + push.z;
         if (mageHealth <= 0) { KnockDown(); }
         return false;

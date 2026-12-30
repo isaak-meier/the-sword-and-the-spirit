@@ -87,7 +87,7 @@ public partial class Sim
         {
             float hurt = boulder_damage * b.power; V way = Mul(b.v, 1.0f / fast); bool hit = false; Sim r = rival;
             if (r != null && !r.fallen && Len(Sub(Vec(r.x, r.y + 1.0f, r.z), b.at)) < 1.45f) { int came = r.Suffer(b.at.x - way.x, b.at.z - way.z, hurt, way.x * 10.0f, way.z * 10.0f, true); if (came == HURT) { totalDamage = totalDamage + hurt; } hit = came != MISSED; if (came == PARRIED) { BreakBoulder(); return; } }
-            if (r != null && !r.mageOut && r.downT <= 0.0f && Len(Sub(Vec(r.mageX, r.mageY - 0.6f, r.mageZ), b.at)) < 1.7f) { r.wardSpot = b.at; hit = true; if (r.MageStruck(Mul(way, 6.0f))) { BreakBoulder(); return; } }
+            if (r != null && r.MageHere() && r.downT <= 0.0f && Len(Sub(Vec(r.mageX, r.mageY - 0.6f, r.mageZ), b.at)) < 1.7f) { r.wardSpot = b.at; hit = true; if (r.MageStruck(Mul(way, 6.0f))) { BreakBoulder(); return; } }
             for (int i = 0; i < foes.Length; i++) { if (foes[i].on && Len(Sub(foes[i].at, b.at)) < 1.5f) { HurtFoe(i, hurt, way.x * 9.0f, way.z * 9.0f); hit = true; } }
             if (BagOn() && b.at.y < 2.8f && Push(b.at.x, b.at.z, 0.9f, 12.0f) > 0.0f) { Count(Vec(bagX, 2.2f, bagZ), hurt, false); totalDamage = totalDamage + hurt; hit = true; }
             if (hit) { boulder.hitT = 0.7f; AddShake(0.5f); boulder.v = Mul(b.v, 0.45f); events = events | EV_STARHIT; blast = b.at; }

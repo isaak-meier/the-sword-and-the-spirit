@@ -38,6 +38,7 @@ public partial class Sim
         Controls h = mageHeld; h.moveX = 0.0f; h.moveY = 0.0f; h.jumpHeld = false; h.sink = false; h.block = false; h.lightHeld = false; h.thrustHeld = false; h.unchainHeld = false; if (!Played()) { h.chain = false; h.chainPage = 0; h.chainCard = 0; h.unchain = false; h.light = false; h.heavy = false; h.thrust = false; h.card = 0; h.cardStep = 0; h.cardOn = 0; holding = false; return h; }
         if (holding && Card() == PILLAR) { holdHigh = holdHigh + c.lookY * pillar_sens; c.lookY = 0.0f; c.lookX = 0.0f; } // while she shapes a pillar, looking up makes it taller
         h.lightHeld = c.lightHeld; h.heavy = h.heavy || c.heavy; h.thrust = h.thrust || c.thrust; h.thrustHeld = c.thrustHeld; if (c.card > 0) { h.card = c.card; } if (c.cardStep != 0) { h.cardStep = c.cardStep; } if (c.cardOn != 0) { h.cardOn = c.cardOn; } h.chain = h.chain || c.chain; if (c.chainPage > 0) { h.chainPage = c.chainPage; } if (c.chainCard > 0) { h.chainCard = c.chainCard; } h.unchain = h.unchain || c.unchain; h.unchainHeld = c.unchainHeld;
+        if (Inside()) { PointInside(c.lookX, c.lookY, c.pad, dt); c.lookX = 0.0f; c.lookY = 0.0f; h.chain = false; h.chainPage = 0; h.chainCard = 0; h.unchain = false; h.heavy = false; h.thrust = false; h.thrustHeld = false; h.lightHeld = false; h.card = 0; h.cardStep = 0; h.cardOn = 0; h.light = h.light || c.light; return h; }
         mageYaw = Wrap(mageYaw + c.lookX); magePitch = Clamp(magePitch - c.lookY, -60.0f, 86.0f);
         h.moveX = c.moveX; h.moveY = c.moveY; h.jumpHeld = c.jumpHeld; h.sink = c.sink; h.block = c.block; h.light = h.light || c.light; if (c.spell > 0) { h.spell = c.spell; }
         return h;
@@ -49,11 +50,11 @@ public partial class Sim
         for (int i = 0; i < SPELLS; i++) { ready[i] = M.Max(0.0f, ready[i] - dt); }
 
         // She drifts: slow to start, slow to stop
-        if (downT > 0.0f) { c = new Controls(); }
+        if (downT > 0.0f) { c = new Controls(); } bool away = Inside(); if (away) { c = StepDive(c, dt); }
         float r = Rad(mageYaw); float mag = M.Max(1.0f, M.Sqrt(c.moveX * c.moveX + c.moveY * c.moveY)); float sx = c.moveX / mag; float sy = c.moveY / mag;
         float tx = (sx * M.Cos(r) + sy * M.Sin(r)) * mage_speed; float tz = (sy * M.Cos(r) - sx * M.Sin(r)) * mage_speed; float ty = ((c.jumpHeld ? 1.0f : 0.0f) - (c.sink ? 1.0f : 0.0f)) * mage_speed * 0.6f;
         float k = 1.0f - M.Exp(-3.5f * dt); mageVX = mageVX + (tx - mageVX) * k; mageVY = mageVY + (ty - mageVY) * k; mageVZ = mageVZ + (tz - mageVZ) * k;
-        mageX = mageX + mageVX * dt; mageZ = mageZ + mageVZ * dt; StepFall(dt); StepWard(c, dt);
+        mageX = mageX + mageVX * dt; mageZ = mageZ + mageVZ * dt; if (!away) { StepFall(dt); } StepWard(c, dt);
         float out_ = M.Sqrt(mageX * mageX + mageZ * mageZ); float most = ARENA_R + 2.0f; if (out_ > most) { mageX = mageX * most / out_; mageZ = mageZ * most / out_; }
 
         PointAt(); if (Magic()) { StepMana(dt); StepMark(Played() ? c : new Controls(), dt); StepMagic(dt); }
@@ -82,7 +83,7 @@ public partial class Sim
         }
         if (rival == null) { return; }
         if (rival.under > 1.4f && !rival.fallen) { V at = Sub(Vec(rival.x, rival.y + 0.9f, rival.z), Vec(mageX, mageY, mageZ)); float q = Rad(magePitch); if (Dot(Norm(at), Vec(hx * M.Cos(q), -M.Sin(q), hz * M.Cos(q))) > 0.996f) { starSpot = Vec(rival.x, rival.under, rival.z); } }
-        if (rival.mageOut || rival.downT > 0.0f) { return; } // close to the other mage: the star goes to her
+        if (!rival.MageHere() || rival.downT > 0.0f) { return; } // close to the other mage: the star goes to her
         float p = Rad(magePitch); V to = Sub(Vec(rival.mageX, rival.mageY - 0.6f, rival.mageZ), Vec(mageX, mageY, mageZ)); aimMage = Dot(Norm(to), Vec(M.Sin(cy) * M.Cos(p), -M.Sin(p), M.Cos(cy) * M.Cos(p))) > 0.9965f;
     }
 

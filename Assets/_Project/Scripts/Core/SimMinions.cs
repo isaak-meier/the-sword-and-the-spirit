@@ -26,7 +26,7 @@ public partial class Sim
         if (rival == null) { return; } bool again = orderT < 0.35f; orderT = 0.0f; V eye = Vec(mageX, mageY, mageZ); float a = Rad(mageYaw); float p = Rad(magePitch); V look = Vec(M.Sin(a) * M.Cos(p), -M.Sin(p), M.Cos(a) * M.Cos(p)); Sim r = rival; V at = Vec(spotX, 0.0f, spotZ);
         if (r.markOn && r.markSeen && !r.trapped && Dot(Norm(Sub(r.mark, eye)), look) > 0.993f) { if (mana < trap_mana) { Dry(); return; } mana = mana - trap_mana; LayTrap(); return; }
         if (again) { minionOrder = FREE; }
-        else if (!r.mageOut && Dot(Norm(Sub(Vec(r.mageX, r.mageY - 0.6f, r.mageZ), eye)), look) > 0.985f) { minionOrder = AT_MAGE; at = Vec(r.mageX, r.mageY - 0.6f, r.mageZ); }
+        else if (r.MageHere() && Dot(Norm(Sub(Vec(r.mageX, r.mageY - 0.6f, r.mageZ), eye)), look) > 0.985f) { minionOrder = AT_MAGE; at = Vec(r.mageX, r.mageY - 0.6f, r.mageZ); }
         else if (!r.fallen && Dot(Norm(Sub(Vec(r.x, r.y + 0.9f, r.z), eye)), look) > 0.985f) { minionOrder = AT_SWORDSMAN; at = Vec(r.x, r.under + 0.05f, r.z); }
         else { minionOrder = RALLY; rallyX = spotX; rallyZ = spotZ; }
         Tell(NOTE_ORDER, at, Vec(0.0f, 1.0f, 0.0f), minionOrder, false);
@@ -35,7 +35,7 @@ public partial class Sim
     // ---- What one of them does. This is the team it is after ----
     Foe StepMinion(Foe f, int i, float dt)
     {
-        Sim o = rival; int order = o == null ? FREE : o.minionOrder; bool her = order == AT_MAGE || ((order == FREE || order == RALLY) && (f.kind == MINION_BIRD ? i % 2 == 0 : f.kind == MINION_BOW ? i % 3 == 0 : downT > 0.0f)); if (mageOut) { her = false; } if (fallen && !mageOut) { her = true; }
+        Sim o = rival; int order = o == null ? FREE : o.minionOrder; bool her = order == AT_MAGE || ((order == FREE || order == RALLY) && (f.kind == MINION_BIRD ? i % 2 == 0 : f.kind == MINION_BOW ? i % 3 == 0 : downT > 0.0f)); if (!MageHere()) { her = false; } if (fallen && !mageOut) { her = true; }
         if (f.kind == MINION_BIRD && her && order != RALLY) { return StepHunter(f, i, dt); }
         f.age = f.age + dt; f.hurt = f.hurt + dt; f.rest = f.rest - dt; float tx = her ? mageX : x; float ty = her ? mageY - 0.6f : y + 1.0f; float tz = her ? mageZ : z; bool idle = fallen && mageOut;
         if (order == RALLY && !idle) { float ex = tx - o.rallyX; float ez = tz - o.rallyZ; if (ex * ex + ez * ez > 7.0f * 7.0f) { idle = true; f.wind = 0.0f; tx = o.rallyX + M.Sin(i * 2.4f) * 1.6f; tz = o.rallyZ + M.Cos(i * 2.4f) * 1.6f; ty = 1.0f; } }
@@ -92,7 +92,7 @@ public partial class Sim
         {
             Bolt b = bolts[i]; if (!b.on) { continue; } b.age = b.age + dt; V was = b.at; b.at = Add(b.at, Mul(b.v, dt)); V met; int wind; if (Shelters(was, b.at, out met, out wind)) { Buffet(wind, 5.0f, met); b.on = false; bolts[i] = b; continue; } if (b.age > 2.5f || b.at.y < 0.0f) { b.on = false; bolts[i] = b; continue; } float l = Len(b.v);
             if (!fallen && Len(Sub(Vec(x, y + 1.0f, z), b.at)) < 0.62f) { b.on = false; Suffer(b.at.x - b.v.x / l, b.at.z - b.v.z / l, bowman_damage, b.v.x / l * 2.5f, b.v.z / l * 2.5f, false); }
-            else if (!mageOut && downT <= 0.0f && Len(Sub(Vec(mageX, mageY - 0.6f, mageZ), b.at)) < 0.95f) { b.on = false; wardSpot = b.at; MageStruck(Mul(b.v, 0.12f)); }
+            else if (MageHere() && downT <= 0.0f && Len(Sub(Vec(mageX, mageY - 0.6f, mageZ), b.at)) < 0.95f) { b.on = false; wardSpot = b.at; MageStruck(Mul(b.v, 0.12f)); }
             for (int s = 0; s < stones.Length && b.on; s++) { if (b.at.y > StoneTop(s)) { continue; } float sx = b.at.x - stones[s].x; float sz = b.at.z - stones[s].z; float r = StoneR(s); if (sx * sx + sz * sz < r * r) { b.on = false; } } // stone is cover
             bolts[i] = b;
         }

@@ -50,7 +50,8 @@ Everything works at the same time: pick up a controller and the words on screen 
 | Mage: how tall a pillar, how long a wall | Hold left click and look up or down, or drag. Let go | The same | Hold RT |
 | Mage: send your minions to what you look at. Twice sets them free | E | Return or / | Y |
 | Mage: set a mark, then jump to it. Hold to move it. E on an enemy mark lays a trap | Q | . | B |
-| Mage: mana. Float up to the blossoms on the spirit tree, gold ones first | | | |
+| Mage: mana. Fly close to a portal on the spirit tree when you run low | It pulls you in | It pulls you in | It pulls you in |
+| Inside the tree: point at each dot and click as its ring closes | Mouse, left click | Mouse, left click | Right stick, RT |
 | Mage: shield | Hold right click. Raise it just before a hit to throw the attacker back | The same | LT |
 | **Players:** split screen, who plays whom | M | M | Hold Menu |
 | Practice, and back to the fight | P | P | Menu |
@@ -91,6 +92,12 @@ The combo test on C is the place to learn it. The numbers are under "Combos" in 
 ## Quicksand and the air shield
 
 Both are on the second page of the book. **Quicksand** slows whoever wades in, then arms of sand take him by the legs. A jump or a dash tears him loose, until they catch him again. The **air shield** stops everything from the front and above, and is open behind. It stays where you put it, closed towards the side you are looking to. Cast near your own swordsman, it goes up around him.
+
+## The spirit tree
+
+Only mages see it. It starts as a sapling with a portal for each of them in the same place. Fly close to one with less than 80% of your mana and it pulls you in. Inside, three to five dots appear one after another, each with a ring that closes on it. Click them in time. More dots and better timing mean more mana, and hitting every one adds a fifth. Then you come out where you went in, the tree grows a branch, and a portal opens at its tip.
+
+After the first visit the portals belong to whoever gets there first: one is open while the tree has up to three branches, two up to seven, and three from then on. A fourth dot comes with the fourth branch, and a fifth with the eighth. Nobody can touch you inside, but your swordsman is alone.
 
 ## Tune the feel
 

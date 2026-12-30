@@ -9,13 +9,13 @@ namespace SwordAndSpirit.Presentation
         class Minion { public Transform body, blade, bow; public readonly Transform[] wings = new Transform[2]; public Material skin; }
         static readonly Color Danger = new Color(1f, 0.22f, 0.26f);
 
-        readonly ArtSet art; readonly bool enemy; readonly Color attackers; readonly GlowSheet glow; readonly Transform boulder; readonly TreeView tree; readonly GroundView ground; readonly Minion[] minions = new Minion[28 - Sim.OLD_FOES]; Vector3 roll;
+        readonly ArtSet art; readonly bool enemy; readonly Color attackers; readonly GlowSheet glow; readonly Transform boulder; readonly TreeView tree; readonly GroundView ground; readonly HollowView hollow; readonly Minion[] minions = new Minion[28 - Sim.OLD_FOES]; Vector3 roll;
 
         /// <param name="ghost">the body of a minion in this team's list of attackers</param>
         public MagicView(ArtSet art, Mesh ghost, Color attackers, Transform parent, bool enemy)
         {
             this.art = art; this.attackers = attackers; this.enemy = enemy; glow = new GlowSheet("Card glow", art, parent, 420);
-            for (int i = 0; i < minions.Length; i++) { minions[i] = Make(ghost, parent); } ground = new GroundView(art, enemy ? Danger : art.spells[1], parent, enemy);
+            for (int i = 0; i < minions.Length; i++) { minions[i] = Make(ghost, parent); } hollow = new HollowView(art, parent, enemy ? 1 : 0); ground = new GroundView(art, enemy ? Danger : art.spells[1], parent, enemy);
             var stone = new PropBuilder(); stone.Round(new[] { -0.95f, -0.80f, -0.35f, 0.30f, 0.78f, 0.95f }, new[] { 0f, 0.55f, 0.98f, 0.92f, 0.50f, 0f }, new Color32(0xE0, 0x8A, 0x62, 255), new Color32(0x8C, 0x4A, 0x5C, 255), 7);
             boulder = Convert.Piece("Boulder", stone.Done("Boulder"), art.prop, parent); boulder.gameObject.SetActive(false); if (enemy) { return; }
 
@@ -36,7 +36,7 @@ namespace SwordAndSpirit.Presentation
             glow.Begin(audience); float time = Time.time; Viewer her = audience.Mage(sim);
             for (int i = 0; i < minions.Length; i++) { Draw(minions[i], sim.foes[Sim.OLD_FOES + i], i, time); }
             foreach (Bolt b in sim.bolts) { if (b.on) { Vector3 at = b.at.ToUnity(), way = b.v.ToUnity().normalized; glow.Streak(at - way * 0.75f, at + way * 0.25f, 0.06f, attackers, 1f); glow.Billboard(at + way * 0.2f, 0.14f, Color.white, 0.9f, Glow.Soft); } }
-            ground.Draw(sim, audience, time, dt); Stone(sim, dt); Cracks(sim, time); Beam(sim); if (!enemy) { tree.Draw(sim, glow, audience, time, dt); } if (her != null && sim.Magic()) { glow.For(her.Bit); Aim(sim, time); Marks(sim, time); }
+            ground.Draw(sim, audience, time, dt); hollow.Draw(sim, glow, her, time, dt); Stone(sim, dt); Cracks(sim, time); Beam(sim); if (!enemy) { tree.Draw(sim, glow, audience, time, dt); } if (her != null && sim.Magic() && !sim.Inside()) { glow.For(her.Bit); Aim(sim, time); Marks(sim, time); }
             glow.End();
         }
 

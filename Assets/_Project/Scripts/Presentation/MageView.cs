@@ -77,7 +77,7 @@ namespace SwordAndSpirit.Presentation
 
         public void Draw(Sim sim, Audience audience, float dt)
         {
-            Viewer me = audience.Mage(sim); bool inside = me != null && me.inside > 0.6f; if (inside && eyes == null) { Hands(); layer = -1; }
+            Viewer me = audience.Mage(sim); bool inside = me != null && me.inside > 0.6f && !sim.SeesInside(); if (inside && eyes == null) { Hands(); layer = -1; }
             if (eyes != null && eyes.gameObject.activeSelf != inside) { eyes.gameObject.SetActive(inside); }
             glow.Begin(audience); if (inside) { if (layer != Audience.Only(me.index)) { layer = Audience.Only(me.index); Audience.Put(eyes, layer); } glow.For(me.Bit); DrawHands(sim, me, dt); }
             // She does not see herself, but everyone else does
@@ -164,6 +164,7 @@ namespace SwordAndSpirit.Presentation
         {
             float time = Time.time; var at = new Vector3(sim.mageX, sim.mageY - 1.6f + 0.18f * Mathf.Sin(time * 1.1f), sim.mageZ);
             float want = sim.Fighting() ? sim.mageYaw : Mathf.Atan2(sim.x - at.x, sim.z - at.z) * Mathf.Rad2Deg; figureYaw += Sim.Wrap(want - figureYaw) * (1f - Mathf.Exp((sim.Fighting() ? -9f : -2.5f) * dt)); // in practice she watches him; in a match she looks where she aims
+            figure.localScale = Vector3.one * (sim.dive == Sim.OUTSIDE ? 1f : sim.dive == Sim.GOING_IN ? Mathf.Clamp01(1f - sim.diveT / Sim.DIVE_IN) : sim.dive == Sim.PLAYING ? 0f : Mathf.Clamp01(sim.diveT / Sim.DIVE_OUT)); if (sim.dive == Sim.PLAYING) { return; } // inside the spirit tree
             if (sim.downT > 0f) { at.y = sim.mageY < 1.4f ? 0.30f : sim.mageY - 1.0f; figure.SetPositionAndRotation(at, Quaternion.Euler(sim.mageY < 1.4f ? -82f : -40f, figureYaw, 0f)); return; } // knocked out of the sky
             if (sim.castT < 0.5f) { float light = 1f - sim.castT / 0.5f; Vector3 hand = figure.TransformPoint(-0.34f, 1.25f, 0.5f); glow.Billboard(hand, 0.9f * light + 0.2f, art.spells[Sim.PageOf(sim.castKind)], light, Glow.Flash, time * 6f); glow.Billboard(hand, 1.1f, art.spells[Sim.PageOf(sim.castKind)], light * 0.7f, Glow.Soft); }
             figure.SetPositionAndRotation(at, Quaternion.Euler(8f + 2f * Mathf.Sin(time * 0.8f), figureYaw, 2f * Mathf.Sin(time * 0.6f)));

@@ -63,7 +63,7 @@ public partial class Sim
     {
         Eye e = new Eye(); float jolt = shake * shake * 0.05f * cam_shake * much; e.x = mageWasX + (mageX - mageWasX) * alpha + M.Sin(shakeT * 97.0f) * jolt; e.z = mageWasZ + (mageZ - mageWasZ) * alpha + M.Sin(shakeT * 89.0f + 2.0f) * jolt;
         e.y = mageWasY + (mageY - mageWasY) * alpha + M.Sin(hover * 1.1f) * 0.10f * Clamp((mageY - 2.0f) * 0.3f, 0.0f, 1.0f) + M.Sin(shakeT * 113.0f + 1.0f) * jolt; e.yaw = mageYaw; e.pitch = magePitch; e.fov = 70.0f + fovMore;
-        e.roll = -(mageVX * M.Cos(Rad(mageYaw)) - mageVZ * M.Sin(Rad(mageYaw))) * 0.35f; if (downT > 0.0f) { e.roll = e.roll + 9.0f * Smooth(downT); } return e;
+        e.roll = -(mageVX * M.Cos(Rad(mageYaw)) - mageVZ * M.Sin(Rad(mageYaw))) * 0.35f; if (downT > 0.0f) { e.roll = e.roll + 9.0f * Smooth(downT); } if (Inside()) { e.roll = 0.0f; } if (SeesInside()) { V v = Hollow(Side()); e.x = v.x; e.y = v.y; e.z = v.z; e.yaw = 0.0f; e.pitch = 0.0f; e.fov = 60.0f; } return e;
     }
 
     // What the camera for one of this team's two fighters should do
