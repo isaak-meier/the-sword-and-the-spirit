@@ -623,6 +623,53 @@ namespace SwordAndSpirit.Tests
             for (int i = 0; i < 12; i++) { sim.Frame(new Controls(), 1f / 60f); } Assert.That(sim.beams, Is.EqualTo(1)); Assert.That(sim.SpearHere(), Is.EqualTo(0f));
         }
 
+        // ---- Training against the other swordsman ----
+        // Plays one kind of partner. Returns how often he swung, guarded and dashed, how often he hit us, and how often he went down.
+        static (int swings, int guards, int dashes, int hits, int downs, Sim us, Sim him) Spar(int kind, float seconds, System.Func<int, Sim, Sim, Controls> play)
+        {
+            var us = new Sim(); var him = new Sim(); us.Start(); him.Start(); us.StartTraining(him, kind); int swings = 0, guards = 0, dashes = 0, hits = 0, downs = 0, was = 0; bool guarding = false, down = false; float health = us.health;
+            for (int i = 0; i < (int)(seconds * 60f); i++)
+            {
+                us.camYaw = Sim.Deg(System.MathF.Atan2(him.x - us.x, him.z - us.z)); us.Frame(play(i, us, him), 1f / 60f); us.TakeEvents(); him.TakeEvents(); us.noteCount = him.noteCount = 0;
+                if (him.state == Sim.CUT && was != Sim.CUT) { swings++; } if (him.state == Sim.DASH && was != Sim.DASH) { dashes++; } if (him.blocking && !guarding) { guards++; } if (him.fallen && !down) { downs++; } if (us.health < health - 1f) { hits++; }
+                was = him.state; guarding = him.blocking; down = him.fallen; health = us.health;
+            }
+            return (swings, guards, dashes, hits, downs, us, him);
+        }
+
+        [Test]
+        public void ThePartnerWhoStandsStillOnlyTakesIt()
+        {
+            var got = Spar(Sim.STANDS, 25f, (i, us, him) => new Controls { moveY = 1f, light = i % 8 == 0 }); Assert.That(got.swings, Is.EqualTo(0)); Assert.That(got.hits, Is.EqualTo(0)); Assert.That(got.downs, Is.Not.Zero); Assert.That(got.us.Fighting(), Is.EqualTo(true));
+            var rested = Spar(Sim.STANDS, 6f, (i, us, him) => new Controls { moveY = i < 60 ? 1f : i < 90 ? -1f : 0f, light = i == 40 }); Assert.That(rested.him.health, Is.EqualTo(rested.him.fighter_health)); // left alone, he heals
+        }
+
+        [Test]
+        public void ThePartnerWhoGuardsStopsCuts()
+        {
+            var got = Spar(Sim.GUARDS, 3f, (i, us, him) => new Controls { moveY = i < 40 ? 1f : 0f, light = i == 45 }); Assert.That(got.guards, Is.Not.Zero); Assert.That(got.swings, Is.EqualTo(0)); Assert.That(got.him.health, Is.EqualTo(got.him.fighter_health));
+        }
+
+        [Test]
+        public void ThePartnerWhoSwingsKeepsABeat()
+        {
+            var got = Spar(Sim.SWINGS, 16f, (i, us, him) => new Controls { block = true }); Assert.That(System.Math.Abs(got.swings - 9), Is.LessThan(2.5)); Assert.That(got.downs, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ThePartnerWhoPunishesComesInBehindAMiss()
+        {
+            var got = Spar(Sim.PUNISHES, 20f, (i, us, him) => new Controls { heavy = i % 120 == 60 }); Assert.That(got.dashes, Is.Not.Zero); Assert.That(got.hits, Is.Not.Zero);
+            var calm = Spar(Sim.PUNISHES, 10f, (i, us, him) => new Controls()); Assert.That(calm.hits, Is.EqualTo(0)); // no swing, no answer
+        }
+
+        [Test]
+        public void TrainingEndsInAMatchWithBothMages()
+        {
+            var us = new Sim(); var him = new Sim(); us.Start(); him.Start(); us.StartTraining(him, Sim.FIGHTS); Assert.That(him.mageOut, Is.EqualTo(true)); us.StartMatch(him); Assert.That(us.training, Is.EqualTo(0)); Assert.That(him.mageOut, Is.EqualTo(false)); Assert.That(us.phase, Is.EqualTo(Sim.READY));
+            us.StartTraining(him, Sim.STANDS); us.EndMatch(); Assert.That(us.Fighting(), Is.EqualTo(false)); Assert.That(us.training, Is.EqualTo(0));
+        }
+
         [Test]
         public void TuningFileAppliesAndReportsTypos()
         {

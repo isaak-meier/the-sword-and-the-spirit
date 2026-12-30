@@ -43,12 +43,12 @@ public partial class Sim
     public void StartMatch(Sim other)
     {
         rival = other; other.rival = this; other.robot = true; other.mageDriven = true; other.stones = stones; other.topples = topples; other.stoneBase = OURS; other.brain.Seed(977u); brain.Seed(31u);
-        matches = matches + 1; wins = 0; other.wins = 0; matchOver = false; bagFights = false; foesOn = false; NewRound();
+        matches = matches + 1; wins = 0; other.wins = 0; matchOver = false; bagFights = false; foesOn = false; training = 0; NewRound();
     }
 
     public void EndMatch()
     {
-        if (rival != null) { rival.rival = null; rival = null; } robot = false; mageDriven = false; phase = FIGHT; ClearStones(); Reset(-5.0f, 0.0f);
+        if (rival != null) { rival.rival = null; rival = null; } robot = false; mageDriven = false; training = 0; phase = FIGHT; ClearStones(); Reset(-5.0f, 0.0f);
     }
 
     public void NewRound()
@@ -56,6 +56,7 @@ public partial class Sim
         if (matchOver) { matches = matches + 1; wins = 0; rival.wins = 0; matchOver = false; }
         ClearStones();
         rival.swordTell = enemy_tell; rival.spellTell = enemy_spell_tell; rival.brain.skill = enemy_skill; brain.skill = partner_skill;
+        if (training > 0) { NewTraining(); return; }
         Reset(-START_Z, 0.0f); rival.Reset(START_Z, 180.0f); phase = READY; phaseT = 0.0f; rival.phase = READY; lastWinner = 0;
     }
 
@@ -75,6 +76,7 @@ public partial class Sim
     // Asks whoever is playing each of the four fighters what to do, then moves both teams by the same rules.
     void StepTeams(Controls sword, Controls mage)
     {
+        if (training > 0) { StepTraining(sword, mage); return; }
         Sim r = rival; phaseT = phaseT + TICK; robot = mageMode || autoplay; mageDriven = autoplay || (!mageMode && partner_helps > 0.5f); Controls none = new Controls(); Controls theirSword = none; Controls theirMage = none;
         if (phase == READY)
         {

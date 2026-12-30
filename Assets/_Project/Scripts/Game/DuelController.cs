@@ -84,8 +84,9 @@ namespace SwordAndSpirit.Game
             if (AnimationWorkshop.Pressed()) { if (workshop.Open) { workshop.End(); } else { workshop.Begin(moves, feel, new Sim { stance = Sim.ATTACK }, view, Sim.weapon); } Stage(workshop.Open); }
             if (staged) { if (workshop.Open) { Pose(dt); return; } Stage(false); }
             moves.Tick(dt);
-            music.Tick(Sim.Fighting() ? Sim.matches : 0, Sim.music_volume, Sim.battle_volume, dt);
-            if (PlayerControls.PracticePressed()) { if (Sim.Fighting()) { Sim.EndMatch(); } else { Sim.StartMatch(enemy); } }
+            music.Tick(Practising ? 0 : Sim.matches, Sim.music_volume, Sim.battle_volume, dt);
+            if (PlayerControls.PracticePressed()) { if (Practising) { Sim.StartMatch(enemy); } else { Train(); } }
+            else if (Practising && PlayerControls.PartnerPressed()) { partner = (partner + 1) % Partners.Length; Train(); }
             Sim.Frame(PlayerControls.Read(Sim, dt), dt);
 
             Transform eye = view.transform;
@@ -94,8 +95,22 @@ namespace SwordAndSpirit.Game
             arena.Draw(Sim, eye.position);
             ours.fighter.Carry((int)Sim.sword); theirs.fighter.Carry((int)Sim.enemy_sword); Show(ours, Sim, eye, dt);
             bool fighting = Sim.Fighting(); if (theirs.root.gameObject.activeSelf != fighting) { theirs.root.gameObject.SetActive(fighting); }
+            bool witch = Sim.training == 0; if (theirs.mage.gameObject.activeSelf != witch) { theirs.mage.gameObject.SetActive(witch); }
             if (fighting) { Show(theirs, enemy, eye, dt); }
             effects.Draw(Sim, eye, dt);
+        }
+
+        // ---- Practice ----
+        // T goes through these. The first five are the other swordsman, the last two the sandbag.
+        static readonly string[] Partners = { "stands still", "guards", "swings on a beat", "dodges and punishes", "fights", "sandbag", "sandbag that swings" };
+        int partner;
+        public bool Practising => !Sim.Fighting() || Sim.training > 0;
+        public string Partner => Partners[partner];
+
+        void Train()
+        {
+            if (partner < Sim.FIGHTS) { Sim.StartTraining(enemy, partner + 1); return; }
+            if (Sim.Fighting()) { Sim.EndMatch(); } Sim.bagFights = partner > Sim.FIGHTS;
         }
 
         // The workshop borrows your swordsman and hides everyone else. The fight waits, frozen, until it closes.

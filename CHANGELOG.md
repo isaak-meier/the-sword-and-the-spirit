@@ -5,6 +5,7 @@
 First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 
 ### Added
+- A training partner: the enemy swordsman, alone, with no rounds and no mages. T changes what he does: stands still, guards, swings on a beat, dodges and punishes misses, or fights for real. After that come the sandbag and the sandbag that swings. He heals when left alone and gets up when he goes down
 - A spear, on 3. Left click jabs twice, then a third, much longer jab. Right click spins it like a staff to block. E sweeps the feet: no guard stops it, it knocks whoever it catches on their back, and a jump clears it. All its numbers are in `feel.txt` under Spear
 - Q throws the spear as a beam that strikes at once, at whoever is nearest to where he looks. Hold Q to aim it. It stands where it lands and comes back out of light after `spear_back` seconds (2.5); until then he can move, dash and change weapons, but not attack or block
 - The spear has its own stand, walk, run, dash, spin, jump and attacks, on a Spear tab in the animation workshop, where his hands can slide along the shaft. Older `moves.txt` files load and gain them

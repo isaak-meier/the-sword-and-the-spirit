@@ -15,6 +15,7 @@ namespace SwordAndSpirit.Game
             Cursor.visible = !on;
         }
 
+        public static bool PartnerPressed() => (Keyboard.current != null && Keyboard.current.tKey.wasPressedThisFrame) || (Gamepad.current != null && Gamepad.current.dpad.up.wasPressedThisFrame);
         public static bool PracticePressed() => (Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame) || (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
 
         public static Controls Read(Sim sim, float dt)
@@ -30,7 +31,6 @@ namespace SwordAndSpirit.Game
                 c.dash = k.leftShiftKey.wasPressedThisFrame;
                 c.jump = k.spaceKey.wasPressedThisFrame;
                 c.jumpHeld = k.spaceKey.isPressed;
-                if (k.tKey.wasPressedThisFrame) { sim.bagFights = !sim.bagFights; }
                 c.foes = k.rKey.wasPressedThisFrame;
                 c.swap = k.tabKey.wasPressedThisFrame;
                 c.sink = k.leftShiftKey.isPressed;
@@ -79,7 +79,6 @@ namespace SwordAndSpirit.Game
                 if (g.dpad.left.wasPressedThisFrame) { c.spell = (sim.spell + Sim.SPELLS - 1) % Sim.SPELLS + 1; }
                 c.lightHeld |= g.buttonWest.isPressed;
                 c.block |= g.leftShoulder.isPressed;
-                if (g.dpad.up.wasPressedThisFrame) { sim.bagFights = !sim.bagFights; }
             }
             return c;
         }

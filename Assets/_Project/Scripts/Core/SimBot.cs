@@ -2,7 +2,7 @@
 // It notices things late, changes its mind, and leaves openings on purpose.
 namespace SwordAndSpirit.Core
 {
-public class Brain
+public partial class Brain
 {
     const int NEAR = 0; const int CIRCLE = 1; const int STRIKE = 2; const int SMASH = 3; const int LUNGE = 4; const int GUARD = 5; const int AWAY = 6; const int LEAP = 7;
 
@@ -22,7 +22,7 @@ public class Brain
 
     public void Forget()
     {
-        plan = NEAR; left = Roll(0.1f, 0.5f); blows = 0; pressed = 9.0f; leapT = Roll(6.0f, 11.0f); flying = false; theirT = 9.0f; answer = 0; pressure = 0.0f; counter = false; starsSeen = 0; dodgeT = 9.0f;
+        plan = NEAR; left = Roll(0.1f, 0.5f); blows = 0; pressed = 9.0f; leapT = Roll(6.0f, 11.0f); flying = false; theirT = 9.0f; answer = 0; pressure = 0.0f; counter = false; starsSeen = 0; dodgeT = 9.0f; beat = 0.0f; beats = 0; backT = 9.0f; pounce = false;
         castIn = Roll(1.2f, 2.4f); goalSet = false; wardFor = 0.0f; threatWas = false; drift = Roll() * 6.0f;
     }
 

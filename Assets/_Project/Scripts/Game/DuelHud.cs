@@ -39,10 +39,10 @@ namespace SwordAndSpirit.Game
             if (sim.dotLive) { DrawAim(sim, w, h); } if (sim.weapon != Sim.SWORD) { DrawBow(sim, w, h, unit); } DrawWeapons(sim, w, h, unit);
             if (duel.FeelNote.Length > 0) { Label(16f * unit, h - 30f * unit, duel.FeelNote); }
             if (!help) { return; }
-            if (sim.weapon == Sim.BOW) { Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click quick shot    1 sword    3 spear    Tab: play the mage    P: " + (sim.Fighting() ? "practice" : "fight"), "Hold right click to aim, hold left click to draw, let go to shoot. Let go as it turns gold for a perfect shot"); return; }
-            if (sim.weapon == Sim.SPEAR) { Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click x3 jabs    E sweep, no guard stops it    1 sword    2 bow    Tab: play the mage", "Right click spin to block    Q throw, hold Q to aim" + Extra(sim, false)); return; }
+            if (sim.weapon == Sim.BOW) { Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click quick shot    1 sword    3 spear    Tab: play the mage    P: " + (duel.Practising ? "fight" : "practice"), "Hold right click to aim, hold left click to draw, let go to shoot. Let go as it turns gold for a perfect shot"); return; }
+            if (sim.weapon == Sim.SPEAR) { Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click x3 jabs    E sweep, no guard stops it    1 sword    2 bow    Tab: play the mage", "Right click spin to block    Q throw, hold Q to aim" + Extra(sim)); return; }
             Panel(unit, sim, "WASD move    Space jump    Shift dash    Left click x3 combo    E overhead    Q thrust    2 bow    3 spear    Tab: play the mage",
-                "Right click guard    In guard: hold Space, let go to super jump" + Extra(sim, true));
+                "Right click guard    In guard: hold Space, let go to super jump" + Extra(sim));
         }
 
         void Panel(float unit, Sim sim, string first, string second)
@@ -53,17 +53,18 @@ namespace SwordAndSpirit.Game
             Label(16f * unit, y + 26f * unit, first); Label(16f * unit, y + 48f * unit, second);
         }
 
-        static string Extra(Sim sim, bool sword)
+        string Extra(Sim sim)
         {
-            if (sim.Fighting()) { return "    P: practice"; }
-            return (sword ? "    T: sandbag fights " + (sim.bagFights ? "ON" : "OFF") : "") + "    R: enemy spirits " + (sim.foesOn ? "ON" : "OFF") + "    P: fight";
+            if (!duel.Practising) { return "    P: practice"; }
+            return "    T: partner " + duel.Partner + (sim.Fighting() ? "" : "    R: enemy spirits " + (sim.foesOn ? "ON" : "OFF")) + "    P: fight";
         }
 
         // ---- The match ----
         void DrawTeams(Sim sim, float w, float h, float unit)
         {
             Sim enemy = sim.rival; Health(sim, w, unit, false, Teal, 0); Health(enemy, w, unit, true, Scarlet, 2);
-            for (int i = 0; i < (int)sim.rounds_to_win; i++)
+            if (sim.training > 0) { string he = "Training: he " + duel.Partner + "      T: next"; Box(w * 0.5f - 160f * unit, 14f * unit, 320f * unit, 26f * unit, Dark); Label(w * 0.5f - 150f * unit, 17f * unit, he); }
+            for (int i = 0; sim.training == 0 && i < (int)sim.rounds_to_win; i++)
             {
                 float x = (22f + i * 24f) * unit, size = 14f * unit;
                 Box(w * 0.5f - x - size, 22f * unit, size, size, i < sim.wins ? Gold : Dark); Box(w * 0.5f + x, 22f * unit, size, size, i < enemy.wins ? Gold : Dark);
@@ -123,6 +124,7 @@ namespace SwordAndSpirit.Game
             float wide = 460f * unit, x = right ? w - 16f * unit - wide : 16f * unit, sword = team.health / team.fighter_health, mage = team.mageLife / team.mage_life;
             trail[slot] = Mathf.Max(sword, Mathf.MoveTowards(trail[slot], sword, Time.unscaledDeltaTime * 0.35f)); trail[slot + 1] = Mathf.Max(mage, Mathf.MoveTowards(trail[slot + 1], mage, Time.unscaledDeltaTime * 0.35f));
             Meter(x, 16f * unit, wide, 20f * unit, unit, sword, trail[slot], right, colour);
+            if (team.training > 0 || team.rival.training > 0) { return; } // no mages in training
             float thin = wide * 0.52f, mx = right ? x + wide - thin : x; Meter(mx, 44f * unit, thin, 10f * unit, unit, mage, trail[slot + 1], right, Color.Lerp(colour, new Color(0.62f, 0.45f, 1f), 0.65f));
             string sheLies = team.mageOut ? "Mage out" : team.downT > 0f ? "Mage down!" : "Mage"; float tag = right ? mx - 98f * unit : mx + thin + 8f * unit; Box(tag, 38f * unit, 90f * unit, 22f * unit, Dark); Label(tag + 6f * unit, 38f * unit, sheLies);
         }
@@ -192,7 +194,7 @@ namespace SwordAndSpirit.Game
                 if (open) { Box(x, y + 31f * unit, 116f * unit * (1f - Mathf.Clamp01(sim.ready[i] / sim.SpellEvery(i))), 3f * unit, Gold); }
                 Label(x + 12f * unit, y + 6f * unit, SpellNames[i]);
             }
-            if (help) { Panel(unit, sim, "Mouse look    WASD drift    Space up    Shift down    1 2 3 or scroll: pick a spell    Left click cast", "Right click: hold your shield, or raise it just in time to throw them back    Tab: swordsman" + Extra(sim, false)); }
+            if (help) { Panel(unit, sim, "Mouse look    WASD drift    Space up    Shift down    1 2 3 or scroll: pick a spell    Left click cast", "Right click: hold your shield, or raise it just in time to throw them back    Tab: swordsman" + Extra(sim)); }
         }
 
         // Marks an enemy coming for her, held at the edge of the screen when it is out of view
