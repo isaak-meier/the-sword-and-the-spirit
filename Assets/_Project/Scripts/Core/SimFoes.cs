@@ -2,14 +2,15 @@
 namespace SwordAndSpirit.Core
 {
 // An enemy spirit. hunter = it flies up at the mage instead of hopping at the swordsman.
-public struct Foe { public bool on; public bool hunter; public V at; public V v; public float health; public float age; public float wind; public float hurt; public float turn; public float rest; public float life; }
+// kind = 0 for a plain spirit, or one of the minions in SimMinions.cs
+public struct Foe { public bool on; public int kind; public V dive; public bool hunter; public V at; public V v; public float health; public float age; public float wind; public float hurt; public float turn; public float rest; public float life; }
 
 public partial class Sim
 {
     public const float FOE_WIND = 0.42f; // seconds of warning before one strikes
 
-    public bool foesOn = false; public Foe[] foes = new Foe[5]; float foeT = 0.0f; uint dice = 7u;
-    int stonesCut = 0, foesCut = 0; // bit per target, so one swing hits each only once
+    public bool foesOn = false; public Foe[] foes = new Foe[28]; float foeT = 0.0f; uint dice = 7u;
+    ulong stonesCut = 0; int foesCut = 0; // bit per target, so one swing hits each only once
     public V foeSpot; public V wardSpot;
 
     public float ward = 100.0f; public bool warding = false; public float wardT = 0.0f; bool wardBroken = false; bool wardWas = false;
@@ -41,8 +42,8 @@ public partial class Sim
         }
         for (int i = 0; i < stones.Length; i++)
         {
-            float top = StoneTop(i); if ((stonesCut & (1 << i)) != 0 || top < 0.35f || stones[i].age < (i < COLUMN ? RISE : COLUMN_RISE) || y + 0.6f > top || !Reached(stones[i].x, stones[i].z, StoneR(i), p)) { continue; }
-            stonesCut = stonesCut | (1 << i); CutStone(i, top);
+            float top = StoneTop(i); if ((stonesCut & (1UL << i)) != 0 || top < 0.35f || stones[i].age < (i < COLUMN ? RISE : COLUMN_RISE) || y + 0.6f > top || !Reached(stones[i].x, stones[i].z, StoneR(i), p)) { continue; }
+            stonesCut = stonesCut | (1UL << i); CutStone(i, top);
         }
     }
 
@@ -78,7 +79,7 @@ public partial class Sim
     {
         if (foesOn)
         {
-            int count = 0; int empty = -1; for (int i = 0; i < foes.Length; i++) { if (foes[i].on) { count++; } else { empty = i; } }
+            int count = 0; int empty = -1; for (int i = 0; i < OLD_FOES; i++) { if (foes[i].on) { count++; } else { empty = i; } }
             foeT = foeT + dt; if ((float)count >= foe_most) { foeT = M.Min(foeT, foe_every * 0.5f); }
             if (foeT > foe_every && empty >= 0)
             {
@@ -86,7 +87,8 @@ public partial class Sim
                 f.at = Vec(M.Sin(a) * r, 0.0f, M.Cos(a) * r); f.v = Vec(0.0f, 3.0f, 0.0f); f.rest = 0.8f; f.hurt = 9.0f; f.turn = Deg(a) + 180.0f; foes[empty] = f; foeSpot = f.at; events = events | EV_FOE;
             }
         }
-        for (int i = 0; i < foes.Length; i++) { if (foes[i].on && Fighting()) { foes[i].life = foes[i].life + dt; if (foes[i].life > spirit_life || (foes[i].hunter && mageOut)) { foes[i].on = false; foeSpot = foes[i].at; events = events | EV_FOEDOWN; } } if (foes[i].on) { foes[i] = foes[i].hunter ? StepHunter(foes[i], i, dt) : StepHopper(foes[i], i, dt); } }
+        for (int i = 0; i < foes.Length; i++) { if (foes[i].on && Fighting()) { foes[i].life = foes[i].life + dt; if (foes[i].kind == 0 && (foes[i].life > spirit_life || (foes[i].hunter && mageOut))) { foes[i].on = false; foeSpot = foes[i].at; events = events | EV_FOEDOWN; } } if (foes[i].on) { foes[i] = foes[i].kind > 0 ? StepMinion(foes[i], i, dt) : foes[i].hunter ? StepHunter(foes[i], i, dt) : StepHopper(foes[i], i, dt); } }
+        StepBolts(dt);
     }
 
     // On the ground: hop at the swordsman, crouch as a warning, then leap
@@ -133,7 +135,7 @@ public partial class Sim
             f.wind = f.wind + dt; speed = f.wind < FOE_WIND + 0.15f ? -0.8f : 13.0f; // draw back, then go
             if (d < 0.75f) { return Ram(f, i); } if (f.wind > 1.3f) { f.wind = 0.0f; f.rest = 0.6f; }
         }
-        else if (placed && downT <= 0.0f && f.rest <= 0.0f && f.age > 1.0f) { f.wind = dt; }
+        else if (placed && downT <= 0.0f && f.rest <= 0.0f && f.age > 1.0f && (f.kind == 0 || turnT <= 0.0f)) { f.wind = dt; if (f.kind > 0) { turnT = minion_turn * 1.6f; } }
         f.v = Add(f.v, Mul(Sub(Mul(want, speed), f.v), 1.0f - M.Exp(-(f.wind > 0.0f ? 14.0f : 3.0f) * dt))); f.at = Add(f.at, Mul(f.v, dt)); if (f.at.y < 0.3f) { f.at.y = 0.3f; } return f;
     }
 

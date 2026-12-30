@@ -192,12 +192,20 @@ public partial class Brain
         float home = me.stoneBase == 0 ? 180.0f : 0.0f; float a = Sim.Rad(home + 46.0f * M.Sin(drift * 0.23f) + 14.0f * M.Sin(drift * 0.71f)); float far = Sim.ARENA_R * 0.55f; float wx = M.Sin(a) * far - me.mageX; float wz = M.Cos(a) * far - me.mageZ;
         float up = me.mage_height + 1.5f * M.Sin(drift * 0.4f) - me.mageY; c.jumpHeld = up > 0.8f; c.sink = up < -0.8f;
 
+        // Short of mana, she goes and gets some
+        if (me.Magic())
+        {
+            thirsty = me.mana < 32.0f || (thirsty && me.mana < 70.0f); int bud = -1; float far_ = 999.0f; if (thirsty) { for (int i = 0; i < me.tree.open; i++) { Bud b = me.tree.buds[i]; if (b.fruit < 0.9f) { continue; } float e = Flat(b.at.x - me.mageX, b.at.z - me.mageZ) + (b.at.z * (me.stoneBase == 0 ? 1.0f : -1.0f) > 6.0f ? 8.0f : 0.0f); if (e < far_) { far_ = e; bud = i; } } }
+            if (bud >= 0) { wx = (me.tree.buds[bud].at.x - me.mageX) * 2.0f; wz = (me.tree.buds[bud].at.z - me.mageZ) * 2.0f; }
+            MindMarks(me, r, dt);
+        }
+
         // Danger: something about to hit her
         bool threat = false;
         for (int i = 0; i < me.foes.Length; i++) { Foe f = me.foes[i]; if (f.on && f.hunter && f.wind > 0.30f) { threat = true; } }
         for (int i = 0; i < r.stars.Length; i++) { Star s = r.stars[i]; if (s.on && s.high && s.time - s.t < 0.45f) { threat = true; } }
         float jx = me.mageX - r.x; float jz = me.mageZ - r.z; float near = Flat(jx, jz); if (r.y > 5.0f && near < 4.0f && M.Abs(r.y + 1.7f - me.mageY) < 3.5f) { threat = true; wx = jx * 3.0f; wz = jz * 3.0f; }
-        if (threat && !threatWas) { minded = Roll() < 0.30f + 0.6f * skill; threatT = 0.0f; } threatWas = threat; threatT = threatT + dt; if (threat && minded && threatT > 0.20f - 0.12f * skill) { wardFor = 0.25f; }
+        if (threat && !threatWas) { minded = Roll() < 0.30f + 0.6f * skill; threatT = 0.0f; } threatWas = threat; threatT = threatT + dt; if (threat && me.Magic() && me.mageHealth <= 1 && me.CanBlink() && Roll() < 0.02f * skill) { me.Blink(); } if (threat && minded && threatT > 0.20f - 0.12f * skill) { wardFor = 0.25f; }
         wardFor = wardFor - dt; if (wardFor > 0.0f) { c.block = true; }
 
         float l = M.Max(1.0f, Flat(wx, wz)); wx = wx / l; wz = wz / l; float t = Sim.Rad(me.mageYaw); c.moveX = (wx * M.Cos(t) - wz * M.Sin(t)) * 0.8f; c.moveY = (wx * M.Sin(t) + wz * M.Cos(t)) * 0.8f;
@@ -213,6 +221,14 @@ public partial class Brain
         }
         if (goalSet && castIn < -1.5f) { goalSet = false; castIn = 0.3f; }
         return c;
+    }
+
+    // Her own way out, and a surprise for whoever uses the other one
+    bool thirsty = false; float markIn = 3.0f; float trapIn = 7.0f;
+    void MindMarks(Sim me, Sim r, float dt)
+    {
+        markIn = markIn - dt; if (markIn <= 0.0f) { markIn = Roll(14.0f, 26.0f); if (!me.markOn || me.markSeen) { me.SetMark(); } }
+        if (!r.markOn || !r.markSeen || r.trapped) { trapIn = Roll(4.0f, 11.0f); return; } trapIn = trapIn - dt; if (trapIn <= 0.0f && me.mana > me.trap_mana + 10.0f) { trapIn = 9.0f; if (Roll() < 0.25f + 0.6f * skill) { me.mana = me.mana - me.trap_mana; me.LayTrap(); } }
     }
 
     void Pick(Sim me, Sim r)

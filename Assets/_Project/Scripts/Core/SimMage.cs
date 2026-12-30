@@ -2,7 +2,7 @@
 // Stars do damage, stones change the arena, spirits fight on their own.
 namespace SwordAndSpirit.Core
 {
-public struct Star { public bool on; public bool high; public V from; public V to; public float t; public float time; } // high = thrown at the other mage
+public struct Star { public bool on; public bool big; public float power; public bool high; public V from; public V to; public float t; public float time; } // high = thrown at the other mage
 public struct Spirit { public bool on; public V at; public V v; public float age; public float rest; public float turn; }
 
 public partial class Sim
@@ -35,7 +35,9 @@ public partial class Sim
 
     Controls MageInput(Controls c, float dt)
     {
-        Controls h = mageHeld; h.moveX = 0.0f; h.moveY = 0.0f; h.jumpHeld = false; h.sink = false; h.block = false; if (!mageMode) { h.light = false; return h; }
+        Controls h = mageHeld; h.moveX = 0.0f; h.moveY = 0.0f; h.jumpHeld = false; h.sink = false; h.block = false; h.lightHeld = false; h.thrustHeld = false; if (!mageMode) { h.light = false; h.heavy = false; h.thrust = false; h.card = 0; holding = false; return h; }
+        if (holding && Card() == PILLAR) { holdHigh = holdHigh + c.lookY * pillar_sens; c.lookY = 0.0f; c.lookX = 0.0f; } // while she shapes a pillar, looking up makes it taller
+        h.lightHeld = c.lightHeld; h.heavy = h.heavy || c.heavy; h.thrust = h.thrust || c.thrust; h.thrustHeld = c.thrustHeld; if (c.card > 0) { h.card = c.card; }
         mageYaw = Wrap(mageYaw + c.lookX); magePitch = Clamp(magePitch - c.lookY, -60.0f, 86.0f);
         h.moveX = c.moveX; h.moveY = c.moveY; h.jumpHeld = c.jumpHeld; h.sink = c.sink; h.block = c.block; h.light = h.light || c.light; if (c.spell > 0) { h.spell = c.spell; }
         return h;
@@ -54,11 +56,12 @@ public partial class Sim
         mageX = mageX + mageVX * dt; mageZ = mageZ + mageVZ * dt; StepFall(dt); StepWard(c, dt);
         float out_ = M.Sqrt(mageX * mageX + mageZ * mageZ); float most = ARENA_R + 2.0f; if (out_ > most) { mageX = mageX * most / out_; mageZ = mageZ * most / out_; }
 
-        PointAt();
-        if (mageMode || mageDriven)
+        PointAt(); if (Magic()) { StepMana(dt); StepMark(mageMode ? c : new Controls(), dt); StepMagic(dt); }
+        if (mageMode && Magic()) { orderT = orderT + dt; if (c.heavy) { Order(); } StepCards(ref c, dt); }
+        else if (mageMode || mageDriven)
         {
             if (c.spell > 0 && c.spell <= SPELLS && c.spell - 1 != spell) { spell = c.spell - 1; spellT = 0.0f; events = events | EV_PAGE; }
-            if (c.light && !warding && downT <= 0.0f && ready[spell] <= 0.0f && !castDue) { castKind = spell; castT = 0.0f; castDue = true; if (spell == STAR) { dueX = starSpot.x; dueY = starSpot.y; dueZ = starSpot.z; } else { dueX = spotX; dueY = 0.0f; dueZ = spotZ; if (spell == STONE) { MakeRoom(ref dueX, ref dueZ); } } dueMage = aimMage && spell == STAR; ready[spell] = SpellEvery(spell); events = events | EV_CAST; }
+            if (c.light && !warding && downT <= 0.0f && ready[spell] <= 0.0f && !castDue && (!Magic() || mana >= Cost(spell == SPIRIT ? SWORDMAN : spell))) { if (Magic()) { mana = mana - Cost(spell == SPIRIT ? SWORDMAN : spell); duePower = 1.0f; } castKind = spell; castT = 0.0f; castDue = true; if (spell == STAR) { dueX = starSpot.x; dueY = starSpot.y; dueZ = starSpot.z; } else { dueX = spotX; dueY = 0.0f; dueZ = spotZ; if (spell == STONE) { MakeRoom(ref dueX, ref dueZ); } } dueMage = aimMage && spell == STAR; ready[spell] = SpellEvery(spell); events = events | EV_CAST; }
         }
         if (castDue && castT >= CAST_LEAD + (castKind == STONE ? spellTell : 0.0f)) { castDue = false; Release(); } // the spell leaves when the gesture lands
         StepStars(dt); StepStones(dt); StepArrows(dt); StepSpirits(dt); StepFoes(dt);
@@ -85,12 +88,13 @@ public partial class Sim
 
     void Release()
     {
+        if (castKind >= SPELLS) { ReleaseCard(); return; }
         if (castKind == STAR)
         {
             for (int i = 0; i < stars.Length; i++)
             {
                 if (stars[i].on) { continue; }
-                V from = MageHand(); V to = Vec(dueX, dueY + 0.15f, dueZ); float slow = spellTell; if (dueMage && rival != null) { float early = 0.45f * (0.16f + Len(Sub(Vec(rival.mageX, rival.mageY, rival.mageZ), from)) * 0.016f + spellTell); to = Vec(rival.mageX + rival.mageVX * early, rival.mageY - 0.6f + rival.mageVY * early, rival.mageZ + rival.mageVZ * early); } stars[i].on = true; stars[i].high = dueMage; stars[i].from = from; stars[i].to = to; stars[i].t = 0.0f; stars[i].time = 0.16f + Len(Sub(to, from)) * 0.016f + slow; return;
+                V from = MageHand(); V to = Vec(dueX, dueY + 0.15f, dueZ); float slow = spellTell; if (dueMage && rival != null) { float early = 0.45f * (0.16f + Len(Sub(Vec(rival.mageX, rival.mageY, rival.mageZ), from)) * 0.016f + spellTell); to = Vec(rival.mageX + rival.mageVX * early, rival.mageY - 0.6f + rival.mageVY * early, rival.mageZ + rival.mageVZ * early); } stars[i].on = true; stars[i].big = false; stars[i].power = Magic() ? duePower : 1.0f; stars[i].high = dueMage; stars[i].from = from; stars[i].to = to; stars[i].t = 0.0f; stars[i].time = 0.16f + Len(Sub(to, from)) * 0.016f + slow; return;
             }
             return;
         }
@@ -103,7 +107,7 @@ public partial class Sim
             if (BagOn()) { Push(dueX, dueZ, 1.8f, 9.0f); } BlastFoes(Vec(dueX, 0.5f, dueZ), 1.4f, 12.0f);
             return;
         }
-        if (rival != null) { Summon(dueX, dueZ); return; }
+        if (rival != null) { if (Magic()) { SummonMinion(1 + (int)(CardRoll() * 2.9999f), dueX, dueZ, 1.0f); } else { Summon(dueX, dueZ); } return; }
         int oldest = 0; for (int i = 0; i < spirits.Length; i++) { if (!spirits[i].on) { oldest = i; break; } if (spirits[i].age > spirits[oldest].age) { oldest = i; } }
         Spirit s = new Spirit(); s.on = true; s.at = Vec(dueX, 0.0f, dueZ); s.v = Vec(0.0f, 4.0f, 0.0f); s.rest = 0.5f; spirits[oldest] = s; bonk = s.at; events = events | EV_SPIRIT;
     }
@@ -124,8 +128,8 @@ public partial class Sim
         {
             if (!stars[i].on) { continue; }
             stars[i].t = stars[i].t + dt; if (stars[i].t < stars[i].time) { continue; }
-            stars[i].on = false; blast = stars[i].to; if (stars[i].high) { StarOnMage(blast); continue; } events = events | EV_BLAST; BlastFoes(blast, star_radius, star_damage); if (BlastRival(blast, star_radius, star_damage)) { events = events | EV_STARHIT; } float hit = BagOn() ? Push(blast.x, blast.z, star_radius, star_damage * 0.55f) : 0.0f;
-            if (hit > 0.0f) { Count(Vec(bagX, 2.2f, bagZ), star_damage * hit, false); events = events | EV_STARHIT; totalDamage = totalDamage + star_damage * hit; combo = combo + 1; comboT = 0.0f; }
+            stars[i].on = false; blast = stars[i].to; if (stars[i].high) { StarOnMage(blast); continue; } events = events | EV_BLAST; float wide = stars[i].big ? comet_radius : star_radius; float hurt = (stars[i].big ? comet_damage : star_damage) * (stars[i].power > 0.0f ? stars[i].power : 1.0f); BlastFoes(blast, wide, hurt); if (BlastRival(blast, wide, hurt, stars[i].big)) { events = events | EV_STARHIT; } float hit = BagOn() ? Push(blast.x, blast.z, wide, hurt * 0.55f) : 0.0f; if (stars[i].big) { AddShake(0.9f); Tell(NOTE_QUAKE, blast, Vec(0.0f, 1.0f, 0.0f), 1.0f, false); }
+            if (hit > 0.0f) { Count(Vec(bagX, 2.2f, bagZ), hurt * hit, false); events = events | EV_STARHIT; totalDamage = totalDamage + hurt * hit; combo = combo + 1; comboT = 0.0f; }
             if (mageMode) { AddShake(0.25f); } else { AddShake(0.45f); }
         }
     }

@@ -1,9 +1,9 @@
-// Everything made of stone that stands in the arena: the mages' stones (0 to 23, twelve for each mage) and the arena's own columns (24 to 31).
+// Everything made of stone that stands in the arena: the mages' stones (0 to 55, twenty-eight for each mage) and the arena's own columns (56 to 63).
 // A square top is ground: you can land on it, fight on it and be knocked off it. Once cut, it is only something to slip off.
 namespace SwordAndSpirit.Core
 {
 // top = its height, lower once it has been cut. down = seconds since a column was felled, 0 = whole. sink = seconds since a mage's stone started back into the ground, 0 = it stands
-public struct Stone { public bool on; public float x; public float z; public float age; public float top; public int cuts; public float down; public float sink; }
+public struct Stone { public bool on; public float x; public float z; public float age; public float top; public float tall; public int cuts; public float down; public float sink; }
 
 // A cut stone: which one, the plane the blade went through, and which way the pieces fly
 // still = cut through, but it has not fallen yet. topple = which falling column this starts, -1 = none
@@ -14,7 +14,7 @@ public struct Topple { public bool on; public int stone; public float t; public 
 
 public partial class Sim
 {
-    public const int OURS = 12, COLUMN = 24; // how many places each mage has in the list of stones, and the first column in it. A cut remembers what it has hit as one bit each, so the list can hold 32
+    public const int OURS = 28, COLUMN = 56; // how many places each mage has in the list of stones, and the first column in it. A cut remembers what it has hit as one bit each, so the list can hold 64
     public const float COLUMN_RISE = 1.1f, COLUMN_SINK = 0.6f, STONE_SINK = 0.6f;
 
     public Stone[] stones = Stones(); public Topple[] topples = new Topple[8]; // shared by both teams
@@ -94,7 +94,7 @@ public partial class Sim
     }
 
     // ---- A mage raises one ----
-    void Raise(float px, float pz)
+    void Raise(float px, float pz, float high = STONE_H)
     {
         for (int i = 0; i < COLUMN; i++) { float dx = stones[i].x - px; float dz = stones[i].z - pz; if (stones[i].on && stones[i].cuts > 0 && dx * dx + dz * dz < 1.4f * 1.4f) { stones[i].on = false; } } // it takes the place of a stump
         int slot = -1; int oldest = -1; int standing = 0;
@@ -102,9 +102,9 @@ public partial class Sim
         {
             if (!stones[i].on) { if (slot < 0) { slot = i; } continue; } if (stones[i].sink > 0.0f) { continue; } standing = standing + 1; if (oldest < 0 || stones[i].age > stones[oldest].age) { oldest = i; }
         }
-        if (oldest >= 0 && (float)standing >= Clamp(stone_most, 1.0f, OURS - 1.0f)) { stones[oldest].sink = 0.0001f; } // one too many: her oldest goes back into the ground
+        if (oldest >= 0 && (float)standing >= Clamp(Magic() ? OURS - 1.0f : stone_most, 1.0f, OURS - 1.0f)) { stones[oldest].sink = 0.0001f; } // one too many: her oldest goes back into the ground
         if (slot < 0) { slot = stoneBase; for (int i = stoneBase; i < stoneBase + OURS; i++) { if (stones[i].sink > stones[slot].sink) { slot = i; } } }
-        Stone s = new Stone(); s.on = true; s.x = px; s.z = pz; s.top = STONE_H; stones[slot] = s;
+        Stone s = new Stone(); s.on = true; s.x = px; s.z = pz; s.top = high; s.tall = high / STONE_H; stones[slot] = s;
     }
 
     // Stones stay, so a new one has to fit beside those that stand. Close to one, it moves over until they touch: that is how to build a wall.

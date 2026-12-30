@@ -6,7 +6,7 @@ namespace SwordAndSpirit.Presentation
     /// <summary>The mage's spells in the arena: the aiming circle, stars in flight, raised stones and spirits.</summary>
     public class SpellView : MonoBehaviour
     {
-        Transform[] spirits, foes; Material[] foeSkin; StoneView stones; GlowSheet glow; ArtSet art; bool enemy; Color attackers; static readonly Color Danger = new Color(1f, 0.22f, 0.26f);
+        Transform[] spirits, foes; Material[] foeSkin; StoneView stones; GlowSheet glow; MagicView magic; ArtSet art; bool enemy; Color attackers; static readonly Color Danger = new Color(1f, 0.22f, 0.26f);
 
         /// <param name="other">the other team's art. Spirits in a team's list of attackers belong to the other team</param>
         public void Build(Sim sim, ArtSet set, ArtSet other, bool enemy)
@@ -15,7 +15,7 @@ namespace SwordAndSpirit.Presentation
             if (!enemy) { stones = new StoneView(sim, art, other, transform); } spirits = new Transform[3]; foes = new Transform[5]; foeSkin = new Material[5];
             for (int i = 0; i < spirits.Length; i++) { spirits[i] = Convert.Piece("Spirit", art.spirit, art.character, transform); }
             Mesh angry = enemy ? art.spirit : Angry(art.spirit);
-            for (int i = 0; i < foes.Length; i++) { foeSkin[i] = new Material(art.character); foes[i] = Convert.Piece("Enemy spirit", angry, foeSkin[i], transform); }
+            for (int i = 0; i < foes.Length; i++) { foeSkin[i] = new Material(art.character); foes[i] = Convert.Piece("Enemy spirit", angry, foeSkin[i], transform); } magic = new MagicView(art, angry, attackers, transform, enemy);
         }
 
         // The same little ghost, on the wrong side: red, with burning eyes
@@ -29,13 +29,13 @@ namespace SwordAndSpirit.Presentation
         public void Draw(Sim sim, Transform view, float dt)
         {
             float time = Time.time; glow.Begin(view);
-            if (sim.mageMode) { DrawAim(sim, time); if (sim.rival != null) { Mark(sim, art.slash, time); Mark(sim.rival, Danger, time); } }
+            if (sim.mageMode) { if (!sim.Magic()) { DrawAim(sim, time); } if (sim.rival != null) { Mark(sim, art.slash, time); Mark(sim.rival, Danger, time); } }
             if (stones != null) { stones.Draw(sim, glow, dt); } if (enemy) { DrawDanger(sim, time); }
             for (int i = 0; i < foes.Length; i++) { DrawFoe(sim, i, time); }
             if (sim.warding && !sim.mageMode) { DrawWard(sim, view, time); }
             for (int i = 0; i < spirits.Length; i++) { DrawSpirit(sim, i, time); }
             for (int i = 0; i < sim.stars.Length; i++) { DrawStar(sim, i, time); }
-            glow.End();
+            glow.End(); magic.Draw(sim, view, dt);
         }
 
         // From up high the swordsmen are small. A ring under each shows who is who.
@@ -55,20 +55,22 @@ namespace SwordAndSpirit.Presentation
         {
             for (int i = 0; i < sim.stars.Length; i++)
             {
-                Star s = sim.stars[i]; if (!s.on || s.high) { continue; } Ring(new Vector3(s.to.x, s.to.y - 0.10f, s.to.z), sim.star_radius, Mathf.Clamp01(s.t / s.time), time);
+                Star s = sim.stars[i]; if (!s.on || s.high) { continue; } Ring(new Vector3(s.to.x, s.to.y - 0.10f, s.to.z), s.big ? sim.comet_radius : sim.star_radius, Mathf.Clamp01(s.t / s.time), time);
             }
             if (sim.StoneComing(out V spot, out float k)) { Ring(new Vector3(spot.x, 0.05f, spot.z), 1.15f, k, time); }
         }
 
-        void Ring(Vector3 at, float size, float k, float time)
+        void Ring(Vector3 at, float size, float k, float time) { Ring(at, size, k, time, Danger); }
+
+        void Ring(Vector3 at, float size, float k, float time, Color ink)
         {
-            glow.Flat(at, Vector3.right * size, Vector3.forward * size, Danger, 0.55f + 0.45f * k, Glow.MagicCircle, time * 1.5f);
-            float inner = size * Mathf.Lerp(1.6f, 0.25f, k); glow.Flat(at + Vector3.up * 0.01f, Vector3.right * inner, Vector3.forward * inner, Danger, 0.35f + 0.5f * k, Glow.Shockwave, 0f);
+            glow.Flat(at, Vector3.right * size, Vector3.forward * size, ink, 0.55f + 0.45f * k, Glow.MagicCircle, time * 1.5f);
+            float inner = size * Mathf.Lerp(1.6f, 0.25f, k); glow.Flat(at + Vector3.up * 0.01f, Vector3.right * inner, Vector3.forward * inner, ink, 0.35f + 0.5f * k, Glow.Shockwave, 0f);
         }
 
         void DrawFoe(Sim sim, int i, float time)
         {
-            Foe f = sim.foes[i]; if (foes[i].gameObject.activeSelf != f.on) { foes[i].gameObject.SetActive(f.on); }
+            Foe f = sim.foes[i]; if (f.kind > 0) { f.on = false; } if (foes[i].gameObject.activeSelf != f.on) { foes[i].gameObject.SetActive(f.on); }
             if (!f.on) { return; }
             float wind = Mathf.Clamp01(f.wind / Sim.FOE_WIND), grow = (f.hunter ? 1.25f : 1.55f) * Mathf.SmoothStep(0f, 1f, f.age / 0.3f), tall = 1f - 0.32f * wind + (f.at.y > 0f && !f.hunter ? Mathf.Clamp(f.v.y * 0.05f, -0.12f, 0.2f) : 0.04f * Mathf.Sin(time * 7f + i));
             Vector3 at = f.at.ToUnity() + Vector3.up * 0.04f + foes[i].right * (0.03f * wind * Mathf.Sin(time * 70f));
@@ -102,14 +104,14 @@ namespace SwordAndSpirit.Presentation
         void DrawStar(Sim sim, int i, float time)
         {
             Star s = sim.stars[i]; if (!s.on) { return; }
-            Color colour = art.spells[Sim.STAR]; Vector3 at = sim.StarAt(i).ToUnity(), last = at; Star back = s;
+            Color colour = art.spells[Sim.STAR]; Vector3 at = sim.StarAt(i).ToUnity(), last = at; float big = s.big ? 4.5f : 1f; if (s.big) { colour = Color.Lerp(colour, new Color(1f, 0.45f, 0.20f), 0.55f); if (!enemy) { Ring(new Vector3(s.to.x, s.to.y - 0.10f, s.to.z), sim.comet_radius, Mathf.Clamp01(s.t / s.time), time, colour); } } Star back = s;
             for (int k = 1; k <= 7; k++) // the tail follows the same path, a moment earlier
             {
                 back.t = Mathf.Max(0f, s.t - 0.018f * k); sim.stars[i] = back; Vector3 p = sim.StarAt(i).ToUnity();
-                glow.Streak(last, p + (p - last) * 0.25f, 0.13f * (1f - k / 8f), colour, 0.9f - k * 0.1f); last = p;
+                glow.Streak(last, p + (p - last) * 0.25f, 0.13f * big * (1f - k / 8f), colour, 0.9f - k * 0.1f); last = p;
             }
             sim.stars[i] = s;
-            glow.Billboard(at, 0.75f, colour, 0.55f, Glow.Soft); glow.Billboard(at, 0.34f, colour, 1f, Glow.Flash, time * 8f);
+            glow.Billboard(at, 0.75f * big * 0.8f, colour, 0.55f, Glow.Soft); glow.Billboard(at, 0.34f * big, colour, 1f, Glow.Flash, time * 8f);
         }
     }
 }

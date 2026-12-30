@@ -104,6 +104,17 @@ namespace SwordAndSpirit.Game
                 if (n.kind == Sim.NOTE_PIERCE) { Play("hit_heavy", at, 1f, 0.94f, true); }
                 if (n.kind == Sim.NOTE_SPUN) { Play("spear_spin", at, 0.9f * team); }
                 if (n.kind == Sim.NOTE_RETURN && mine) { Play("spear_back", at, 0.9f); }
+                if (n.kind == Sim.NOTE_CARD && mine) { Play("page", at, 0.9f, 1.15f); Play("on_time", at, 0.6f, 1f + 0.5f * k, false, true); }
+                if (n.kind == Sim.NOTE_DRY && mine) { Play("dropped", at, 0.8f, 0.8f, false, true); }
+                if (n.kind == Sim.NOTE_MANA) { Play("glint", at, mine ? 0.8f : 0.4f, 1.1f + 0.3f * k, false, mine); }
+                if (n.kind == Sim.NOTE_LANCE) { Play("bow_perfect", at, 0.9f * team, 1.1f, true); }
+                if (n.kind == Sim.NOTE_QUAKE) { Play(k > 0.5f ? "slam" : "stone_rise", at, k > 0.5f ? 1f : 0.8f, 0.75f, true); }
+                if (n.kind == Sim.NOTE_BLINK) { Play("slip", at, team, 0.8f, true); }
+                if (n.kind == Sim.NOTE_SNARED) { Play("shield_hit", at, 1f, 0.7f, true); Play("menace", at, 1f, 0.7f); }
+                if (n.kind == Sim.NOTE_MARK && mine) { Play("shield_up", at, 0.7f, 1.3f); }
+                if (n.kind == Sim.NOTE_TRAP && mine) { Play("menace", at, 0.8f, 1.3f); }
+                if (n.kind == Sim.NOTE_ORDER && mine) { Play("feint", at, 0.8f, 1.2f, false, true); }
+                if (n.kind == Sim.NOTE_BOLT) { Play("bow_loose", at, 0.5f, 1.25f); }
                 if (n.kind == Sim.NOTE_STICK) { Play("arrow_stick", at, 0.45f + 0.4f * k); }
                 if (n.kind == Sim.NOTE_ONTIME && mine) { Play("on_time", at, 0.75f, Mathf.Pow(1.122f, Mathf.Min(k, 6f)) * (n.perfect ? 1.12f : 1f), false, true); } // a step higher with every cut
                 if (n.kind == Sim.NOTE_DROP && mine) { Play("dropped", at, 0.8f); }

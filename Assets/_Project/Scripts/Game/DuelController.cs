@@ -96,9 +96,10 @@ namespace SwordAndSpirit.Game
             moves.Tick(dt);
             music.Tick(Practising ? 0 : Sim.matches, Sim.music_volume, Sim.battle_volume, (1f - Mathf.Clamp01(Sim.standoff_hush) * Mathf.SmoothStep(0f, 1f, Sim.tension)) * (1f - 0.65f * Sim.doomIn) * (1f - 0.80f * Sim.killIn), dt);
             if (PlayerControls.LeftyPressed()) { feel.Save("lefty", ((PlayerControls.Lefty + 1) % 3).ToString()); PlayerControls.Watch((int)Sim.lefty); if (hud != null) { hud.Say(PlayerControls.Lefty == 0 ? "Right-handed: WASD" : PlayerControls.Lefty == 1 ? "Lefty: arrow keys" : "Lefty: arrow keys, mouse buttons swapped"); } }
+            if (Sim.mageMode && PlayerControls.CardsPressed()) { int next = Sim.card_system < 0.5f ? 1 : Sim.card_system < 1.5f ? 2 : 0; feel.Save("card_system", next.ToString()); if (hud != null) { hud.Say(next == 1 ? "Cards: pattern" : next == 2 ? "Cards: queue" : "The old three spells"); } }
             if (PlayerControls.PracticePressed()) { if (Practising) { Sim.StartMatch(enemy); } else { Train(); } }
             else if (PlayerControls.CombosPressed()) { partner = Sim.training == Sim.COMBOS ? 0 : 1; Train(); }
-            else if (Practising && PlayerControls.PartnerPressed()) { partner = (partner + 1) % Partners.Length; Train(); }
+            else if (Practising && PlayerControls.PartnerPressed(!(Sim.mageMode && Sim.Magic()))) { partner = (partner + 1) % Partners.Length; Train(); }
             Sim.Frame(PlayerControls.Read(Sim, dt), dt);
 
             Transform eye = view.transform;

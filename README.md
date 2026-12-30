@@ -40,8 +40,14 @@ Everything works at the same time: pick up a controller and the words on screen 
 | Spear: throw it | Q, or hold Q to aim and let go | . | B, or hold the right stick down to aim |
 | **Switch to the mage and back** | Tab | \ | View |
 | Mage: look, drift, up, down | Mouse, WASD, Space, Left Shift | Mouse, arrows, right Option, right Shift | Sticks, A, X |
-| Mage: pick a spell | 1 star, 2 stone, 3 spirit, or scroll | 8, 9, 0, or scroll | LB, RB |
-| Mage: cast. Point a star at the other mage to throw it at her | Left click | Left click | RT |
+| Mage, pattern: draw a card from page 1, 2 or 3, or from all three | 1, 2, 3, 4 | 8, 9, 0, - | D-pad left, up, right, down |
+| Mage, queue: a page, then a card on it, until your hand is full | 1 to 3, then 1 to 4 | 8 to 0, then 8 to - | D-pad, then D-pad |
+| Mage: change between the two card systems and the old spells | V | V | Click the left stick |
+| Mage: cast | Left click | Left click | RT |
+| Mage: how tall a pillar, how long a wall | Hold left click and look up or down, or drag. Let go | The same | Hold RT |
+| Mage: send your minions to what you look at. Twice sets them free | E | Return or / | Y |
+| Mage: set a mark, then jump to it. Hold to move it. E on an enemy mark lays a trap | Q | . | B |
+| Mage: mana. Float up to the blossoms on the spirit tree, gold ones first | | | |
 | Mage: shield | Hold right click. Raise it just before a hit to throw the attacker back | The same | LT |
 | Practice, and back to the fight | P | P | Menu |
 | Practice: next partner. The enemy stands still, takes your combos, guards, swings on a beat, only finishes, punishes misses or fights; then the sandbag | T | O | D-pad up |

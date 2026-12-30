@@ -7,6 +7,10 @@ First run in Unity 6000.7.1f1 on an M1 MacBook Air, 2026-12-23.
 ### Added
 - Two ways to end a round. Someone thrown on his back can be finished: get close and press E for a leap and a stab through the heart. He still gets his moment to roll away from the blade. And the cut that takes the last of someone's health is now one slice across the neck, in slow motion, with a little blood. The enemy does both to you. `kill_moves`, `blood` and `kill_camera` in `feel.txt` turn them off or down
 - Someone on his back stays down a little longer (`down_time`, 1.3 seconds), so there is time to reach him
+- The mage plays cards: three pages, ten spells. New ones are the lance, the comet, a pillar as tall as you want, a wall as long as you want, the quake, a boulder you steer, and minions: swordsmen, bowmen and birds. Two card systems to try, pattern and queue. V switches
+- Mana, and the spirit tree it comes from. Only mages see the tree. It starts as a sapling, both mages feed from it, and it grows across the arena as they do
+- Minions take orders: the swordsman, the mage or a place to hold
+- A mark the mage can jump back to, which the other mage can find and trap
 - The jump smash: press the finisher in the air and he comes down sword first. Whoever is under the blade is thrown, the edge of it staggers, and it hits harder the higher you start. A guard stops it, at a price. Sword only, and the enemy does not know it yet
 - A combo test, on C or as a practice partner. He takes everything and comes back for more, while the screen lists every hit, the damage, how far he flew and how early or late each click was. Your breath refills after every try
 - Jumping costs breath (`jump_breath`, `super_breath`), and out of breath you cannot jump

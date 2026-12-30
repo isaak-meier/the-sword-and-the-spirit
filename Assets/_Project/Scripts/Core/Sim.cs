@@ -27,6 +27,7 @@ public struct Controls
     public bool block; public bool jumpHeld; public bool lightHeld; public bool thrustHeld; // held
     public bool swap; public int spell; public int weapon; // weapon = 1 sword, 2 bow, 3 spear, 0 = no change. swap = change character. spell = 1, 2 or 3 to pick one, 0 = no change
     public bool foes;                            // turn enemy spirits on or off
+    public int card;                             // the mage: 1 to 4, a pattern or a page or a card on it. 0 = none
     public bool sink;                            // held: the mage drifts down
     public bool pad;                             // a controller is in use
     public bool mouseLook;                       // look came from a mouse (the no-dot mode reads flicks from it)
@@ -112,6 +113,56 @@ public partial class Sim
     public float ward_regen = 18.0f; // mage's shield: strength regained per second
     public float ward_cost = 24.0f; // mage's shield: strength lost per hit it stops
     public float ward_perfect = 0.25f; // mage's shield: seconds after raising it that throw the attacker back
+    public float card_system = 1.0f; // the mage's cards. 1 = pattern: name three cards, one of them comes up. 2 = queue: pick a hand, then cast it in that order. 0 = the old three spells. V switches while you play
+    public float card_queue = 3.0f; // queue: how many cards you pick before you can cast, 1 to 5
+    public float pattern_power = 1.5f; // pattern: how many times as strong a card from the mixed pattern (4) is
+    public float card_every = 0.35f; // seconds between two cards
+    public float mana_max = 100.0f; // most mana she can hold
+    public float mana_start = 60.0f; // mana at the start of a round
+    public float mana_trickle = 1.0f; // mana that comes back by itself, per second. The rest comes from the tree
+    public float tree_mana = 14.0f; // spirit tree: mana in a blossom. The newest ones hold half as much again
+    public float tree_reach = 3.6f; // spirit tree: how close she has to float to a blossom, metres
+    public float tree_time = 0.45f; // spirit tree: seconds to drink one
+    public float tree_step = 8.0f; // spirit tree: mana taken before it grows another branch. Lower = grows faster
+    public float tree_back = 11.0f; // spirit tree: seconds until a blossom opens again. Longer every time
+    public float star_mana = 8.0f; // mana: star
+    public float lance_mana = 14.0f; // mana: lance
+    public float comet_mana = 30.0f; // mana: comet
+    public float pillar_mana = 8.0f; // mana: pillar of the usual height
+    public float pillar_more = 2.0f; // mana: every metre a pillar is taller than that
+    public float wall_mana = 4.0f; // mana: every stone in a wall
+    public float quake_mana = 25.0f; // mana: quake
+    public float boulder_mana = 22.0f; // mana: boulder
+    public float swordman_mana = 16.0f; // mana: a swordsman
+    public float bowman_mana = 18.0f; // mana: a bowman
+    public float bird_mana = 14.0f; // mana: a bird
+    public float lance_damage = 20.0f; // lance: damage. It is there at once
+    public float lance_width = 0.55f; // lance: how far off you may aim, metres
+    public float comet_damage = 48.0f; // comet: damage in the middle
+    public float comet_radius = 4.2f; // comet: metres
+    public float comet_time = 1.35f; // comet: seconds it falls
+    public float pillar_most = 10.0f; // pillar: tallest it can be, metres
+    public float pillar_sens = 0.09f; // pillar: metres per degree you look up while you hold the button
+    public float quake_damage = 14.0f; // quake: damage
+    public float quake_radius = 5.0f; // quake: metres
+    public float boulder_damage = 24.0f; // boulder: damage per hit
+    public float boulder_time = 5.0f; // boulder: seconds you can steer it. Click to set it down hard
+    public float boulder_speed = 15.0f; // boulder: how fast it flies, metres per second
+    public float boulder_turn = 3.5f; // boulder: how sharply it turns. Lower = heavier
+    public float swordman_health = 26.0f; // minions: how much a swordsman takes
+    public float bowman_health = 16.0f; // minions: how much a bowman takes
+    public float bird_health = 10.0f; // minions: how much a bird takes
+    public float swordman_damage = 9.0f; // minions: damage of a swordsman's cut
+    public float bowman_damage = 7.0f; // minions: damage of a bowman's arrow
+    public float bird_damage = 6.0f; // minions: damage of a bird's dive
+    public float bowman_every = 2.4f; // minions: seconds between a bowman's arrows
+    public float bolt_speed = 19.0f; // minions: how fast their arrows fly
+    public float minion_speed = 4.4f; // minions: how fast they run
+    public float minion_turn = 0.7f; // minions: seconds between two of their attacks, all together. Lower = no mercy
+    public float mark_mana = 10.0f; // teleport: mana a jump costs
+    public float mark_every = 7.0f; // teleport: seconds between two jumps
+    public float mark_sight = 7.0f; // teleport: how close a mage has to pass to notice a mark or a trap, metres
+    public float trap_mana = 20.0f; // teleport: mana a trap costs
     public float mage_hits = 3.0f; // hits she can take before she is knocked out of the sky
     public float mage_down = 3.5f; // seconds she spends on the ground
     public float foe_health = 20.0f; // enemy spirit: strikes one and two do 10 each
@@ -445,6 +496,56 @@ public partial class Sim
         if (name == "third_reach") { third_reach = value; return true; }
         if (name == "third_arc") { third_arc = value; return true; }
         if (name == "third_damage") { third_damage = value; return true; }
+        if (name == "card_system") { card_system = value; return true; }
+        if (name == "card_queue") { card_queue = value; return true; }
+        if (name == "pattern_power") { pattern_power = value; return true; }
+        if (name == "card_every") { card_every = value; return true; }
+        if (name == "mana_max") { mana_max = value; return true; }
+        if (name == "mana_start") { mana_start = value; return true; }
+        if (name == "mana_trickle") { mana_trickle = value; return true; }
+        if (name == "tree_mana") { tree_mana = value; return true; }
+        if (name == "tree_reach") { tree_reach = value; return true; }
+        if (name == "tree_time") { tree_time = value; return true; }
+        if (name == "tree_step") { tree_step = value; return true; }
+        if (name == "tree_back") { tree_back = value; return true; }
+        if (name == "star_mana") { star_mana = value; return true; }
+        if (name == "lance_mana") { lance_mana = value; return true; }
+        if (name == "comet_mana") { comet_mana = value; return true; }
+        if (name == "pillar_mana") { pillar_mana = value; return true; }
+        if (name == "pillar_more") { pillar_more = value; return true; }
+        if (name == "wall_mana") { wall_mana = value; return true; }
+        if (name == "quake_mana") { quake_mana = value; return true; }
+        if (name == "boulder_mana") { boulder_mana = value; return true; }
+        if (name == "swordman_mana") { swordman_mana = value; return true; }
+        if (name == "bowman_mana") { bowman_mana = value; return true; }
+        if (name == "bird_mana") { bird_mana = value; return true; }
+        if (name == "lance_damage") { lance_damage = value; return true; }
+        if (name == "lance_width") { lance_width = value; return true; }
+        if (name == "comet_damage") { comet_damage = value; return true; }
+        if (name == "comet_radius") { comet_radius = value; return true; }
+        if (name == "comet_time") { comet_time = value; return true; }
+        if (name == "pillar_most") { pillar_most = value; return true; }
+        if (name == "pillar_sens") { pillar_sens = value; return true; }
+        if (name == "quake_damage") { quake_damage = value; return true; }
+        if (name == "quake_radius") { quake_radius = value; return true; }
+        if (name == "boulder_damage") { boulder_damage = value; return true; }
+        if (name == "boulder_time") { boulder_time = value; return true; }
+        if (name == "boulder_speed") { boulder_speed = value; return true; }
+        if (name == "boulder_turn") { boulder_turn = value; return true; }
+        if (name == "swordman_health") { swordman_health = value; return true; }
+        if (name == "bowman_health") { bowman_health = value; return true; }
+        if (name == "bird_health") { bird_health = value; return true; }
+        if (name == "swordman_damage") { swordman_damage = value; return true; }
+        if (name == "bowman_damage") { bowman_damage = value; return true; }
+        if (name == "bird_damage") { bird_damage = value; return true; }
+        if (name == "bowman_every") { bowman_every = value; return true; }
+        if (name == "bolt_speed") { bolt_speed = value; return true; }
+        if (name == "minion_speed") { minion_speed = value; return true; }
+        if (name == "minion_turn") { minion_turn = value; return true; }
+        if (name == "mark_mana") { mark_mana = value; return true; }
+        if (name == "mark_every") { mark_every = value; return true; }
+        if (name == "mark_sight") { mark_sight = value; return true; }
+        if (name == "trap_mana") { trap_mana = value; return true; }
         if (name == "third_knock") { third_knock = value; return true; }
         if (name == "third_freeze") { third_freeze = value; return true; }
         if (name == "sound_volume") { sound_volume = value; return true; }
@@ -734,7 +835,7 @@ public partial class Sim
         tempo = Pace(dt); bank = bank + dt * tempo;
         while (bank >= TICK)
         {
-            if (Fighting()) { StepTeams(held, mageHeld); } else { Step(held); StepMage(mageHeld, TICK); } mageHeld.light = false; mageHeld.spell = 0;
+            if (Fighting()) { StepTeams(held, mageHeld); } else { Step(held); StepMage(mageHeld, TICK); } mageHeld.light = false; mageHeld.spell = 0; mageHeld.heavy = false; mageHeld.thrust = false; mageHeld.card = 0;
             held.light = false; held.heavy = false; held.thrust = false; held.dash = false; held.jump = false; held.weapon = 0;
             bank = bank - TICK;
         }

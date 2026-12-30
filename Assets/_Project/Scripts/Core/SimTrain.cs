@@ -11,13 +11,13 @@ public partial class Sim
     public void StartTraining(Sim other, int kind)
     {
         if (training != kind) { ClearLab(); } if (rival != null && training > 0) { training = kind; rival.blocking = false; rival.brain.Forget(); return; } // he only changes his mind: nobody moves
-        rival = other; other.rival = this; other.robot = true; other.mageDriven = false; other.stones = stones; other.topples = topples; other.stoneBase = OURS; other.brain.Seed(977u);
+        rival = other; other.rival = this; other.robot = true; other.mageDriven = false; other.stones = stones; other.topples = topples; other.stoneBase = OURS; other.tree = tree; tree.Seed(); other.brain.Seed(977u);
         training = kind; wins = 0; other.wins = 0; matchOver = false; bagFights = false; foesOn = false; NewRound();
     }
 
     void NewTraining()
     {
-        Reset(-TRAIN_Z, 0.0f); rival.Reset(TRAIN_Z, 180.0f); rival.mageOut = true; phase = FIGHT; phaseT = 9.0f; rival.phase = FIGHT; lastWinner = 0;
+        Reset(-TRAIN_Z, 0.0f); rival.Reset(TRAIN_Z, 180.0f); if (Magic()) { mageZ = -12.0f; mageWasZ = mageZ; }  rival.mageOut = true; phase = FIGHT; phaseT = 9.0f; rival.phase = FIGHT; lastWinner = 0;
     }
 
     void StepTraining(Controls sword, Controls mage)

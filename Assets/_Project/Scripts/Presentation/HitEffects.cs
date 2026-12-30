@@ -84,6 +84,12 @@ namespace SwordAndSpirit.Presentation
                 if (n.kind == Sim.NOTE_HIT) { Burst(at, way, 10 + (int)(16f * k), 6f + 6f * k, n.perfect ? Color.white : art.spark, n.perfect ? 0f : 0.5f + 0.6f * k); if (n.perfect) { Halo(at, 1.5f, 0.30f, light); Shower(at, way, 26, Color.white); Mark(at, way, 2.6f, 0.13f, 0.20f, Color.white); } }
                 if (n.kind == Sim.NOTE_THROW) { Halo(at, 0.9f, 0.20f, light); Puff(new Vector3(sim.x, sim.y + 0.05f, sim.z), -way * 0.8f, 8, 0.30f); }
                 if (n.kind == Sim.NOTE_PIERCE) { Burst(at, way, 26, 12f, Color.white, 0f); Halo(at, 1.3f, 0.28f, light); Shower(at, way, 22, Color.white); Mark(at, way, 2.4f, 0.12f, 0.18f, Color.white); }
+                if (n.kind == Sim.NOTE_LANCE) { Burst(at, -way + Vector3.up * 0.4f, 26, 10f, art.spells[0], 1.0f); Halo(at, 1.2f, 0.22f, art.spells[0]); }
+                if (n.kind == Sim.NOTE_QUAKE && k > 0.5f) { Ring(at, sim.quake_radius * 1.3f, 0.5f, art.dust); Puff(at, Vector3.up * 1.5f, 34, 0.9f, 4.5f); Burst(at + Vector3.up * 0.2f, Vector3.up * 1.6f, 34, 11f, art.dust, 0f); }
+                if (n.kind == Sim.NOTE_MANA) { Burst(at, Vector3.up * 0.5f, 18, 5f, new Color(1f, 0.86f, 0.45f), 0.6f); }
+                if (n.kind == Sim.NOTE_BLINK) { Halo(at, 2.4f, 0.35f, light); Burst(at, Vector3.up, 30, 9f, light, 0.8f); Vector3 gone = sim.blinkFrom.ToUnity(); Halo(gone, 2.4f, 0.35f, light); Burst(gone, Vector3.up, 30, 9f, light, 0.8f); }
+                if (n.kind == Sim.NOTE_SNARED) { var hot = new Color(0.80f, 0.30f, 1f); Halo(at, 3.2f, 0.45f, hot); Burst(at, Vector3.up * 0.3f, 50, 12f, hot, 1.2f); }
+                if (n.kind == Sim.NOTE_ORDER) { Halo(at + Vector3.up * 0.1f, 1.6f, 0.30f, art.spells[2]); }
                 if (n.kind == Sim.NOTE_STICK) { Burst(at, -way + Vector3.up * 0.4f, 7 + (int)(8f * k), 5f, art.spark, 0.25f); Puff(at, -way * 0.8f, 3 + (int)(4f * k), 0.20f); }
                 if (n.kind == Sim.NOTE_ONTIME) { Add(new Bit { at = at, life = 0.13f, size = 0.45f + 0.12f * k, colour = new Color(1f, 0.90f, 0.50f), kind = Kind.Flash }); if (n.perfect) { Halo(at, 0.9f, 0.20f, new Color(1f, 0.90f, 0.50f)); } }
                 if (n.kind == Sim.NOTE_DEADLY) { var hot = new Color(1f, 0.25f, 0.20f); Add(new Bit { at = at, life = 0.05f, size = 0.8f, colour = hot, kind = Kind.Flash }); Halo(at, 0.7f, 0.05f, Color.white); }

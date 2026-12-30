@@ -97,7 +97,7 @@ namespace SwordAndSpirit.Presentation
             book.localRotation = Quaternion.Euler(-40f - 4f * cast, 14f, 5f + 1.5f * Mathf.Sin(time * 0.8f));
             spells.Draw(turnedFrom, sim.spell, flip, cast * cast, time, dt); if (flip >= 1f) { turnedFrom = sim.spell; }
 
-            HandPose pose = Gesture(sim.castKind, sim.castT); pose.at += sway;
+            int casts = Sim.PageOf(sim.castKind); HandPose pose = Gesture(casts, sim.castT); pose.at += sway;
             if (flip < 1f && sim.castT > 0.7f) { pose = HandPose.Mix(pose, new HandPose(-0.02f, -0.17f, 0.46f, -20f, -46f, 20f, 0.15f, 0.40f, 0.55f, 0.6f, 0.45f), Mathf.Sin(flip * Mathf.PI)); } // she turns the page herself
             raised = Mathf.Lerp(raised, sim.warding ? 1f : 0f, 1f - Mathf.Exp(-26f * dt)); if (raised > 0.01f) { HandPose up = Ward; up.at += sway; pose = HandPose.Mix(pose, up, raised); }
             pose.index += 0.03f * Mathf.Sin(time * 1.7f); pose.middle += 0.03f * Mathf.Sin(time * 1.4f + 1f);
@@ -105,19 +105,19 @@ namespace SwordAndSpirit.Presentation
             PlaceSleeve(rightSleeve, right.Root, new Vector3(0.40f, -0.52f, 0.02f)); PlaceSleeve(leftSleeve, left.Root, new Vector3(-0.42f, -0.62f, 0.06f));
 
             // The drawing on the page glows in the colour of the spell, and so does the hand that casts it
-            Color colour = art.spells[sim.spell], casting = art.spells[sim.castKind];
+            Color colour = art.spells[sim.spell], casting = art.spells[casts];
             SpellBookView.Circle(out Vector3 mark, out Vector3 across, out Vector3 along);
             if (raised > 0.02f) { DrawWard(sim, view, sway, time); }
-            float ready = sim.ready[sim.spell] <= 0f ? 1f : 0.45f;
+            float ready = sim.Magic() ? sim.Card() != Sim.NO_CARD && sim.mana >= sim.Price() ? 1f : 0.35f : sim.ready[sim.spell] <= 0f ? 1f : 0.45f;
             glow.Flat(book.TransformPoint(mark), book.TransformVector(across), book.TransformVector(along), colour, Mathf.Clamp01(flip * 2f - 1f) * (0.55f * ready + 0.45f * cast), Glow.MagicCircle, time * 0.5f);
             if (sim.castT < 0.75f)
             {
                 float light = Mathf.Clamp01(sim.castT / 0.1f) * Mathf.Clamp01((0.75f - sim.castT) / 0.35f);
-                Vector3 hand = sim.castKind == Sim.SPIRIT && sim.castT < 0.33f ? right.Fingertip : right.PalmCentre;
+                Vector3 hand = casts == Sim.SPIRIT && sim.castT < 0.33f ? right.Fingertip : right.PalmCentre;
                 glow.Billboard(hand, 0.10f, casting, light * 0.8f, Glow.Soft);
-                if (sim.castKind == Sim.STAR && sim.castT < Sim.CAST_LEAD) { glow.Billboard(hand, 0.05f * Mathf.Clamp01(sim.castT / 0.12f), casting, 1f, Glow.Flash, time * 9f); }
-                if (sim.castKind == Sim.STONE) { glow.Flat(hand, view.right * 0.085f, view.up * 0.085f, casting, light * 0.7f, Glow.MagicCircle, time * 2f); }
-                if (sim.castKind == Sim.SPIRIT) { glow.Flat(eyes.TransformPoint(CircleCentre + sway), view.right * 0.075f, view.up * 0.075f, casting, light, Glow.MagicCircle, time); }
+                if (casts == Sim.STAR && sim.castT < Sim.CAST_LEAD) { glow.Billboard(hand, 0.05f * Mathf.Clamp01(sim.castT / 0.12f), casting, 1f, Glow.Flash, time * 9f); }
+                if (casts == Sim.STONE) { glow.Flat(hand, view.right * 0.085f, view.up * 0.085f, casting, light * 0.7f, Glow.MagicCircle, time * 2f); }
+                if (casts == Sim.SPIRIT) { glow.Flat(eyes.TransformPoint(CircleCentre + sway), view.right * 0.075f, view.up * 0.075f, casting, light, Glow.MagicCircle, time); }
             }
         }
 
@@ -158,7 +158,7 @@ namespace SwordAndSpirit.Presentation
             float time = Time.time; var at = new Vector3(sim.mageX, sim.mageY - 1.6f + 0.18f * Mathf.Sin(time * 1.1f), sim.mageZ);
             float want = sim.Fighting() ? sim.mageYaw : Mathf.Atan2(sim.x - at.x, sim.z - at.z) * Mathf.Rad2Deg; figureYaw += Sim.Wrap(want - figureYaw) * (1f - Mathf.Exp((sim.Fighting() ? -9f : -2.5f) * dt)); // in practice she watches him; in a match she looks where she aims
             if (sim.downT > 0f) { at.y = sim.mageY < 1.4f ? 0.30f : sim.mageY - 1.0f; figure.SetPositionAndRotation(at, Quaternion.Euler(sim.mageY < 1.4f ? -82f : -40f, figureYaw, 0f)); return; } // knocked out of the sky
-            if (sim.castT < 0.5f) { float light = 1f - sim.castT / 0.5f; Vector3 hand = figure.TransformPoint(-0.34f, 1.25f, 0.5f); glow.Billboard(hand, 0.9f * light + 0.2f, art.spells[sim.castKind], light, Glow.Flash, time * 6f); glow.Billboard(hand, 1.1f, art.spells[sim.castKind], light * 0.7f, Glow.Soft); }
+            if (sim.castT < 0.5f) { float light = 1f - sim.castT / 0.5f; Vector3 hand = figure.TransformPoint(-0.34f, 1.25f, 0.5f); glow.Billboard(hand, 0.9f * light + 0.2f, art.spells[Sim.PageOf(sim.castKind)], light, Glow.Flash, time * 6f); glow.Billboard(hand, 1.1f, art.spells[Sim.PageOf(sim.castKind)], light * 0.7f, Glow.Soft); }
             figure.SetPositionAndRotation(at, Quaternion.Euler(8f + 2f * Mathf.Sin(time * 0.8f), figureYaw, 2f * Mathf.Sin(time * 0.6f)));
             glow.Flat(at + Vector3.down * 0.15f, Vector3.right * 1.25f, Vector3.forward * 1.25f, art.spells[sim.spell], 0.8f, Glow.MagicCircle, time * 0.4f);
         }

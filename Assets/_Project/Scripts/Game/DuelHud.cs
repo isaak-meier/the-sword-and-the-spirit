@@ -213,6 +213,42 @@ namespace SwordAndSpirit.Game
 
         static readonly string[] SpellNames = { "Star", "Stone", "Spirit" };
 
+        static readonly string[] CardNames = { "Star", "Stone", "Spirit", "Lance", "Comet", "Pillar", "Wall", "Quake", "Boulder", "Swordsman", "Bowman", "Bird" }, PageNames = { "Damage", "Stone", "Minions" }, Orders = { "free to choose", "after the swordsman", "after the mage", "holding a place" };
+        static readonly Color[] PageInk = { new Color(1f, 0.85f, 0.43f), new Color(0.79f, 0.61f, 1f), new Color(0.53f, 0.96f, 0.81f) }, Mana_ = { new Color(0.45f, 0.72f, 1f), new Color(1f, 0.35f, 0.40f) };
+
+        // Three pages of cards, the hand she holds, her mana, her way out and what her minions are up to
+        void DrawCards(Sim sim, float w, float h, float unit)
+        {
+            bool queue = sim.CardSystem() == Sim.LINED, dry = sim.dryT < 0.4f && Mathf.Repeat(sim.dryT * 10f, 1f) < 0.6f; float wide = 420f * unit, left = w * 0.5f - wide * 0.5f, y = h - 56f * unit, price = sim.Price();
+            Box(left - 3f * unit, y - 3f * unit, wide + 6f * unit, 20f * unit, Dark); Box(left, y, wide * Mathf.Clamp01(sim.mana / sim.mana_max), 14f * unit, Mana_[dry ? 1 : 0]); if (price > 0f) { float from = Mathf.Max(0f, sim.mana - price) / sim.mana_max; Box(left + wide * from, y, wide * (Mathf.Clamp01(sim.mana / sim.mana_max) - from), 14f * unit, price > sim.mana ? Scarlet : new Color(1f, 1f, 1f, 0.75f)); }
+            Label(left + wide + 12f * unit, y - 3f * unit, Mathf.FloorToInt(sim.mana) + " mana" + (price > 0f ? ", costs " + Mathf.CeilToInt(price) : ""));
+
+            // The pages, down the right side
+            float cw = 214f * unit, x = w - cw - 12f * unit, line = 21f * unit, top = h * 0.5f - 175f * unit;
+            for (int p = 0; p < Sim.Pages.Length; p++)
+            {
+                int[] page = Sim.Pages[p]; bool open = queue && sim.openPage == p; float tall = (28f + 21f * page.Length) * unit; Box(x, top, cw, tall, new Color(0.08f, 0.07f, 0.16f, open ? 0.9f : 0.55f)); Box(x, top, 4f * unit, tall, PageInk[p]); Color was = GUI.contentColor;
+                Label(x + 12f * unit, top + 3f * unit, (open ? "" : Prompts.CardKey(p) + "   ") + PageNames[p]);
+                for (int i = 0; i < page.Length; i++) { float cost = sim.Cost(page[i]); GUI.contentColor = sim.mana < cost ? new Color(1f, 1f, 1f, 0.35f) : open ? PageInk[p] : was; Label(x + 26f * unit, top + 25f * unit + i * line, (open ? Prompts.CardKey(i) + "   " : "") + CardNames[page[i]]); Label(x + cw - 34f * unit, top + 25f * unit + i * line, Mathf.CeilToInt(cost).ToString()); } GUI.contentColor = was; top += tall + 8f * unit;
+            }
+            if (!queue) { Box(x, top, cw, 28f * unit, new Color(0.08f, 0.07f, 0.16f, 0.55f)); Box(x, top, 4f * unit, 28f * unit, Gold); Label(x + 12f * unit, top + 4f * unit, Prompts.CardKey(3) + "   One of each: x" + sim.pattern_power.ToString("0.#")); }
+
+            // The hand
+            int size = queue ? sim.HandSize() : 1; float hw = 132f * unit, hx = w * 0.5f - size * (hw + 8f * unit) * 0.5f, hy = h - 170f * unit; bool full = sim.Card() != Sim.NO_CARD;
+            for (int i = 0; i < size; i++)
+            {
+                bool has = i < sim.handCount, gone = has && i < sim.handNext, next = full && i == sim.handNext; float lift = next ? 8f * unit : 0f, pop = has && i == sim.handCount - 1 ? Mathf.Clamp01(1f - sim.drawnT / 0.25f) * 10f * unit : 0f, cx = hx + i * (hw + 8f * unit); Color ink = has ? PageInk[Sim.PageOf(sim.hand[i])] : Color.gray; ink.a = gone ? 0.25f : 1f;
+                Box(cx - 2f * unit, hy - lift - pop - 2f * unit, hw + 4f * unit, 44f * unit, next ? Color.white : new Color(0f, 0f, 0f, 0.35f)); Box(cx, hy - lift - pop, hw, 40f * unit, new Color(0.08f, 0.07f, 0.16f, 0.92f)); Box(cx, hy - lift - pop, hw, 5f * unit, sim.lucky && has ? Gold : ink); if (!gone) { Label(cx + 10f * unit, hy - lift - pop + 12f * unit, has ? CardNames[sim.hand[i]] + (sim.lucky ? "  x" + sim.pattern_power.ToString("0.#") : "") : queue ? "pick " + (i + 1) : "pick a pattern"); }
+            }
+
+            // Her way out, and her minions
+            string way = !sim.markOn ? Prompts.Thrust + ": set a mark to jump back to" : sim.SmellsTrap() ? "Something is wrong with your mark!" : sim.markCool > 0f ? "Teleport in " + Mathf.CeilToInt(sim.markCool) : Prompts.Thrust + ": teleport. Hold to move the mark"; if (sim.markOn && sim.markSeen && !sim.SmellsTrap()) { way += "   (they know it)"; }
+            Box(12f * unit, h - 84f * unit, 390f * unit, 56f * unit, new Color(0.08f, 0.07f, 0.16f, 0.6f)); Label(22f * unit, h - 81f * unit, way); int many = sim.Minions(); Label(22f * unit, h - 56f * unit, many == 0 ? "No minions" : many + (many == 1 ? " minion, " : " minions, ") + Orders[sim.minionOrder] + "    " + Prompts.Finish + ": send them");
+            if (sim.boulder.on) { Label(w * 0.5f - 130f * unit, h * 0.5f + 60f * unit, "Boulder: look where it should fly. " + Prompts.Light + ": smash"); } if (sim.holding) { Label(w * 0.5f - 120f * unit, h * 0.5f + 60f * unit, sim.Card() == Sim.PILLAR ? "Look up or down: " + sim.holdHigh.ToString("0.0") + " m. Let go to raise it" : sim.WallStones() + " stones. Let go to raise them"); }
+            if (!help) { return; } string how = queue ? "Queue: a page, then a card on it. Pick " + size + ", then cast them in that order" : "Pattern: " + Prompts.CardKey(0) + ", " + Prompts.CardKey(1) + " or " + Prompts.CardKey(2) + " draws from one page, " + Prompts.CardKey(3) + " from all three, and hits harder";
+            Panel(unit, sim, how + "    " + Prompts.CardMode + ": the other system", Prompts.Light + " cast. Hold it for a pillar's height or a wall's length    " + Prompts.Guard + " shield    " + Prompts.Move + " drift    " + Prompts.Jump + " up    " + Prompts.Dash + " down", "Mana: fly up to the blossoms on the spirit tree. Gold ones hold the most, and they open further and further out", Prompts.Finish + " sends minions to what you look at, twice sets them free. On an enemy mark it lays a trap    " + Prompts.Swap + ": swordsman" + Extra(sim));
+        }
+
         void DrawMage(Sim sim, float w, float h, float unit)
         {
             Spot(w, h, 0f, 0f, 7f * unit, Color.white);
@@ -223,6 +259,7 @@ namespace SwordAndSpirit.Game
             for (int i = 0; i < (int)sim.mage_hits; i++) { Box(w * 0.5f + (i - (sim.mage_hits - 1f) * 0.5f) * 26f * unit - 9f * unit, h - 108f * unit, 18f * unit, 8f * unit, i < sim.mageHealth ? new Color(1f, 0.45f, 0.55f) : new Color(0.08f, 0.07f, 0.16f, 0.6f)); }
             foreach (Foe foe in sim.foes) { if (foe.on && foe.hunter) { Warn(new Vector3(foe.at.x, foe.at.y + 0.3f, foe.at.z), foe.wind > 0f, w, h, unit); } }
             if (sim.rival != null) { for (int i = 0; i < sim.rival.stars.Length; i++) { if (sim.rival.stars[i].on && sim.rival.stars[i].high) { V at = sim.rival.StarAt(i); Warn(new Vector3(at.x, at.y, at.z), true, w, h, unit); } } if (sim.rival.y > 4f) { Warn(new Vector3(sim.rival.x, sim.rival.y + 1f, sim.rival.z), true, w, h, unit); } }
+            if (sim.Magic()) { DrawCards(sim, w, h, unit); return; }
             for (int i = 0; i < Sim.SPELLS; i++)
             {
                 float x = w * 0.5f + (i - 1) * 130f * unit - 58f * unit, y = h - 58f * unit; bool open = sim.spell == i;
@@ -230,7 +267,7 @@ namespace SwordAndSpirit.Game
                 if (open) { Box(x, y + 31f * unit, 116f * unit * (1f - Mathf.Clamp01(sim.ready[i] / sim.SpellEvery(i))), 3f * unit, Gold); }
                 Label(x + 12f * unit, y + 6f * unit, Prompts.Slot(i) + SpellNames[i]);
             }
-            if (help) { Panel(unit, sim, Prompts.Look + " look    " + Prompts.Move + " drift    " + Prompts.Jump + " up    " + Prompts.Dash + " down    " + Prompts.Spells + "    " + Prompts.Light + " cast", Prompts.Guard + ": hold your shield, or raise it just in time to throw them back    " + Prompts.Swap + ": swordsman" + Extra(sim)); }
+            if (help && !sim.Magic()) { Panel(unit, sim, Prompts.Look + " look    " + Prompts.Move + " drift    " + Prompts.Jump + " up    " + Prompts.Dash + " down    " + Prompts.Spells + "    " + Prompts.Light + " cast", Prompts.Guard + ": hold your shield, or raise it just in time to throw them back    " + Prompts.Swap + ": swordsman" + Extra(sim)); }
         }
 
         // Marks an enemy coming for her, held at the edge of the screen when it is out of view

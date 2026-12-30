@@ -267,6 +267,58 @@ spirit_life = 14            # spirit: seconds it stays
 spirit_damage = 3           # spirit: per headbutt
 spirit_every = 1.2          # spirit: seconds between casts
 
+# ---- Mage's cards, mana, minions and the spirit tree ----
+card_system = 1             # the mage's cards. 1 = pattern: name three cards, one of them comes up. 2 = queue: pick a hand, then cast it in that order. 0 = the old three spells. V switches while you play
+card_queue = 3              # queue: how many cards you pick before you can cast, 1 to 5
+pattern_power = 1.5         # pattern: how many times as strong a card from the mixed pattern (4) is
+card_every = 0.35           # seconds between two cards
+mana_max = 100              # most mana she can hold
+mana_start = 60             # mana at the start of a round
+mana_trickle = 1.0          # mana that comes back by itself, per second. The rest comes from the tree
+tree_mana = 14              # spirit tree: mana in a blossom. The newest ones hold half as much again
+tree_reach = 3.6            # spirit tree: how close she has to float to a blossom, metres
+tree_time = 0.45            # spirit tree: seconds to drink one
+tree_step = 8               # spirit tree: mana taken before it grows another branch. Lower = grows faster
+tree_back = 11              # spirit tree: seconds until a blossom opens again. Longer every time
+star_mana = 8               # mana: star
+lance_mana = 14             # mana: lance
+comet_mana = 30             # mana: comet
+pillar_mana = 8             # mana: pillar of the usual height
+pillar_more = 2.0           # mana: every metre a pillar is taller than that
+wall_mana = 4               # mana: every stone in a wall
+quake_mana = 25             # mana: quake
+boulder_mana = 22           # mana: boulder
+swordman_mana = 16          # mana: a swordsman
+bowman_mana = 18            # mana: a bowman
+bird_mana = 14              # mana: a bird
+lance_damage = 20           # lance: damage. It is there at once
+lance_width = 0.55          # lance: how far off you may aim, metres
+comet_damage = 48           # comet: damage in the middle
+comet_radius = 4.2          # comet: metres
+comet_time = 1.35           # comet: seconds it falls
+pillar_most = 10            # pillar: tallest it can be, metres
+pillar_sens = 0.09          # pillar: metres per degree you look up while you hold the button
+quake_damage = 14           # quake: damage
+quake_radius = 5.0          # quake: metres
+boulder_damage = 24         # boulder: damage per hit
+boulder_time = 5.0          # boulder: seconds you can steer it. Click to set it down hard
+boulder_speed = 15          # boulder: how fast it flies, metres per second
+boulder_turn = 3.5          # boulder: how sharply it turns. Lower = heavier
+swordman_health = 26        # minions: how much a swordsman takes
+bowman_health = 16          # minions: how much a bowman takes
+bird_health = 10            # minions: how much a bird takes
+swordman_damage = 9         # minions: damage of a swordsman's cut
+bowman_damage = 7           # minions: damage of a bowman's arrow
+bird_damage = 6             # minions: damage of a bird's dive
+bowman_every = 2.4          # minions: seconds between a bowman's arrows
+bolt_speed = 19             # minions: how fast their arrows fly
+minion_speed = 4.4          # minions: how fast they run
+minion_turn = 0.7           # minions: seconds between two of their attacks, all together. Lower = no mercy
+mark_mana = 10              # teleport: mana a jump costs
+mark_every = 7              # teleport: seconds between two jumps
+mark_sight = 7              # teleport: how close a mage has to pass to notice a mark or a trap, metres
+trap_mana = 20              # teleport: mana a trap costs
+
 # ---- Mage's shield, stones and enemy spirits ----
 stone_strikes = 2           # stone: sword cuts it takes to clear one away
 column_strikes = 3          # arena columns: sword cuts it takes to fell one. An overhead cut counts twice

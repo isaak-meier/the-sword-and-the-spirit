@@ -43,12 +43,13 @@ public partial class Sim
     public void StartMatch(Sim other)
     {
         rival = other; other.rival = this; other.robot = true; other.mageDriven = true; other.stones = stones; other.topples = topples; other.stoneBase = OURS; other.brain.Seed(977u); brain.Seed(31u);
+        other.tree = tree; tree.Seed();
         matches = matches + 1; wins = 0; other.wins = 0; matchOver = false; bagFights = false; foesOn = false; training = 0; NewRound();
     }
 
     public void EndMatch()
     {
-        if (rival != null) { rival.rival = null; rival = null; } robot = false; mageDriven = false; training = 0; phase = FIGHT; ClearStones(); Reset(-5.0f, 0.0f);
+        if (rival != null) { rival.rival = null; rival.tree = new Grove(); rival = null; } tree.Seed(); robot = false; mageDriven = false; training = 0; phase = FIGHT; ClearStones(); Reset(-5.0f, 0.0f);
     }
 
     public void NewRound()
@@ -69,7 +70,7 @@ public partial class Sim
         for (int i = 0; i < foes.Length; i++) { foes[i].on = false; } for (int i = 0; i < stars.Length; i++) { stars[i].on = false; } for (int i = 0; i < spirits.Length; i++) { spirits[i].on = false; }
         mageLife = mage_life; mageOut = false; mageHealth = (int)mage_hits; downT = 0.0f; ward = ward_max; warding = false; wardBroken = false; castDue = false; mageHurt = 9.0f; for (int i = 0; i < SPELLS; i++) { ready[i] = 0.0f; }
         mageX = 0.0f; mageY = mage_height; mageZ = Fighting() ? atZ * 1.35f : -11.0f; mageVX = 0.0f; mageVY = 0.0f; mageVZ = 0.0f; mageWasX = mageX; mageWasY = mageY; mageWasZ = mageZ; mageYaw = facing; magePitch = 34.0f;
-        sliceCount = 0; numberCount = 0; ResetBow(); ResetSpear(); ResetSkill(); ResetKill(); brain.Forget();
+        sliceCount = 0; numberCount = 0; ResetBow(); ResetSpear(); ResetSkill(); ResetKill(); brain.Forget(); ClearCards(); ClearMinions(); ClearMark();
     }
 
     // ---- One step of a match ----
@@ -209,10 +210,10 @@ public partial class Sim
 
     // ---- Magic against the other team ----
     // Returns true if it reached him, guard or no guard
-    bool BlastRival(V at, float radius, float damage)
+    bool BlastRival(V at, float radius, float damage, bool heavy = false)
     {
         if (rival == null) { return false; } Sim r = rival; float dx = r.x - at.x; float dz = r.z - at.z; float d = M.Sqrt(dx * dx + dz * dz); float gap = M.Max(0.0f, d - BODY_R); if (gap > radius || M.Abs(r.y - at.y) > 2.2f) { return false; }
-        float k = 1.0f - 0.55f * gap / radius; float flat = M.Max(0.2f, d); int came = r.Suffer(at.x, at.z, damage * k, dx / flat * 5.5f, dz / flat * 5.5f, false); if (came == HURT) { totalDamage = totalDamage + damage * k; combo = combo + 1; comboT = 0.0f; } return came != MISSED;
+        float k = 1.0f - 0.55f * gap / radius; float flat = M.Max(0.2f, d); int came = r.Suffer(at.x, at.z, damage * k, dx / flat * 5.5f, dz / flat * 5.5f, heavy); if (came == HURT) { totalDamage = totalDamage + damage * k; combo = combo + 1; comboT = 0.0f; } return came != MISSED;
     }
 
     // Something strikes the mage. Returns true if perfect timing threw it back.
@@ -230,7 +231,7 @@ public partial class Sim
     }
 
     void WearWard(float cost) { ward = ward - cost; events = events | EV_WARDHIT; AddShake(0.35f); if (ward <= 0.0f) { ward = 0.0f; wardBroken = true; warding = false; } }
-    void KnockDown() { mageHealth = 0; warding = false; castDue = false; downT = mage_down; fallV = 1.5f; events = events | EV_FALL; }
+    void KnockDown() { mageHealth = 0; holding = false; warding = false; castDue = false; downT = mage_down; fallV = 1.5f; events = events | EV_FALL; }
 
     // A stone about to rise, and how close it is, 0..1
     public bool StoneComing(out V spot, out float k)
@@ -242,7 +243,7 @@ public partial class Sim
     void Summon(float atX, float atZ)
     {
         Sim r = rival; int slot = -1; int count = 0; int oldest = 0;
-        for (int i = 0; i < r.foes.Length; i++) { if (!r.foes[i].on) { slot = i; continue; } count = count + 1; if (!r.foes[oldest].on || r.foes[i].life > r.foes[oldest].life) { oldest = i; } }
+        for (int i = 0; i < OLD_FOES; i++) { if (!r.foes[i].on) { slot = i; continue; } count = count + 1; if (!r.foes[oldest].on || r.foes[i].life > r.foes[oldest].life) { oldest = i; } }
         if (slot < 0 || (float)count >= foe_most) { slot = oldest; }
         Foe f = new Foe(); f.on = true; f.hunter = nextHunter && !r.mageOut; nextHunter = !nextHunter; f.health = f.hunter ? foe_health * 0.5f : foe_health; f.at = Vec(atX, 0.0f, atZ); f.v = Vec(0.0f, 3.0f, 0.0f); f.rest = 0.7f; f.hurt = 9.0f; f.turn = mageYaw;
         r.foes[slot] = f; bonk = f.at; events = events | EV_SPIRIT;

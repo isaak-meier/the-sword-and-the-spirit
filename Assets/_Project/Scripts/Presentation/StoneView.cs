@@ -12,12 +12,12 @@ namespace SwordAndSpirit.Presentation
         const float Lasts = 3.2f;
         static readonly Color CutLit = new Color32(0xFF, 0xDC, 0xB0, 255), CutShade = new Color32(0xB9, 0x7C, 0x88, 255);
 
-        readonly Transform[] stones, banners; readonly Mesh[] whole; readonly bool[] changed; readonly Vector3[] slid; readonly Rubble[] rubble = new Rubble[40]; readonly Falling[] falling;
+        readonly Transform[] stones, banners; readonly Mesh[] whole; readonly bool[] changed, stretched; readonly float[] tall; readonly Vector3[] slid; readonly Rubble[] rubble = new Rubble[40]; readonly Falling[] falling;
         readonly ArtSet art, enemy; int next;
 
         public StoneView(Sim sim, ArtSet art, ArtSet enemy, Transform parent)
         {
-            this.art = art; this.enemy = enemy; int count = sim.stones.Length; stones = new Transform[count]; banners = new Transform[count]; whole = new Mesh[count]; changed = new bool[count]; slid = new Vector3[count]; Mesh raised = Short(art.pillars[0]);
+            this.art = art; this.enemy = enemy; int count = sim.stones.Length; stones = new Transform[count]; banners = new Transform[count]; whole = new Mesh[count]; changed = new bool[count]; stretched = new bool[count]; tall = new float[count]; slid = new Vector3[count]; Mesh raised = Short(art.pillars[0]);
             for (int i = 0; i < count; i++)
             {
                 bool column = i >= Sim.COLUMN; whole[i] = column ? Whole(Object.Instantiate(art.pillars[i - Sim.COLUMN])) : raised; stones[i] = Convert.Piece(column ? "Column " + (i - Sim.COLUMN + 1) : "Raised stone", whole[i], art.stone, parent);
@@ -72,7 +72,8 @@ namespace SwordAndSpirit.Presentation
         {
             float up = sim.StoneUp(i); bool seen = up > 0.01f, column = i >= Sim.COLUMN; if (stones[i].gameObject.activeSelf != seen) { stones[i].gameObject.SetActive(seen); }
             Stone s = sim.stones[i];
-            if (s.cuts == 0 && changed[i]) { Shape(i, whole[i]); slid[i] = Vector3.zero; }
+            float high = column || s.tall <= 0f ? 1f : s.tall; if (seen && s.cuts == 0 && (tall[i] > 0f ? tall[i] : 1f) != high) { Mesh mesh = Object.Instantiate(whole[i]); Move(mesh, p => new Vector3(p.x, p.y * high, p.z)); Shape(i, mesh); stretched[i] = true; tall[i] = high; slid[i] = Vector3.zero; if (high == 1f) { Shape(i, whole[i]); stretched[i] = false; } } // a pillar as tall as she wanted it
+            if (s.cuts == 0 && changed[i] && !stretched[i]) { Shape(i, whole[i]); slid[i] = Vector3.zero; tall[i] = 1f; }
             if (s.cuts == 0 && banners[i] != null && banners[i].parent != stones[i]) { Hang(sim, i); }
             if (!seen) { return; }
             float time = Time.time; bool moving = column ? up < 0.999f : s.age < 0.35f || s.sink > 0f; float jolt = moving ? 0.02f * Mathf.Sin(time * 90f) : 0f;
@@ -83,7 +84,7 @@ namespace SwordAndSpirit.Presentation
         // Gives a stone a new shape, and throws the old one away unless it is the original
         void Shape(int i, Mesh mesh)
         {
-            MeshFilter shape = stones[i].GetComponent<MeshFilter>(); Mesh old = shape.sharedMesh; shape.sharedMesh = mesh; if (changed[i] && old != mesh) { Object.Destroy(old); } changed[i] = mesh != whole[i];
+            MeshFilter shape = stones[i].GetComponent<MeshFilter>(); Mesh old = shape.sharedMesh; shape.sharedMesh = mesh; stretched[i] = false; if (changed[i] && old != mesh) { Object.Destroy(old); } changed[i] = mesh != whole[i];
         }
 
         void Slice(Sim sim, Slice s)
